@@ -1,0 +1,651 @@
+{
+ "format": "immortal-level",
+ "version": 2,
+ "id": "lastwatch-road",
+ "name": "The Road from Lastwatch",
+ "about": "A year ago the king rode east to fight Crimson, and nobody has heard from him since. You are his heir, with one outpost and one company.\nNow something is tearing Westhold apart, and the town is asking for the king.",
+ "region": "home",
+ "w": 120,
+ "h": 62,
+ "seed": 17,
+ "gold": [
+  0,
+  0
+ ],
+ "conquest": false,
+ "rival": false,
+ "locked": [
+  {
+   "units": [
+    "footman",
+    "spearman",
+    "shieldbearer",
+    "lancer",
+    "vanguard",
+    "halberdier",
+    "ironguard",
+    "knight",
+    "archer",
+    "mage",
+    "priest",
+    "assassin",
+    "sentinel",
+    "embermage",
+    "archbishop",
+    "nightblade",
+    "engineer",
+    "settler"
+   ],
+   "buildings": [
+    "market",
+    "quarry",
+    "sawmill",
+    "forge",
+    "shrine",
+    "barracks",
+    "stable",
+    "hideout",
+    "walls"
+   ]
+  },
+  {
+   "units": [],
+   "buildings": []
+  }
+ ],
+ "towns": [
+  {
+   "id": "lastwatch",
+   "owner": 0,
+   "name": "Lastwatch",
+   "x": 10,
+   "y": 37,
+   "level": 1,
+   "buildings": []
+  },
+  {
+   "id": "westhold",
+   "owner": 2,
+   "name": "Westhold",
+   "x": 104,
+   "y": 32,
+   "level": 2,
+   "buildings": [
+    "market"
+   ]
+  }
+ ],
+ "sites": [],
+ "companies": [
+  {
+   "id": "prince",
+   "owner": 0,
+   "name": "The Prince's Company",
+   "front": "footman",
+   "support": [
+    "archer",
+    "archer"
+   ],
+   "size": 4,
+   "tough": 1,
+   "x": 15,
+   "y": 40,
+   "group": "prince",
+   "free": true
+  },
+  {
+   "id": "troll",
+   "owner": 2,
+   "name": "The Bridge Troll",
+   "front": "troll",
+   "support": [
+    null,
+    null
+   ],
+   "size": 1,
+   "tough": 1,
+   "x": 36,
+   "y": 24,
+   "group": "troll",
+   "free": true
+  },
+  {
+   "id": "wolves",
+   "owner": 2,
+   "name": "The Den",
+   "front": "wolf",
+   "support": [
+    null,
+    null
+   ],
+   "size": 5,
+   "tough": 1,
+   "x": 80,
+   "y": 32,
+   "group": "wolves",
+   "free": true
+  },
+  {
+   "id": "ogre",
+   "owner": 2,
+   "name": "The Ogre of Westhold",
+   "front": "ogre",
+   "support": [
+    null,
+    null
+   ],
+   "size": 1,
+   "tough": 6,
+   "x": 108,
+   "y": 36,
+   "group": "ogre",
+   "free": true
+  }
+ ],
+ "areas": [
+  {
+   "id": "road-out",
+   "name": "The road out",
+   "x": 19,
+   "y": 10,
+   "w": 12,
+   "h": 46
+  },
+  {
+   "id": "outpost",
+   "name": "Lastwatch",
+   "x": 0,
+   "y": 30,
+   "w": 21,
+   "h": 16
+  },
+  {
+   "id": "bridge-near",
+   "name": "In sight of the bridge",
+   "x": 24,
+   "y": 12,
+   "w": 8,
+   "h": 26
+  },
+  {
+   "id": "bridge",
+   "name": "The old bridge",
+   "x": 32,
+   "y": 19,
+   "w": 16,
+   "h": 10
+  },
+  {
+   "id": "den-near",
+   "name": "Into the wood",
+   "x": 63,
+   "y": 10,
+   "w": 7,
+   "h": 48
+  },
+  {
+   "id": "den",
+   "name": "The den",
+   "x": 75,
+   "y": 28,
+   "w": 10,
+   "h": 9
+  },
+  {
+   "id": "den-road",
+   "name": "Where the pack strikes",
+   "x": 66,
+   "y": 34,
+   "w": 4,
+   "h": 4
+  },
+  {
+   "id": "town-near",
+   "name": "In sight of Westhold",
+   "x": 87,
+   "y": 8,
+   "w": 7,
+   "h": 48
+  },
+  {
+   "id": "town",
+   "name": "Westhold",
+   "x": 96,
+   "y": 25,
+   "w": 17,
+   "h": 15
+  }
+ ],
+ "goals": [
+  {
+   "id": "march",
+   "text": "Click your company, then right-click the road ahead to march",
+   "optional": false,
+   "hidden": false
+  },
+  {
+   "id": "reach",
+   "text": "Follow the road east to Westhold",
+   "optional": false,
+   "hidden": false
+  },
+  {
+   "id": "troll-goal",
+   "text": "Clear the troll from the old bridge",
+   "optional": false,
+   "hidden": true
+  },
+  {
+   "id": "rest",
+   "text": "Worn down? Soldiers heal and return to the ranks near Lastwatch",
+   "optional": true,
+   "hidden": true
+  },
+  {
+   "id": "save",
+   "text": "Bring down the ogre before Westhold falls",
+   "optional": false,
+   "hidden": true
+  }
+ ],
+ "triggers": [
+  {
+   "id": "opening",
+   "name": "Opening words",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [],
+   "then": [
+    {
+     "type": "say",
+     "speaker": "Maud",
+     "text": "A rider from Westhold, my prince. Something is tearing the town apart. They ask for the king.",
+     "wait": true
+    },
+    {
+     "type": "say",
+     "speaker": "Harl",
+     "text": "They'll get his heir. Six soldiers, and you to captain them. I've started with less.",
+     "wait": true
+    },
+    {
+     "type": "say",
+     "speaker": "Maud",
+     "text": "You have not, Harl.",
+     "wait": true
+    },
+    {
+     "type": "say",
+     "speaker": "Harl",
+     "text": "I've told people I started with less. Form up.",
+     "wait": true
+    }
+   ]
+  },
+  {
+   "id": "set-out",
+   "name": "On the road",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "time",
+     "seconds": 1
+    },
+    {
+     "type": "groupInArea",
+     "group": "prince",
+     "area": "road-out",
+     "n": 1
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "march",
+     "state": "done"
+    }
+   ]
+  },
+  {
+   "id": "troll-seen",
+   "name": "The troll",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "sideInArea",
+     "side": 0,
+     "area": "bridge-near",
+     "n": 1
+    }
+   ],
+   "then": [
+    {
+     "type": "reveal",
+     "area": "bridge",
+     "seconds": 0
+    },
+    {
+     "type": "goal",
+     "goal": "troll-goal",
+     "state": "open"
+    },
+    {
+     "type": "say",
+     "speaker": "Harl",
+     "text": "Troll. Strong as a mill wheel and about as clever. Keep your footmen in its face and let the archers work.",
+     "wait": true
+    }
+   ]
+  },
+  {
+   "id": "troll-dead",
+   "name": "After the troll",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "groupLost",
+     "group": "troll",
+     "n": 0
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "troll-goal",
+     "state": "done"
+    },
+    {
+     "type": "wait",
+     "seconds": 1
+    },
+    {
+     "type": "say",
+     "speaker": "Maud",
+     "text": "That bridge carried our grain once. It can again.",
+     "wait": true
+    },
+    {
+     "type": "goal",
+     "goal": "rest",
+     "state": "open"
+    }
+   ]
+  },
+  {
+   "id": "den-seen",
+   "name": "The wolf den",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "sideInArea",
+     "side": 0,
+     "area": "den-near",
+     "n": 1
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "rest",
+     "state": "hidden"
+    },
+    {
+     "type": "reveal",
+     "area": "den",
+     "seconds": 12
+    },
+    {
+     "type": "say",
+     "speaker": "Harl",
+     "text": "Bones by the road. That's a den. They'll go for the archers first, so stand close and let them come to you.",
+     "wait": true
+    },
+    {
+     "type": "march",
+     "group": "wolves",
+     "area": "den-road",
+     "how": "march"
+    }
+   ]
+  },
+  {
+   "id": "town-seen",
+   "name": "In sight of Westhold",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "sideInArea",
+     "side": 0,
+     "area": "town-near",
+     "n": 1
+    }
+   ],
+   "then": [
+    {
+     "type": "giveTown",
+     "town": "westhold",
+     "side": 0,
+     "quiet": true
+    },
+    {
+     "type": "reveal",
+     "area": "town",
+     "seconds": 0
+    },
+    {
+     "type": "attack",
+     "group": "ogre",
+     "town": "westhold"
+    },
+    {
+     "type": "goal",
+     "goal": "reach",
+     "state": "done"
+    },
+    {
+     "type": "goal",
+     "goal": "save",
+     "state": "open"
+    },
+    {
+     "type": "say",
+     "speaker": "Harl",
+     "text": "An ogre. Slow to swing, but you don't want to be there when it lands. The militia are still standing. Go to them!",
+     "wait": true
+    }
+   ]
+  },
+  {
+   "id": "saved",
+   "name": "The town is saved",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "groupLost",
+     "group": "ogre",
+     "n": 0
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "save",
+     "state": "done"
+    },
+    {
+     "type": "goal",
+     "goal": "reach",
+     "state": "done"
+    },
+    {
+     "type": "giveTown",
+     "town": "westhold",
+     "side": 0,
+     "quiet": true
+    },
+    {
+     "type": "wait",
+     "seconds": 1.5
+    },
+    {
+     "type": "say",
+     "speaker": "Townsfolk",
+     "text": "That's the king's banner! The king is back!",
+     "wait": true
+    },
+    {
+     "type": "say",
+     "speaker": "Maud",
+     "text": "Not the king. His heir. Now, who here can still hold a hammer?",
+     "wait": true
+    },
+    {
+     "type": "say",
+     "speaker": "Harl",
+     "text": "You did well. Don't let it go to your head. He always did.",
+     "wait": true
+    },
+    {
+     "type": "wait",
+     "seconds": 0.5
+    },
+    {
+     "type": "win"
+    }
+   ]
+  },
+  {
+   "id": "fallen",
+   "name": "The company falls",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "groupLost",
+     "group": "prince",
+     "n": 0
+    }
+   ],
+   "then": [
+    {
+     "type": "wait",
+     "seconds": 1.5
+    },
+    {
+     "type": "lose"
+    }
+   ]
+  },
+  {
+   "id": "town-lost",
+   "name": "Westhold falls",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "after",
+     "trigger": "town-seen",
+     "seconds": 1
+    },
+    {
+     "type": "holdsTown",
+     "side": 2,
+     "town": "westhold"
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "save",
+     "state": "failed"
+    },
+    {
+     "type": "wait",
+     "seconds": 1.5
+    },
+    {
+     "type": "lose"
+    }
+   ]
+  }
+ ],
+ "terrain": [
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.~~~~~..^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^~~~~~~..^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.~~~~~~..hhh^^^^^^^^^^^^^^^^^^^^^^^^^hhhh^^^^^^^^^^^^^^^^^^^^^^^^^^..h^^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.~~~~~~....hhhhhhhhh^^^^^^^hhhhhhhhhhhhhh^^^^^^^^^^^^^^^^^^^^^^^^^^..hh^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^hhhhhh^^^^^^^^^^^^^hh.~~~~~~......hhhhhhhhhhhhhhhhhhhhhhh.....^^^^^^^^^^^^^^^^^^^^^^^^^hh.hhh^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^hhhhhhhh^^^^^^^^^hhhh..~~~~~~.......hhhhhhhhhhhh.................hhhhhh^hhhhhhhhhh^^^^hhhhhhhh^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^hhhhhhhhhhh^^^^hhhhh....~~~~~~.........hhhhhh....................fffhhhhhhhhhhhhhhhhhhhhhhhhhhh^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^hhhhhhhhh...............~~~~~~.........fff.............fffff.ffffffff.hhhhhhhhhhhhhhhhhhhhhhhhh^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^hhhhhh.................~~~~~~~........ffffff.........fffffffffffffffff...hhhhhhh.........hhhhhhh^^^^^^^^^^^^^",
+  "^^^^^^^^^^hhh.................fff.~~~~~~~.......ffffffff.......ffffffffffffffffff...............ffffhhhhhhh^^^^^^^^^^^^^",
+  "^^^^^^^^^hhh.................fff..~~~~~~.......ffffffffff......fffffffffffffffffff.............fffffhhhhhhhh^^^^^^^^^^^^",
+  "^^^^^^^^^hhh................ffff..~~~~~~.......ffffffffff.....fffffffffffffffffffff.............ffffhhhhhhhhh^^^^^^^^^^^",
+  "^^^^^^^^hhhh...............fffff..~~~~~~........fffffffff.....fffffffffffffffffffffffff.........ffffffhhhhhhhhh^^hhhhhhh",
+  "hhhh^hhhhhh.................ffff..~~~~~~........fffffffff.....fffffffffffffffffffffffffff........fffffffffff..hhhhhhhh..",
+  "hhhhhhhhhh............fffff....ff.~~~~~~........ffff.........fffffffffffffffffffffffffffff........ffffffffff............",
+  "hh..............ffffffffffff.......~~~~~.................hhh..fffffffffffffffffffffffffffff....~~~~~~.fffff.............",
+  "hh.............fffffffffffff.......~~~~~~..............hhhhhh.ffffffffffffffffffffffffffffff..~~~~~~~...ff..............",
+  "^^.............fffffffffffff........~~~~~.............hhhhhhhh.ffffffffffffffffffffffffffffff.~~~~~~~~..................",
+  "^^h............ffffffffffffff........~~~~~............hhhhhhhh^^fffffffffffffffffffffffffffff....~~~~...................",
+  "^^hh...........fffffffffffff..........~~~~............hh^^^^^^^^fffffffffffffffffffffffffffff...........................",
+  "^^hhh..............ffffffff...........~~~~~~.........hh^^^^^^^^^ffffffffffffffff.....ffffffff...........................",
+  "^^hhhh..............ffffff............~~~~~~........hhh^^^^^^^^^^ffffffffffff....===...fffff..ff........................",
+  "^^hhhh...............fff..............~~~~~~........hhh^^^^^^^^^^ffffffffff...========..f.....fffff.....................",
+  "^^^hhhh.............................===========......hhh^^^^^^^^ffffffffff..=====...====.....ffffff.....................",
+  "^^^hhhh........................===================...hhhhh^^^^^fffffffffff.===....f...===....ffffff.....................",
+  "^^^hhhh...........hh.........======...======...====..hhhhhh^^^fffffffffff.===..fffff...===...fffff......................",
+  "^^^hhhh.......hhhhhhh.......===.......~~~~~~.....===..hhhhhhfffffffffffff.==.ffffff.....===...ff........................",
+  "^^hhhh........hhhhhhhh.....==.........~~~~~~......===..hhhhhffffffffffff.===.fffff.......===............................",
+  "^^hhh.........hhhhhhhh....==..........~~~~~~.......==....hhffffffffffff..==.ffffff........===...........................",
+  "^^hh...........hhhhhh....==............~~~~~........==.....ffffffffffff.==..ff.............==...........................",
+  "^hhh..............hhh...==..............~~~~~.......==......ffffffffff.===..................==..........................",
+  "hhhh...................===...............~~~~~.......==......fffffff...==....................==.........................",
+  ".hh...................===................~~~~~~......==.......fffff...==.....................===......................==",
+  ".....................===..................~~~~~~.....===.....ffffff..===.ff.f.................====.................=====",
+  "....................===...................~~~~~~......===....fffff..===..ffff...................====.............=====..",
+  "...................===....................~~~~~~.......===.........===...fffff....ff..............======.....======...hh",
+  "..................===.....................~~~~~~........=====...=====...ffffffffffff................=============...hhhh",
+  ".................===......................~~~~~~..hh......=========...ffffffffffffffff..................====.......hhhh^",
+  "...............====..hh...................~~~~~~..hhh........==.....fffffffffffffffffff............................hhhh^",
+  "............=====...hhhhhhh..............~~~~~~~..hhh.....ff....fffffffffffffffffffffff..........hh................hhh^^",
+  "===============.....hhhhhhhh.............~~~~~~~..hhhhh...fffffffffffffffffffffffffffff.......hhhhhhh..............hhh^^",
+  "============........hhhhhhhhh...........~~~~~~~~..hhhh....fffffffffffffffffffffffffffff......hhhhhhhhh.............hh^^^",
+  "...................hhhhhhhhhhh..........~~~~~~~~.hh.......ffffffffffffffffffffffffffffff.......hhhhhh..............hh^^^",
+  "...................hhhhhhhhhhh..........~~~~~~~............fffffffffffffffffffffffffffff.......hhhhhh..............hh^^^",
+  ".....................hhhhh..............~~~~~~~............fffffffffffffffffffffffffffff........hhhhh..............hh^^^",
+  "......................hffffffff.........~~~~~~~............fffffffffffffffffffffffffffff..........................hh^^^^",
+  ".....................fffffffffff........~~~~~~~............fffffffffffffffffffffffffffff...........ffff...........hh^^^^",
+  "........ff...........ffffffffffff.......~~~~~~~............fffffffffffffffffffffffffffff..........fffffff........hhh^^^^",
+  ".......ffff..........ffffffffffffffff....~~~~~~..fffff.....ffffffffffffffffffffffffffff..........fffffffff.......hhhh^^^",
+  "....ffffffff..........fffffffffffffff....~~~~~~.ffffffff..ffffffffffffffffffffffffffff........ffffffffffff......hhhhh^^^",
+  "....ffffffff..........fffffffffffffff...~~~~~~~.fffffffff..f~~ffffffffffffffffffffffff.......ffffffffffffffff..hhhhhh^^^",
+  "...ffffffffff........ffffffffffffffff...~~~~~~..ffffff~~~~~~~~~~~~fffffffffffffffffff........ffffffffffffffffhhhhhhhh^^^",
+  "...ffffffffff.......ffffffffffffff......~~~~~~..fffff~~~~~~~~~~~~~fffffffffffffffffff........ffffffffffffffhhhhhhh^^h^^^",
+  "...fffffffhhf........fffffffffff.......~~~~~~...ffff~~~~~~~~~~~~~~~...fffffffffffffff........ffffffffffffhhhhh^^^^^^^^^^",
+  "...ffffhhhhhhhh........ffffffff........~~~~~...fffffff~~~~~~~~~~~~~......ffffffffffffhhh......ffffffffffhhh^^^^^^^^^^^^^",
+  "....hhhhhhhhhhhhhhhhhhhhhhhhhhhh..hh..~~~~~~...hhhhhhf~~~~~~~~~~~......hhhhhffffffffhhhhhhh...fffffffffhh^^^^^^^^^^^^^^^",
+  "hhhhhhhhhhh^^^^^^^^^^hhhhhhhhhhhhhhh.~~~~~~..hhhhhhhhhh~~~~~~~~~~h....hhhh^^^^^^ffffhhhhhhhhhhh.ff...hhh^^^^^^^^^^^^^^^^",
+  "hhhhhhhhhh^^^^^^^^^^^^^^^^hhhhhhhhh.~~~~~~..hhhhhhhhhhhhhhh~~~~~hhhh..h^^^^^^^^^^^^hhhhhhhhhhhhhh...hhh^^^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^hhhhh^^^~~~~~~^.hhhhh^^^^^^^^^^hhhhhhhhhhh^^^^^^^^^^^^^^^^^^^^^^^^hhhhh..h^^^^^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^~~~~~^^^^hh^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^hhhh..^^^^^^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^~~~~~~^^^^hh^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^hh...^^^^^^^^^^^^^^^^^^^^",
+  "^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...h^^^^^^^^^^^^^^^^^^"
+ ]
+}

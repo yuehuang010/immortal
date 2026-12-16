@@ -1,0 +1,58 @@
+/* Plain placeholder layout on top of the theme's panels and buttons. Astra may restyle it. */
+.world-map { position: absolute; inset: 0; pointer-events: auto; overflow: hidden; background: #1b2430; }
+.wm-sheet { position: absolute; inset: 0; }
+.wm-sheet::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, #160d1000 62%, #160d10a0); }
+.wm-sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.wm-towns { position: absolute; z-index: 1; pointer-events: none; }
+.wm-town { position: absolute; translate: -50% -50%; display: grid; justify-items: center; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer; pointer-events: auto; }
+.wm-town::before, .wm-town::after { content: none; }
+.wm-town svg { width: clamp(34px, 4.2vw, 62px); height: auto; aspect-ratio: 1; }
+.wm-town span { margin-top: -5px; padding: 1px 8px 2px; font: bold clamp(11px, 1.05vw, 15px) var(--display); white-space: nowrap; color: #fff4d6; background: #6b5533; border: 1px solid #2a190a; border-radius: 3px; }
+.wm-town.owner-0 span, .wm-holder.owner-0 { background: #24598f; }
+.wm-town.owner-1 span, .wm-holder.owner-1 { background: #98291f; }
+.wm-holder.owner-2 { background: #6b5533; }
+/* Towns light up instead of sinking like the theme's buttons, which are drawn as pressed metal. */
+.wm-town svg { transition: filter 0.12s; }
+.wm-town.open svg { filter: drop-shadow(0 0 5px #fff0a899); }
+.wm-town:is(:hover, :focus-visible) svg { filter: brightness(1.12) drop-shadow(0 0 6px #fff3bd); }
+.wm-town:is(.chosen, :active) svg { filter: brightness(1.14) drop-shadow(0 0 5px #fffbe2) drop-shadow(0 0 13px #ffd45c); }
+.wm-town:is(.chosen, :active) span { border-color: #ffe9a9; box-shadow: 0 0 10px 2px #ffd45ccc; }
+.world-map .wm-town:is(:hover, :active, :focus, :focus-visible) { position: absolute; transform: none; box-shadow: none; filter: none; outline: none; }
+.wm-town:focus-visible span { outline: 2px solid #fff; }
+.wm-side { position: absolute; z-index: 2; right: 18px; top: 18px; width: 330px; box-sizing: border-box; padding: 22px 24px; display: grid; gap: 12px; max-height: calc(100vh - 136px); overflow: auto; }
+.wm-side .panel-title { font-size: 26px; }
+.wm-side p { margin: 0; }
+.wm-side dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 0; }
+.wm-side dt { opacity: 0.75; }
+.wm-side dd { margin: 0; }
+.wm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wm-head h2 { margin: 0; }
+.wm-region { display: grid; gap: 12px; border-top: 1px solid #96794799; padding-top: 12px; }
+.wm-region h3 { margin: 2px 0 -4px; font: bold 17px var(--display); color: var(--gold); }
+/* What a land unlocks, as small framed portraits. */
+.wm-gain { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.wm-gain li { display: grid; justify-items: center; gap: 2px; padding: 4px 2px 6px; text-align: center; font-size: 13px; line-height: 1.15; border: 1px solid #b28b51; border-radius: 4px; background: radial-gradient(ellipse at 50% 38%, #fbe6a64d, #daad531f 50%, #0000 75%), #1608034d; }
+.wm-gain svg { width: 66px; height: 66px; filter: drop-shadow(1px 3px 2px #170502bb); }
+.wm-gold { display: flex; align-items: center; gap: 9px; }
+.wm-gold svg { width: 28px; height: 28px; flex: none; }
+.wm-gold b { color: var(--gold); font-size: 1.15em; }
+.wm-march { justify-self: center; width: 150px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 19px; padding-block: 9px; }
+.wm-march svg { width: 26px; height: 26px; }
+/* The menu sits in the bottom right corner, as wide as the panel above it. */
+.wm-bar { position: absolute; z-index: 2; right: 18px; bottom: 14px; width: 330px; box-sizing: border-box; padding: 10px; display: flex; gap: 6px; --corner: 24px; }
+.wm-bar .cmd { flex: 1; }
+.wm-holder { justify-self: start; padding: 2px 10px; color: #fff4d6; border-radius: 3px; }
+.wm-side .wm-tale { font-size: 16px; line-height: 1.45; }
+.wm-no { font-style: italic; }
+.wm-note { min-height: 1.4em; margin: 8px 0 0; text-align: center; font-weight: bold; }
+.wm-story { width: min(600px, 92vw) !important; }
+.wm-story h3 { margin: 8px 0 0; font: bold 18px var(--display); }
+.wm-story p { font-size: 17px; line-height: 1.55; }
+/* On a short window the March button must still be in sight. */
+@media (max-height: 800px) { .wm-gain svg { width: 46px; height: 46px; } .wm-region { gap: 8px; } .wm-side { padding-block: 16px; } }
+@media (max-width: 900px) { .wm-gain { grid-template-columns: repeat(auto-fit, minmax(84px, 110px)); } .wm-gain svg { width: 48px; height: 48px; } .wm-region { gap: 8px; } .wm-side { padding-block: 16px; } .wm-bar { right: 12px; } .wm-side { top: auto; bottom: 112px; left: 12px; right: 12px; width: auto; max-height: 42vh; } }
+.wm-toast { position: fixed; z-index: 60; left: 50%; bottom: 120px; translate: -50% 0; margin: 0; padding: 12px 24px; }
+.muster-later { margin: 0 0 8px; text-align: center; font-style: italic; }
+.wm-said { display: grid; grid-template-columns: 168px 1fr; gap: 20px; align-items: start; }
+.wm-said .talk-face { width: 168px; height: 168px; }
+@media (max-width: 560px) { .wm-said { grid-template-columns: 100px 1fr; } .wm-said .talk-face { width: 100px; height: 100px; } }

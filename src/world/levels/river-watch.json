@@ -1,0 +1,552 @@
+{
+ "format": "immortal-level",
+ "version": 1,
+ "id": "river-watch",
+ "name": "River Watch",
+ "about": "Raiders are gathering beyond the river, and there is only one place to cross it.\nHold Fordwatch until they are beaten.",
+ "region": null,
+ "w": 84,
+ "h": 56,
+ "terrain": [
+  "..........................................~~~~~.............................^^^^^^^^",
+  ".....^^....................................~~~~~...........................^^^^^^^^^",
+  "...^^^^^^...................................~~~~~.........................^^^^^^^^^^",
+  "..^^^^^^^^^.............ff..................~~~~~........fff............h^^^^^^^^^^^",
+  ".^^^^^^^^^^^.......ff.fffffff................~~~~~......ffffff.........hhh^^^^^^^^^^",
+  "..^^^^^^^^^^......fffffffffffff..............~~~~~....fffffffff......hhhhh^^^^^^^^^^",
+  ".^^^^^^^^^^.....fffffffffffffffff............~~~~~....fffffffff......hhhhhh^^^^^^^^^",
+  "^^^^^^^^^^^^^..fffffffffffffffff..............~~~~~..ffffffffffff....hhhhhh^^^^^^^^^",
+  ".^^^^^^^^^^^...fffffffffffffffffff...........~~~~~..ffffffffffff.....hhhhhhhh^^^^^^.",
+  ".^^^^^^^^^^^^...fffffffffffffffff............~~~~~...fffffffffff....hhhhhhhhhhh^^...",
+  "^^^^^^^^^^^^^.....ffffffffffffff.f...........~~~~~..ffffffffffff.....hhhhhhhhhh.....",
+  ".^^^^^^^^^^^.....ffffffffffffff..............~~~~~...fffffffffff.....hhhhhhhhhh.....",
+  ".^^^^^^^^^^.........fffffffff.f....h.........~~~~~...ffffffffffff......hhhhhh.h.....",
+  "...^^^^^^^^^..........ff.ff......hhhhh......~~~~~...ffffffffffff.........hh.........",
+  "...^^^^^.^^.....................hhhhhhh.....~~~~~....ffffffffff.....................",
+  ".....^^.^.......................hhhhhhh.....~~~~~.....ffffffff......................",
+  "................................hhhhhhh.....~~~~~......fffff..f.....................",
+  "...............................hhhhhhhhh....~~~~~........ff.........................",
+  "...............................hhhhhhhh.....~~~~~...................................",
+  "................................hhhhhhh.....~~~~~...................................",
+  "................................hhhhhhh.....~~~~~...................................",
+  ".................................hhhhh......~~~~~...................................",
+  "....................................h.......~~~~~...................................",
+  "............................................~~~~~...................................",
+  "............................................:::::...................................",
+  "...........................................:::::....................................",
+  "....................................=======:::::=...................................",
+  "...............................===========:::::========.............................",
+  "...........................=========.....:::::...==========.........................",
+  ".....................==========..........~~~~~.........==========.............==....",
+  "................===========.............~~~~~..............=====================....",
+  "................=====..................~~~~~.....................=============......",
+  "......................................~~~~~.........................................",
+  "......................................~~~~~........h................................",
+  "......................................~~~~~......hhhhhh.............................",
+  "......................................~~~~~.....hhhhhhhh............................",
+  "......................................~~~~~......hhhhhhh............................",
+  "......................................~~~~~......hhhhhhhh...........................",
+  "......................................~~~~~.....hhhhhhhh............................",
+  ".....ff..f.............................~~~~~.....hhhhhhh............................",
+  "....ffffff.ff..........................~~~~~.....hhhhh..f...f..f....................",
+  "..ffffffffff.ff.........................~~~~~......h.....fffffffff..................",
+  ".fffffffffffff................ff........~~~~~........f..ffffffffff..................",
+  "..ffffffffffffff.........ffffffffff.....~~~~~........fffffffffffffff......ff........",
+  "..fffffffffffff.........fffffffffffff....~~~~~.......ffffffffffffff......ffffff.f...",
+  "fffffffffffffffff......fffffffffffffff...~~~~~.......ffffffffffffffff..fffffffff....",
+  "ffffffffffffffff......ffffffffffffffff...~~~~~......ffffffffffffffff..ffffffffffff..",
+  ".ffffffffffffff.f......fffffffffffffffff.~~~~~.......ffffffffffffffff..ffffffff^^f..",
+  ".fffffffffffffff.......ffffffffffffffff..~~~~~......fffffffffffffffff..fffffff^^^^^^",
+  "..ffffffffffffff........ffffffffffffff...~~~~~........fffffffffffff...ffffff^^^^^^^^",
+  ".ffffffffffffff.........fffffffffffff....~~~~~........ffffffffffff.....fffff^^^^^^^^",
+  "...ffffffffff.............fffffffff......~~~~~..........fffffffff......ffffff^^^^^^^",
+  "...fffffffff.................f.ff.........~~~~~...........ff.ff..........fff^^^^^^^^",
+  ".....f...f..f.............................~~~~~............................^^^^^^^^^",
+  "..........................................~~~~~.............................^^^^^^^^",
+  "...........................................~~~~~............................^^^^^^^^"
+ ],
+ "seed": 7,
+ "gold": [
+  600,
+  0
+ ],
+ "conquest": false,
+ "rival": false,
+ "towns": [
+  {
+   "id": "town1",
+   "owner": 0,
+   "name": "Fordwatch",
+   "x": 16,
+   "y": 28,
+   "level": 2,
+   "buildings": [
+    "barracks",
+    "market"
+   ]
+  }
+ ],
+ "sites": [
+  {
+   "id": "site1",
+   "owner": 2,
+   "kind": "gold",
+   "x": 24,
+   "y": 17
+  },
+  {
+   "id": "site2",
+   "owner": 2,
+   "kind": "wood",
+   "x": 18,
+   "y": 41
+  },
+  {
+   "id": "site3",
+   "owner": 2,
+   "kind": "iron",
+   "x": 53,
+   "y": 18
+  }
+ ],
+ "companies": [
+  {
+   "id": "company1",
+   "owner": 0,
+   "name": "River Guard",
+   "front": "footman",
+   "support": [
+    "archer",
+    "archer"
+   ],
+   "size": 4,
+   "x": 25,
+   "y": 29,
+   "group": "",
+   "free": true
+  },
+  {
+   "id": "company2",
+   "owner": 0,
+   "name": "Outriders",
+   "front": "lancer",
+   "support": [
+    null,
+    null
+   ],
+   "size": 4,
+   "x": 23,
+   "y": 33,
+   "group": "",
+   "free": true
+  },
+  {
+   "id": "company3",
+   "owner": 2,
+   "name": "",
+   "front": "wolf",
+   "support": [
+    null,
+    null
+   ],
+   "size": 4,
+   "x": 26,
+   "y": 8,
+   "group": "",
+   "free": true
+  },
+  {
+   "id": "company4",
+   "owner": 1,
+   "name": "Lost Patrol",
+   "front": "footman",
+   "support": [
+    "archer",
+    null
+   ],
+   "size": 4,
+   "x": 55,
+   "y": 14,
+   "group": "patrol",
+   "free": false
+  }
+ ],
+ "areas": [
+  {
+   "id": "area1",
+   "name": "East road",
+   "x": 74,
+   "y": 24,
+   "w": 8,
+   "h": 8
+  },
+  {
+   "id": "area2",
+   "name": "The ford",
+   "x": 38,
+   "y": 24,
+   "w": 12,
+   "h": 10
+  },
+  {
+   "id": "area3",
+   "name": "Old mine",
+   "x": 46,
+   "y": 9,
+   "w": 16,
+   "h": 14
+  },
+  {
+   "id": "area4",
+   "name": "Northern hills",
+   "x": 32,
+   "y": 1,
+   "w": 7,
+   "h": 6
+  }
+ ],
+ "goals": [
+  {
+   "id": "goal1",
+   "text": "Hold Fordwatch",
+   "optional": false,
+   "hidden": false
+  },
+  {
+   "id": "goal2",
+   "text": "Send a company to the old mine across the river",
+   "optional": true,
+   "hidden": true
+  },
+  {
+   "id": "goal3",
+   "text": "Defeat the raiders’ main host",
+   "optional": false,
+   "hidden": true
+  }
+ ],
+ "triggers": [
+  {
+   "id": "trigger1",
+   "name": "Opening words",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [],
+   "then": [
+    {
+     "type": "reveal",
+     "area": "area2",
+     "seconds": 30
+    },
+    {
+     "type": "say",
+     "speaker": "Captain",
+     "text": "Every road from the east meets the river here, at the ford. Keep the crossing and you keep the town.",
+     "wait": true
+    }
+   ]
+  },
+  {
+   "id": "trigger2",
+   "name": "First raid",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "time",
+     "seconds": 60
+    }
+   ],
+   "then": [
+    {
+     "type": "spawn",
+     "side": 2,
+     "n": 2,
+     "front": "brigand",
+     "support1": "",
+     "support2": "",
+     "size": 5,
+     "area": "area1",
+     "group": "raid",
+     "name": "",
+     "free": false
+    },
+    {
+     "type": "attack",
+     "group": "raid",
+     "town": "town1"
+    },
+    {
+     "type": "say",
+     "speaker": "Scout",
+     "text": "Brigands on the east road, coming this way!",
+     "wait": false
+    }
+   ]
+  },
+  {
+   "id": "trigger3",
+   "name": "News of the patrol",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "after",
+     "trigger": "trigger2",
+     "seconds": 45
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "goal2",
+     "state": "open"
+    },
+    {
+     "type": "reveal",
+     "area": "area3",
+     "seconds": 20
+    },
+    {
+     "type": "say",
+     "speaker": "Scout",
+     "text": "Soldiers are camped by the old mine across the river. They wear Crimson’s colours, but they are cut off and hungry. They may listen to us.",
+     "wait": true
+    }
+   ]
+  },
+  {
+   "id": "trigger4",
+   "name": "The patrol joins",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "sideInArea",
+     "side": 0,
+     "area": "area3",
+     "n": 1
+    }
+   ],
+   "then": [
+    {
+     "type": "turncoat",
+     "group": "patrol",
+     "side": 0
+    },
+    {
+     "type": "goal",
+     "goal": "goal2",
+     "state": "done"
+    },
+    {
+     "type": "flag",
+     "flag": "patrol-joined",
+     "is": "set"
+    },
+    {
+     "type": "say",
+     "speaker": "Patrol sergeant",
+     "text": "Feed us, and we will fight for you.",
+     "wait": true
+    }
+   ]
+  },
+  {
+   "id": "trigger5",
+   "name": "Second raid",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "time",
+     "seconds": 170
+    }
+   ],
+   "then": [
+    {
+     "type": "spawn",
+     "side": 1,
+     "n": 2,
+     "front": "footman",
+     "support1": "archer",
+     "support2": "archer",
+     "size": 4,
+     "area": "area1",
+     "group": "raid",
+     "name": "",
+     "free": false
+    },
+    {
+     "type": "attack",
+     "group": "raid",
+     "town": "town1"
+    }
+   ]
+  },
+  {
+   "id": "trigger9",
+   "name": "Ogres from the north",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "time",
+     "seconds": 235
+    }
+   ],
+   "then": [
+    {
+     "type": "spawn",
+     "side": 2,
+     "n": 1,
+     "front": "ogre",
+     "support1": "",
+     "support2": "",
+     "size": 3,
+     "area": "area4",
+     "group": "ogres",
+     "name": "",
+     "free": false
+    },
+    {
+     "type": "attack",
+     "group": "ogres",
+     "town": "town1"
+    },
+    {
+     "type": "look",
+     "area": "area4"
+    },
+    {
+     "type": "say",
+     "speaker": "Scout",
+     "text": "Ogres! They are coming down from the hills, on our side of the river!",
+     "wait": false
+    }
+   ]
+  },
+  {
+   "id": "trigger6",
+   "name": "The main host",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "time",
+     "seconds": 300
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "goal3",
+     "state": "open"
+    },
+    {
+     "type": "spawn",
+     "side": 1,
+     "n": 2,
+     "front": "lancer",
+     "support1": "archer",
+     "support2": "archer",
+     "size": 4,
+     "area": "area1",
+     "group": "host",
+     "name": "",
+     "free": false
+    },
+    {
+     "type": "spawn",
+     "side": 1,
+     "n": 3,
+     "front": "footman",
+     "support1": "archer",
+     "support2": "archer",
+     "size": 4,
+     "area": "area1",
+     "group": "host",
+     "name": "",
+     "free": false
+    },
+    {
+     "type": "attack",
+     "group": "host",
+     "town": "town1"
+    },
+    {
+     "type": "look",
+     "area": "area1"
+    },
+    {
+     "type": "say",
+     "speaker": "Scout",
+     "text": "That is all of them. Beat them here and they will not come back.",
+     "wait": true
+    }
+   ]
+  },
+  {
+   "id": "trigger7",
+   "name": "The host is beaten",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "groupLost",
+     "group": "host",
+     "n": 0
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "goal3",
+     "state": "done"
+    },
+    {
+     "type": "goal",
+     "goal": "goal1",
+     "state": "done"
+    },
+    {
+     "type": "win"
+    }
+   ]
+  },
+  {
+   "id": "trigger8",
+   "name": "Fordwatch falls",
+   "on": true,
+   "repeat": null,
+   "any": false,
+   "when": [
+    {
+     "type": "count",
+     "side": 0,
+     "cmp": "most",
+     "n": 0,
+     "what": "settlements"
+    }
+   ],
+   "then": [
+    {
+     "type": "goal",
+     "goal": "goal1",
+     "state": "failed"
+    },
+    {
+     "type": "lose"
+    }
+   ]
+  }
+ ]
+}

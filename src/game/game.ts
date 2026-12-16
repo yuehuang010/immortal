@@ -1,0 +1,173 @@
+import { tr } from '../i18n';
+import type { GameRenderer, OrderMarkerKind, ViewState } from '../render/contract';
+import { RivalAI, type Difficulty } from '../sim/ai';
+import { applyCommand, inCombat, type Command } from '../sim/commands';
+import { step } from '../sim/step';
+import { TICKS_PER_SECOND, type Company, type CompanyDesign, type GameEvent, type PlayerId, type Settlement, type World } from '../sim/types';
+import { refreshEconomy } from '../sim/economy';
+import { createWorld } from '../sim/world';
+import { DesignBook } from './designs';
+import type { Setup } from '../sim/world';
+import type { Campaign } from '../world/campaign';
+import { encode, type Match } from './save';
+import { loadScrollMode, saveScrollMode, type ScrollMode } from './wheel';
+
+export type Speed = 0 | 1 | 2 | 4;
+export type Mode = 'normal' | 'march' | 'withdraw' | 'found';
+
+/** One running match: world, opponent, view state and the player's selection. */
+export class Game {
+  readonly me: PlayerId = 0;
+  readonly world: World;
+  readonly view: ViewState;
+  readonly selected = new Set<number>();
+  private ai: RivalAI;
+  private acc = 0;
+  private lastSpeed: Speed = 1;
+  speed: Speed = 1;
+  mode: Mode = 'normal';
+  scrollMode: ScrollMode = loadScrollMode();
+  /** Units that were selected when a settlement was opened; they come back when it closes. */
+  private setAside: number[] = [];
+  readonly book = new DesignBook();
+  onEvents: (events: GameEvent[]) => void = () => {};
+  onRefusal: (reason: string) => void = () => {};
+
+  constructor(readonly renderer: GameRenderer, seed: number, public difficulty: Difficulty, setup: Setup = {}, saved: Match | null = null) {
+    this.world = saved?.world ?? createWorld(seed, setup);
+    // Company limits and income are right from the first moment, even if the player pauses at once.
+    if (!saved) refreshEconomy(this.world);
+    this.ai = new RivalAI(1, difficulty, seed);
+    if (saved) { this.ai.recall(saved.ai); this.speed = 0; }
+    const { map, settlements, companies } = this.world, mine = (q: { owner: PlayerId }) => q.owner === this.me;
+    const home = settlements.find(mine) ?? companies.find(mine) ?? settlements[0] ?? { x: map.w / 2, y: map.h / 2 };
+    this.view = {
+      viewer: this.me, camera: saved?.camera ?? { x: home.x, y: home.y, zoom: Math.min(56, Math.max(34, (innerWidth / 1440) * 34)) }, width: innerWidth, height: innerHeight,
+      selectedCompanies: this.selected, selectedSettlement: null, hoverCompany: null, hoverSettlement: null,
+      dragBox: null, placement: null, showSupply: false, revealAll: false,
+    };
+    this.view.revealAll = this.world.winner !== null;
+    this.clampCamera();
+  }
+
+  setDifficulty(d: Difficulty): void { this.difficulty = d; this.ai.setDifficulty(d); }
+
+  /** The match as it stands between two ticks, with the campaign it belongs to if any. */
+  save(campaign: Campaign | null): string {
+    const { x, y, zoom } = this.view.camera;
+    return encode({ difficulty: this.difficulty, campaign, match: { world: this.world, ai: this.ai.memory(), camera: { x, y, zoom } } }, Date.now());
+  }
+
+  frame(dt: number): void {
+    if (this.speed && this.world.winner === null) {
+      this.acc += Math.min(dt, 0.1) * this.speed * TICKS_PER_SECOND;
+      while (this.acc >= 1) {
+        this.acc -= 1;
+        step(this.world);
+        this.ai.update(this.world);
+        this.renderer.onTick(this.world, this.view);
+        if (this.world.events.length) this.onEvents(this.world.events);
+        if (this.world.winner !== null) { this.view.revealAll = true; this.acc = 0; break; }
+      }
+      this.prune();
+    }
+    this.renderer.render(this.world, this.view, this.world.winner === null ? this.acc : 1, dt);
+  }
+
+  /** The line from a level's script being spoken now, or null. The battle goes on meanwhile. */
+  words = () => this.world.script?.saying[0] ?? null;
+  heard(): void { this.world.script?.saying.shift(); }
+
+  private prune(): void {
+    for (const id of this.selected) if (this.company(id)?.owner !== this.me) this.selected.delete(id);
+    const s = this.settlement();
+    if (this.view.selectedSettlement !== null && (!s || s.owner !== this.me)) this.selectSettlement(null);
+    if (this.mode !== 'normal' && !this.selected.size) this.setMode('normal');
+  }
+
+  company = (id: number): Company | undefined => this.world.companies.find((c) => c.id === id);
+  /** The first of those selected who can found a village or build an outpost. */
+  builder = (): Company | undefined => this.selection().find((c) => c.kind === 'settler');
+  settlement = (): Settlement | undefined => this.world.settlements.find((s) => s.id === this.view.selectedSettlement);
+  selection = (): Company[] => this.world.companies.filter((c) => this.selected.has(c.id));
+
+  command(cmd: Command): boolean {
+    if ('companyIds' in cmd && this.guarding()) { this.onRefusal(this.guarding()!); return false; }
+    const refusal = applyCommand(this.world, this.me, cmd);
+    if (refusal) this.onRefusal(refusal);
+    return !refusal;
+  }
+
+  /** Why the selected militia will not take orders, or null if the selection is not militia. */
+  guarding(): string | null {
+    const list = this.selection();
+    if (!list.length || list.some((c) => c.kind !== 'militia')) return null;
+    const home = this.world.settlements.find((s) => s.id === list[0].homeId);
+    return tr`Militia guard ${tr(home?.name ?? 'their settlement')} on their own and take no orders`;
+  }
+
+  selectCompanies(ids: number[], add = false): void {
+    if (!add) this.selected.clear();
+    for (const id of ids) if (add && ids.length === 1 && this.selected.has(id)) this.selected.delete(id); else this.selected.add(id);
+    // Militia are only ever selected alone, so group orders stay clean.
+    const troops = this.selection().filter((c) => c.kind !== 'militia');
+    if (troops.length) { this.selected.clear(); for (const c of troops) this.selected.add(c.id); }
+    this.view.selectedSettlement = null;
+    this.setAside = [];
+    this.setMode('normal');
+  }
+  /** Open a settlement, or close it and return to the units that were selected before. */
+  selectSettlement(id: number | null): void {
+    if (id !== null) {
+      if (this.selected.size) this.setAside = [...this.selected];
+      this.selected.clear();
+    } else if (this.view.selectedSettlement !== null) {
+      for (const c of this.setAside) if (this.company(c)) this.selected.add(c);
+      this.setAside = [];
+    }
+    this.view.selectedSettlement = id;
+    this.setMode('normal');
+  }
+  setScrollMode(m: ScrollMode): void { this.scrollMode = m; saveScrollMode(m); }
+  setMode(m: Mode): void {
+    if (m !== 'normal' && this.guarding()) { this.onRefusal(this.guarding()!); return; }
+    if (m === 'march' && this.selection().length && this.selection().every(inCombat)) { this.onRefusal(tr('In combat: withdraw or rout only')); return; }
+    this.mode = m;
+    if (m !== 'found') this.view.placement = null;
+  }
+  setSpeed(s: Speed): void {
+    if (s) this.lastSpeed = s;
+    this.speed = s;
+  }
+  togglePause(): void { this.setSpeed(this.speed ? 0 : this.lastSpeed); }
+
+  /** Context order at a world position, as from a right click. */
+  orderAt(x: number, y: number, settlement: Settlement | null, forced: 'march' | 'withdraw' | null = null): void {
+    const list = this.selection().filter((c) => c.kind === 'army' || c.kind === 'settler');
+    if (!list.length) {
+      const guarding = this.guarding();
+      if (guarding) { this.onRefusal(guarding); return; }
+      const s = this.settlement();
+      if (s && this.command({ type: 'rally', settlementId: s.id, x, y })) this.renderer.orderMarker(x, y, 'march');
+      return;
+    }
+    const ids = list.map((c) => c.id);
+    let marker: OrderMarkerKind = 'march';
+    if (settlement && settlement.owner !== this.me && !forced) {
+      if (this.command({ type: 'order', companyIds: ids, order: { type: 'attackSettlement', settlementId: settlement.id } })) this.renderer.orderMarker(settlement.x, settlement.y, 'attack');
+      return;
+    }
+    // Those already in a fight stay in it: only Withdraw and Rout get them out.
+    const foe = this.world.companies.some((c) => c.owner !== this.me && Math.hypot(c.x - x, c.y - y) < 2);
+    if (forced === 'withdraw') marker = 'withdraw'; else if (foe) marker = 'attack';
+    if (this.command({ type: 'order', companyIds: ids, order: { type: forced === 'withdraw' ? 'withdraw' : 'march', x, y } })) this.renderer.orderMarker(x, y, marker);
+  }
+
+  centerOn(x: number, y: number): void { this.view.camera.x = x; this.view.camera.y = y; this.clampCamera(); }
+  clampCamera(): void {
+    const { camera: c, width, height } = this.view, { w, h } = this.world.map;
+    const hw = Math.min(w / 2, width / 2 / c.zoom), hh = Math.min(h / 2, height / 2 / c.zoom);
+    c.x = Math.min(w - hw + 2, Math.max(hw - 2, c.x));
+    c.y = Math.min(h - hh + 3, Math.max(hh - 2, c.y));
+  }
+}

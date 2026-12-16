@@ -1,0 +1,169 @@
+import { Terrain, type BuildingType, type CompanyDesign, type Formation, type Rates, type SoldierType, type TerrainId } from './types';
+
+export type UnitClass = 'infantry' | 'spear' | 'heavy' | 'cavalry' | 'ranged' | 'caster' | 'beast';
+
+export interface UnitDef {
+  label: string;
+  blurb: string;
+  cls: UnitClass;
+  role: 'captain' | 'front' | 'support' | 'other';
+  hp: number;
+  atk: number;
+  armor: number;
+  /** Tiles. Under 1.5 is melee. */
+  range: number;
+  /** Seconds between attacks. */
+  cooldown: number;
+  /** Tiles per second on open ground. */
+  speed: number;
+  bonus: Partial<Record<UnitClass, number>>;
+  ignoresArmor?: boolean;
+  /** Heals this much per action instead of attacking. */
+  heals?: number;
+  /** Gold per soldier. */
+  cost: number;
+  /** Resource upkeep per minute, per soldier. */
+  upkeep: Partial<Rates>;
+  requires?: BuildingType;
+  /** Slips through enemy lines unseen and goes for the weakest, until it strikes. See `unseen` in step.ts. */
+  stealth?: boolean;
+  /** The everyday soldier this is the better form of. */
+  eliteOf?: SoldierType;
+}
+
+const COMMON: Record<Exclude<SoldierType, Elite>, UnitDef> = {
+  captain:   { label: 'Captain', blurb: 'Leads the company.', cls: 'infantry', role: 'captain', hp: 130, atk: 13, armor: 4, range: 0.9, cooldown: 1.1, speed: 2.2, bonus: {}, cost: 50, upkeep: {} },
+  footman:   { label: 'Footman', blurb: 'Dependable and cheap. No weaknesses, no strengths.', cls: 'infantry', role: 'front', hp: 80, atk: 11, armor: 3, range: 0.9, cooldown: 1.0, speed: 2.0, bonus: { spear: 1.3 }, cost: 9, upkeep: {} },
+  spearman:  { label: 'Spearman', blurb: 'Stops cavalry cold.', cls: 'spear', role: 'front', hp: 78, atk: 10, armor: 3, range: 1.25, cooldown: 1.1, speed: 1.9, bonus: { cavalry: 2.2, beast: 1.4 }, cost: 11, upkeep: { wood: 0.25 }, requires: 'barracks' },
+  shieldbearer: { label: 'Shieldbearer', blurb: 'Slow plate infantry. Fire ignores their armour.', cls: 'heavy', role: 'front', hp: 105, atk: 13.5, armor: 7, range: 0.9, cooldown: 1.3, speed: 1.5, bonus: { infantry: 1.25, spear: 1.25 }, cost: 23, upkeep: { iron: 0.75 }, requires: 'forge' },
+  lancer:    { label: 'Lancer', blurb: 'Fast riders that run down archers and mages.', cls: 'cavalry', role: 'front', hp: 100, atk: 15, armor: 4, range: 1.1, cooldown: 1.2, speed: 3.2, bonus: { ranged: 1.8, caster: 1.8, infantry: 1.1 }, cost: 25, upkeep: { iron: 0.25, wood: 0.5 }, requires: 'stable' },
+  archer:    { label: 'Archer', blurb: 'Long range. Weak against plate.', cls: 'ranged', role: 'support', hp: 50, atk: 11, armor: 1, range: 5.0, cooldown: 1.5, speed: 2.0, bonus: { caster: 1.3, spear: 1.2 }, cost: 22, upkeep: { wood: 0.5 }, requires: 'barracks' },
+  mage:      { label: 'Mage', blurb: 'Fire that ignores armour.', cls: 'caster', role: 'support', hp: 46, atk: 17, armor: 0, range: 4.2, cooldown: 2.0, speed: 1.9, bonus: { heavy: 2, beast: 1.3 }, ignoresArmor: true, cost: 36, upkeep: { mana: 1 }, requires: 'shrine' },
+  priest:    { label: 'Priest', blurb: 'Heals the company and steadies its nerve.', cls: 'caster', role: 'support', hp: 48, atk: 0, armor: 1, range: 4.0, cooldown: 1.8, speed: 1.9, bonus: {}, heals: 13, cost: 32, upkeep: { mana: 1 }, requires: 'shrine' },
+  assassin:  { label: 'Assassin', blurb: 'Slips past the front line unseen and kills the weakest. Dies quickly once it has struck.', cls: 'infantry', role: 'support', hp: 46, atk: 19, armor: 1, range: 0.9, cooldown: 1.2, speed: 2.5, bonus: { ranged: 1.3, caster: 1.3 }, stealth: true, cost: 34, upkeep: { iron: 0.5 }, requires: 'hideout' },
+  militia:   { label: 'Militia', blurb: 'Townsfolk with spears.', cls: 'spear', role: 'other', hp: 62, atk: 9, armor: 2, range: 1.1, cooldown: 1.1, speed: 1.9, bonus: { cavalry: 1.5 }, cost: 0, upkeep: {} },
+  settler:   { label: 'Settler', blurb: 'Founds a new village.', cls: 'infantry', role: 'other', hp: 45, atk: 4, armor: 0, range: 0.9, cooldown: 1.4, speed: 1.7, bonus: {}, cost: 30, upkeep: {} },
+  engineer:  { label: 'Engineer', blurb: 'Builds outposts.', cls: 'infantry', role: 'other', hp: 60, atk: 5, armor: 1, range: 0.9, cooldown: 1.3, speed: 1.9, bonus: {}, cost: 0, upkeep: {} },
+  wolf:      { label: 'Dire Wolf', blurb: 'Hunts in packs.', cls: 'beast', role: 'other', hp: 52, atk: 10, armor: 1, range: 0.9, cooldown: 0.9, speed: 3.0, bonus: { ranged: 1.4, caster: 1.4 }, cost: 0, upkeep: {} },
+  brigand:   { label: 'Brigand', blurb: 'Deserters and outlaws.', cls: 'infantry', role: 'other', hp: 72, atk: 10, armor: 2, range: 0.9, cooldown: 1.0, speed: 2.0, bonus: {}, cost: 0, upkeep: {} },
+  ogre:      { label: 'Ogre', blurb: 'Enormous and slow.', cls: 'beast', role: 'other', hp: 230, atk: 27, armor: 4, range: 1.2, cooldown: 1.9, speed: 1.6, bonus: {}, cost: 0, upkeep: {} },
+  troll:     { label: 'Troll', blurb: 'Strong as a mill wheel and about as clever.', cls: 'beast', role: 'other', hp: 440, atk: 34, armor: 4, range: 1.3, cooldown: 2.4, speed: 1.35, bonus: {}, cost: 0, upkeep: {} },
+};
+
+type Elite = 'vanguard' | 'halberdier' | 'ironguard' | 'knight' | 'sentinel' | 'embermage' | 'archbishop' | 'nightblade';
+/** Gold of each front line soldier's price that the captain's price carries instead. An elite costs 1.75 times the full price. */
+const LED = 5;
+/**
+ * Each everyday soldier has an elite form: the same strengths and weaknesses, the same building and the same upkeep, but better at its job.
+ * It costs more than its extra strength is worth, so it pays off once every company slot is in use.
+ */
+const elite = (base: keyof typeof COMMON, label: string, blurb: string): UnitDef => {
+  const u = COMMON[base], led = u.role === 'front' ? LED : 0;
+  return { ...u, label, blurb, hp: Math.round(u.hp * 1.3), atk: Math.round(u.atk * 2.5) / 2, armor: u.armor + 1, ...(u.heals ? { heals: Math.round(u.heals * 1.3) } : {}), cost: Math.round((u.cost + led) * 1.75) - led, eliteOf: base };
+};
+export const UNITS: Record<SoldierType, UnitDef> = {
+  ...COMMON,
+  vanguard:   elite('footman', 'Vanguard', 'Sworn swords of the old army. Still without a weakness.'),
+  halberdier: elite('spearman', 'Halberdier', 'A wall of long blades that no horse will charge.'),
+  ironguard:  elite('shieldbearer', 'Ironguard', 'Full plate from head to heel. Fire still ignores it.'),
+  knight:     elite('lancer', 'Knight', 'Armoured riders that break through to archers and mages.'),
+  sentinel:   elite('archer', 'Sentinel', 'Watches from afar and seldom misses. Weak against plate.'),
+  embermage:  elite('mage', 'Embermage', 'Hotter fire, and armour is no help against it.'),
+  archbishop: elite('priest', 'Archbishop', 'Heals the company faster and steadies its nerve.'),
+  nightblade: elite('assassin', 'Nightblade', 'Nobody sees the Nightblade pass the front line. The weakest soldier dies first.'),
+};
+/** The elite form of an everyday soldier. */
+export const eliteFor = (t: SoldierType): SoldierType | undefined => (Object.keys(UNITS) as SoldierType[]).find((e) => UNITS[e].eliteOf === t);
+
+
+const girth = (t: SoldierType) => (t === 'ogre' || t === 'troll' ? 1.25 : UNITS[t].cls === 'cavalry' ? 1.05 : 0.9);
+/** How close two soldiers can stand, middle to middle. */
+export const bodyGap = (a: SoldierType, b: SoldierType): number =>
+  Math.max(girth(a), girth(b));
+/** How far a soldier can strike another, and how close it walks to do so. Never nearer than their bodies allow, or they would shove each other. */
+export const strikeReach = (a: SoldierType, b: SoldierType) => {
+  const gap = bodyGap(a, b), { range } = UNITS[a];
+  return { strike: Math.max(range, gap + 0.15), stand: Math.max(range * 0.9, gap + 0.03) };
+};
+
+export const FRONT_TYPES: SoldierType[] = ['footman', 'spearman', 'shieldbearer', 'lancer', 'vanguard', 'halberdier', 'ironguard', 'knight'];
+export const SUPPORT_TYPES: SoldierType[] = ['archer', 'mage', 'priest', 'assassin', 'sentinel', 'embermage', 'archbishop', 'nightblade'];
+/** Everyone who can stand in a support post: the front line's soldiers too, one to a post. */
+export const COMPANY_TYPES: SoldierType[] = [...SUPPORT_TYPES, ...FRONT_TYPES];
+export const FRONT_COUNT = 4;
+
+export interface BuildingDef { label: string; blurb: string; cost: number; seconds: number; produces: Partial<Rates>; upkeep: Partial<Rates> }
+export const BUILDINGS: Record<BuildingType, BuildingDef> = {
+  market:   { label: 'Market', blurb: '+35 gold per minute.', cost: 110, seconds: 20, produces: { gold: 35 }, upkeep: {} },
+  quarry:   { label: 'Quarry', blurb: '+4 stone.', cost: 80, seconds: 16, produces: { stone: 4 }, upkeep: {} },
+  sawmill:  { label: 'Sawmill', blurb: '+4 wood.', cost: 80, seconds: 16, produces: { wood: 4 }, upkeep: {} },
+  forge:    { label: 'Forge', blurb: '+4 iron. Allows Shieldbearers.', cost: 110, seconds: 22, produces: { iron: 4 }, upkeep: {} },
+  shrine:   { label: 'Shrine', blurb: '+4 mana. Allows Mages and Priests.', cost: 130, seconds: 24, produces: { mana: 4 }, upkeep: { stone: 1 } },
+  barracks: { label: 'Barracks', blurb: 'Allows Spearmen and Archers. +1 company.', cost: 100, seconds: 20, produces: {}, upkeep: { wood: 1 } },
+  stable:   { label: 'Stable', blurb: 'Allows Lancers.', cost: 120, seconds: 22, produces: {}, upkeep: { wood: 1 } },
+  hideout:  { label: 'Hideout', blurb: 'Allows Assassins.', cost: 120, seconds: 22, produces: {}, upkeep: { wood: 1 } },
+  walls:    { label: 'Walls', blurb: '+60% settlement strength, two more militia.', cost: 120, seconds: 26, produces: {}, upkeep: { stone: 2 } },
+};
+
+export const LEVELS = {
+  0: { label: 'Outpost', slots: 0, hp: 350, supply: 7, sight: 9, gold: 0, cap: 0, militia: 3, upkeep: { stone: 2 } as Partial<Rates>, upgradeCost: 0, upgradeSeconds: 0 },
+  1: { label: 'Village', slots: 2, hp: 500, supply: 8, sight: 10, gold: 50, cap: 2, militia: 4, upkeep: {} as Partial<Rates>, upgradeCost: 220, upgradeSeconds: 35 },
+  2: { label: 'Town', slots: 4, hp: 850, supply: 11, sight: 12, gold: 80, cap: 3, militia: 6, upkeep: { stone: 2 } as Partial<Rates>, upgradeCost: 450, upgradeSeconds: 55 },
+  3: { label: 'City', slots: 6, hp: 1300, supply: 14, sight: 14, gold: 120, cap: 5, militia: 8, upkeep: { stone: 4 } as Partial<Rates>, upgradeCost: 0, upgradeSeconds: 0 },
+} as const;
+
+export const SITE_YIELD: Rates = { gold: 40, stone: 6, wood: 6, iron: 6, mana: 6 };
+/** A raided settlement supplies nobody until it is repaired to this share of its strength... */
+export const SUPPLY_BACK_AT = 0.8;
+/** ...and this many seconds have passed without a blow. */
+export const SIEGE_OVER = 5;
+/** Gold per minute paid for each missing unit of a resource. */
+export const SHORTFALL_PRICE = 8;
+export const SETTLER_COST = 200;
+/** A party of engineers, and then each outpost they build. They stay to build more. */
+export const ENGINEER_COST = 80, ENGINEERS = 3, OUTPOST_COST = 100;
+/** Seconds one party takes to build an outpost. Nothing is built while nobody is there. */
+export const OUTPOST_SECONDS = 25;
+/** The most companies a side can have, however many towns it holds. */
+export const MAX_COMPANIES = 12;
+export const MIN_SETTLEMENT_DISTANCE = 13;
+/** An outpost may stand nearer to a town, and a village nearer to an outpost. */
+export const MIN_OUTPOST_DISTANCE = 8;
+/** Half the width of a settlement's solid ground: three tiles square, whatever its level, so growing never traps anyone. */
+export const TOWN_HALF = 1.5;
+
+export interface FormationDef { label: string; blurb: string; speed: number; atk: number; armor: number }
+export const FORMATIONS: Record<Formation, FormationDef> = {
+  column: { label: 'Column', blurb: 'Marches 35% faster. Fights badly.', speed: 1.35, atk: 0.75, armor: -2 },
+  line:   { label: 'Line', blurb: 'Balanced.', speed: 1, atk: 1, armor: 0 },
+  wedge:  { label: 'Wedge', blurb: '+20% damage, less armour.', speed: 1.05, atk: 1.2, armor: -1.5 },
+  shield: { label: 'Shield', blurb: 'Tough but slow.', speed: 0.7, atk: 0.85, armor: 2.5 },
+};
+
+/** speed 0 = impassable. `cover` reduces damage taken. */
+export const TERRAIN: Record<TerrainId, { label: string; speed: number; cover: number }> = {
+  [Terrain.Grass]:    { label: 'Grassland', speed: 1, cover: 0 },
+  [Terrain.Forest]:   { label: 'Forest', speed: 0.65, cover: 0.25 },
+  [Terrain.Hills]:    { label: 'Hills', speed: 0.7, cover: 0.15 },
+  [Terrain.Water]:    { label: 'Water', speed: 0, cover: 0 },
+  [Terrain.Mountain]: { label: 'Mountain', speed: 0, cover: 0 },
+  [Terrain.Road]:     { label: 'Road', speed: 1.35, cover: 0 },
+  [Terrain.Ford]:     { label: 'Ford', speed: 0.5, cover: -0.15 },
+};
+
+export function rosterOf(d: CompanyDesign): SoldierType[] {
+  const r: SoldierType[] = ['captain'];
+  for (let i = 0; i < FRONT_COUNT; i++) r.push(d.front);
+  for (const s of d.support) if (s) r.push(s);
+  return r;
+}
+export const designCost = (d: CompanyDesign) => rosterOf(d).reduce((n, t) => n + UNITS[t].cost, 0);
+/** Seconds in supply until a new company is at full strength. Its captain is there at once. */
+export const designSeconds = (d: CompanyDesign) => Math.round(8 + designCost(d) / 12);
+export function designUpkeep(d: CompanyDesign): Partial<Rates> {
+  const u: Partial<Rates> = {};
+  for (const t of rosterOf(d)) for (const [k, v] of Object.entries(UNITS[t].upkeep)) u[k as keyof Rates] = (u[k as keyof Rates] ?? 0) + v!;
+  return u;
+}
+export const designRequires = (d: CompanyDesign): BuildingType[] =>
+  [...new Set(rosterOf(d).map((t) => UNITS[t].requires).filter((b): b is BuildingType => !!b))];

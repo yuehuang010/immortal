@@ -1,0 +1,36 @@
+/* Plain placeholder layout on top of the theme's own panels and buttons. Astra may restyle it. */
+.designer.game-menu { width: min(760px, 94vw); }
+.game-menu > .designer-row { flex-wrap: wrap; justify-content: center; }
+.save-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; }
+.save-row { display: grid; grid-template-columns: 104px 1fr auto; align-items: center; gap: 12px; padding: 7px 10px; border: 1px solid #96794766; background: #1608034d; }
+.save-row.empty { opacity: 0.75; }
+.save-slot { font-weight: bold; }
+.save-info { display: grid; min-width: 0; text-align: left; }
+.save-info small { opacity: 0.8; }
+.save-row.broken b { color: #ff9c80; }
+.save-acts { display: flex; gap: 6px; }
+.save-acts .btn, .save-files .btn { padding: 4px 10px; }
+.save-files { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.start-screen > .panel.wide { width: min(640px, 92vw); }
+.start-screen .load-error { color: #ffb199; text-align: center; min-height: 1.3em; margin: 6px 0; }
+@media (max-width: 560px) { .save-row { grid-template-columns: 1fr auto; } .save-slot { grid-column: 1 / -1; } }
+/* "Click again to…" must be readable while the menu is open. */
+#hud:has(.game-menu) .alerts { z-index: 30; }
+.game-menu .save-list { clear: both; margin-top: 34px; }
+.start-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 14px; }
+.start-choices > :is([data-act='campaign'], [data-act='settings']) { grid-column: 1 / -1; }
+.start-choices .primary { grid-column: 1 / -1; margin: 0; }
+.start-single { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin-bottom: 14px; }
+.start-single label { justify-content: space-between; }
+.start-single input { width: 96px !important; }
+.game-menu .designer-row .btn { white-space: nowrap; }
+.difficulty { display: grid; justify-items: center; gap: 6px; margin: 14px 0; padding-top: 12px; border-top: 1px solid #96794766; }
+.difficulty .designer-row { margin: 0; }
+/* Languages, each by its own name. */
+.languages { display: flex; justify-content: center; gap: 6px; margin: 12px 0; }
+.languages .pick { flex: 0 1 auto; min-height: 34px; padding: 4px 16px; }
+.start-screen .languages .pick:not(.active) { background: #1d0f07; color: #f3dfb4; border-color: #8a5a2c; text-shadow: none; opacity: 1; }
+.settings h3 { margin: 18px 0 8px; font: bold 16px var(--display); color: var(--gold); }
+.settings .languages { justify-content: start; margin: 0; }
+.settings .start-choices, .settings .start-single { margin: 0; }
+.settings .back { width: 100%; margin-top: 24px; }

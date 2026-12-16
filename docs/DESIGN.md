@@ -1,0 +1,71 @@
+# Immortal (working title): RTS core design
+
+A company-scale fantasy RTS for the browser. Inspired by the feel of company-based
+RTS games of the early 2000s; all names, art and setting are original.
+
+**Scope of this phase:** the RTS loop, the world environment and the world map (see `WORLD.md`). Heroes, levelling,
+gear and the story itself are deliberately out. The hook for them is the captain slot that
+every company already has (`SoldierType 'captain'`).
+
+## Pillars
+1. **Companies, not units.** The player commands whole companies: 1 captain, a front
+   line of 4 identical soldiers, and 2 support slots. A front line soldier can also take a support slot, alone. Soldiers fight on their own.
+2. **Territory is logistics.** Settlements and outposts project supply; mines and other sites do not. A company
+   out of combat inside friendly supply heals and replaces the fallen. Outside, it does not.
+   A settlement that is struck supplies nobody until 5 seconds pass without a blow and it is repaired to 80%.
+   A captured settlement starts at 40%, so it too must be repaired first.
+3. **Morale decides battles.** Losses, flanking and being outnumbered drain morale. At zero
+   a company routs toward home and cannot be controlled until it rallies.
+4. **Upkeep economy.** Only gold is stockpiled. Stone, wood, iron and mana are rates:
+   production minus upkeep. A shortfall is bought automatically with gold each minute.
+5. **Few slots, real choices.** Settlements have 2 / 4 / 6 building slots, so each specialises.
+
+## Soldiers
+- **Front:** Footman, Spearman, Shieldbearer, Lancer. **Support:** Archer, Mage, Priest, Assassin. The Assassin needs a Hideout.
+- **Elites** are stronger, dearer forms of each: Vanguard, Halberdier, Ironguard, Knight, Sentinel, Embermage, Archbishop, Nightblade.
+- **Stealth.** An enemy cannot see an assassin until it strikes. You see your own, faintly.
+- **Beasts:** wolves, brigands, ogres and the bridge troll.
+
+## Rules of play
+- **On sight.** A company marching or holding within 5 tiles of a hostile or free settlement attacks it, then returns
+  to its march or post. Withdrawing calls it off. Companies holding by their own settlement defend it.
+- **The crest** marks the company's centre, and supply is decided by the ground under it. Out of combat the soldiers stand evenly round it.
+  Once combat starts it stays put, as the point the company controls, and the soldiers form up on it again afterwards.
+- **Orders.** March: engage anything met on the way. Withdraw: walk without fighting,
+  taking extra damage. Once in combat or storming a settlement, a company
+  obeys only two orders: **Withdraw**, and **Rout**, which empties its morale so that it runs home at once, faster, and deaf to orders until
+  it rallies. Crimson plays by the same rule.
+- **Formations.** Column: fast, fragile. Line: the default. Wedge: hits harder, less armour.
+  Shield: slow, tough.
+- **Terrain.** Roads are fast. Forest is slow but gives cover. Hills are slow, see further
+  and favour whoever holds them. Water and mountains block; fords cross water slowly.
+- **Sites.** Gold, stone, wood, iron and mana sites are guarded by neutral warbands. Clear the
+  guards, then stand a company on the site to claim it. A held site gives its goods, not supply: hold distant ones with an outpost.
+- **Settlements.** Militia wait unseen inside and come out when an enemy is within bowshot; they re-form over time. When the defenders are down,
+  attackers batter the settlement; at zero it changes hands and drops one level.
+- **Mustering.** Pay the full price and the captain appears at once beside the settlement. The other soldiers join one
+  by one, only while the company is in supply and out of combat. It marches to the rally point once full.
+- **Settlers** are a company that founds a new village at a valid distance from others. The campaign gives none until Elderwood is won.
+- **Engineers** (80 gold, three of them) build **outposts** for 100 gold each and are not used up. One party takes 25 seconds, and has to stay beside it.
+  An outpost has 350 health, supplies 7 tiles round it, shoots, and shelters 3 militia. It costs 2 stone as upkeep, builds and musters nothing, and never grows.
+  It can stand 8 tiles from a settlement, where a village needs 13. Taken by an enemy it becomes theirs; unfinished, it is destroyed. Its owner can abandon it.
+  Outposts do not count for victory.
+- **Army size.** Settlements and barracks raise the limit, up to 12 companies however much is held (`MAX_COMPANIES`). Engineers and settlers count; militia do not.
+- **Fog of war.** Unexplored is black, explored is remembered, visible is live.
+- **Victory:** hold every settlement the opponent owned, outposts aside.
+
+## Architecture
+- `src/sim/`: pure, deterministic simulation at 20 ticks/s. No DOM, no Math.random, no Date.
+- `src/sim/ai.ts`: the opponent; issues the same commands a player can.
+- `src/world/`: the world map: regions, campaign rules and story slots. Plain data and pure functions.
+- `src/sim/locks.ts`: what each side may not buy. Soldiers and buildings are separate lists. See [WORLD.md](WORLD.md).
+- `src/editor/`: the level editor. Levels and their triggers are in `src/sim/level.ts` and `script.ts`, so a scripted battle replays exactly. See [LEVELS.md](LEVELS.md).
+- `src/game/`: camera, input, main loop.
+- `src/ui/`: HUD logic and DOM structure. Its look lives in `src/render/theme.css`.
+- `src/render/`: everything drawn. Reads the world, never writes to it. `light.ts` is the one sun: shading and every shadow.
+
+## Running and shipping
+- `npm run dev` to work on it. `npm run build` writes `dist/immortal.html`: the whole game in one file that opens from disk, offline.
+- `npx vite-node scripts/balance.ts` fights every company design against every other and prints who wins.
+- `node scripts/offline.mjs` tests that file with the network off, including saving and loading.
+- Saves: `src/game/save.ts`. Lessons, stand-ins and gaps: `internal/`.

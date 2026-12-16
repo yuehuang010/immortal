@@ -1,0 +1,504 @@
+import { AlphaFilter, Application, Container, Graphics, Sprite } from 'pixi.js';
+import type { GameRenderer } from './contract';
+import { TOWN_ART, artwork, colors, surface, townSize, type Art } from './art';
+import { landscape } from './terrain';
+import { minimap, overlays, known } from './vision';
+import { tr } from '../i18n';
+import { effects, notices, type Cast, type Draw } from './effects';
+import { isRecovering } from '../sim/economy';
+import { LEVELS, SUPPLY_BACK_AT } from '../sim/data';
+import { SHADE, SHADOW } from './light';
+import { type Way, paintSoldier, wayOf } from './motion';
+import { unseen } from '../sim/world';
+import { poseOf, type Pose } from '../sim/pose';
+import type { Soldier } from '../sim/types';
+
+/** Chinese is drawn in the first of these fonts the computer has. */
+const LABEL_FONT = 'bold 28px Georgia, "Songti SC", "Noto Serif SC", "Microsoft YaHei", serif';
+
+// A pool per depth band lets Pixi batch the atlas sprites without rebuilding the scene graph.
+function pool(parent: Container, art: Art) {
+  const layer = parent.addChild(new Container()),
+    sprites: Sprite[] = [];
+  let used = 0;
+  const draw: Draw = (name, x, y, w, h, alpha = 1, rotation = 0, tint = 0xffffff, ground = 0.5) => {
+    let s = sprites[used++];
+    const t = (w < 0 && art.left[name]) || art.frames[name];
+    if (!s) {
+      s = new Sprite(t);
+      layer.addChild(s);
+      sprites.push(s);
+    }
+    s.visible = true;
+    s.texture = t;
+    s.anchor.set(0.5, ground);
+    s.position.set(x, y);
+    s.scale.set(w / t.width, h / t.height);
+    s.alpha = alpha;
+    s.rotation = rotation;
+    s.tint = tint;
+  };
+  return {
+    draw,
+    finish() {
+      for (let i = used; i < sprites.length && sprites[i].visible; i++) sprites[i].visible = false;
+      used = 0;
+    },
+  };
+}
+
+/** Shadows lie flat on the ground, each the outline of what throws it. Drawn solid and dimmed together, so that they do not add up. */
+function shadowPool(parent: Container, art: Art, screen: Application['screen']) {
+  const layer = parent.addChild(new Container()), sprites: Sprite[] = [];
+  layer.filters = [new AlphaFilter({ alpha: SHADE })];
+  layer.filterArea = screen;
+  let used = 0;
+  // `ground` is how far down the picture the ground is. (x, y) is the spot on the ground, and `lift` how far above it the thing hangs.
+  function next(t: Sprite['texture']) {
+    let s = sprites[used++];
+    if (!s) sprites.push((s = layer.addChild(new Sprite(t))));
+    return s;
+  }
+  /** The dark seam where a plot of ground meets the grass, on the side away from the sun. (x, y) is the middle of the picture. */
+  const seam = (name: string, x: number, y: number, w: number, h: number) => {
+    const t = art.shadows[name], s = next(t);
+    s.visible = true;
+    s.texture = t;
+    s.anchor.set(0.5);
+    s.position.set(x + w * 0.012, y + h * 0.018);
+    s.skew.x = 0;
+    s.scale.set(w / t.width, h / t.height);
+    s.alpha = 1;
+  };
+  const draw: Cast = (name, x, y, w, h, ground, lean = 0, lift = 0, alpha = 1) => {
+    const t = art.shadows[name], s = next(t);
+    const right = SHADOW.x + lean, up = SHADOW.y;
+    s.visible = true;
+    s.texture = t;
+    s.anchor.set(0.5, ground);
+    s.position.set(x + SHADOW.x * lift, y - up * lift);
+    // Height runs along the ground instead of up the screen.
+    s.skew.x = -Math.atan2(right, up);
+    s.scale.set(w / t.width, (h / t.height) * Math.hypot(right, up));
+    s.alpha = alpha;
+  };
+  return {
+    draw,
+    seam,
+    finish() {
+      for (let i = used; i < sprites.length && sprites[i].visible; i++) sprites[i].visible = false;
+      layer.visible = used > 0;
+      used = 0;
+    },
+  };
+}
+
+export function createRenderer(): GameRenderer {
+  const app = new Application(),
+    terrain = new Container(),
+    fx = effects();
+  const under = new Graphics(),
+    details = new Graphics(),
+    marks = new Graphics(),
+    front = new Graphics();
+  let art: Art, land: Awaited<ReturnType<typeof landscape>>, veil: ReturnType<typeof overlays>;
+  let scenery: ReturnType<typeof pool>, people: typeof scenery, signs: typeof scenery, shadows: ReturnType<typeof shadowPool>;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let clock = 0;
+  const troops: { s: Soldier; x: number; y: number; id: number; depth: number; kind: Pose['kind']; t: number; opacity: number; walked: number; dir: 1 | -1; way: Way }[] = [];
+  /** How far each soldier has walked, in tiles, where and when they last did, and whether they are drawn facing right (1) or left (-1), and which way they turn in a fight. */
+  const walks = new Map<number, { x: number; y: number; far: number; seen: number; last: number; dir: 1 | -1; way: Way }>();
+  let frameCount = 0;
+  function prepareLabel(english: string) {
+    const text = tr(english), key = 'label/' + text;
+    let t = art.frames[key];
+    if (!t) {
+      const c = surface(400, 44);
+      c.font = LABEL_FONT;
+      const w = Math.ceil(c.measureText(text).width) + 38;
+      c.canvas.width = w;
+      c.fillStyle = '#2b190ff0';
+      c.strokeStyle = '#d8bb79';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(1, 22);
+      c.lineTo(10, 1);
+      c.lineTo(w - 10, 1);
+      c.lineTo(w - 1, 22);
+      c.lineTo(w - 10, 43);
+      c.lineTo(10, 43);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.textAlign = 'center';
+      c.font = LABEL_FONT;
+      c.fillStyle = '#fff3cf';
+      c.fillText(text, w / 2, 31);
+      t = art.frames[key] = art.texture(c.canvas);
+    }
+    return t;
+  }
+  // Place town names first, then standards, then transient messages.
+  const occupied: { x: number; y: number; half: number; h: number }[] = [];
+  function reserve(x: number, y: number, half: number, h: number) {
+    for (let n = 0; n < 7; n++) {
+      const hit = occupied.find(
+        (box) => Math.abs(x - box.x) < half + box.half + 3 && Math.abs(y - box.y) < h + box.h + 3,
+      );
+      if (!hit) break;
+      y = hit.y - hit.h - h - 4;
+    }
+    occupied.push({ x, y, half, h });
+    return y;
+  }
+  function label(text: string, x: number, y: number, a = 1) {
+    const t = prepareLabel(text), key = 'label/' + tr(text);
+    y = reserve(x, y, t.width / 4, 11);
+    signs.draw(key, Math.round(x), Math.round(y), t.width / 2, 22, a);
+  }
+  function bar(g: Graphics, x: number, y: number, w: number, p: number, color: number, h = 4) {
+    g.rect(x - w / 2 - 1, y - 1, w + 2, h + 2).fill(0x191816);
+    if (p > 0) g.rect(x - w / 2, y, w * Math.min(p, 1), h).fill(color);
+  }
+  return {
+    async init(host, world) {
+      [art] = await Promise.all([
+        artwork(),
+        app.init({
+          preference: 'webgl',
+          autoStart: false,
+          antialias: true,
+          width: host.clientWidth || innerWidth,
+          height: host.clientHeight || innerHeight,
+          background: 0x090f19,
+        }),
+      ]);
+      for (const text of Object.values(notices)) prepareLabel(text);
+      for (const s of world.settlements) prepareLabel(s.name);
+      const stage = app.stage;
+      stage.addChild(terrain);
+      land = await landscape(world.map, art, terrain);
+      veil = overlays(world, art);
+      terrain.addChild(veil.bounds);
+      shadows = shadowPool(stage, art, app.screen);
+      stage.addChild(under);
+      scenery = pool(stage, art);
+      stage.addChild(details, veil.mist);
+      people = pool(stage, art);
+      stage.addChild(marks);
+      signs = pool(stage, art);
+      stage.addChild(front);
+      host.appendChild(app.canvas);
+    },
+    render(w, v, alpha, dt) {
+      const { zoom: z } = v.camera,
+        L = v.width / 2 - v.camera.x * z,
+        T = v.height / 2 - v.camera.y * z;
+      const reduced = reduce.matches;
+      if (!reduced) clock += dt;
+      function inside(x: number, y: number, r = 3 * z) {
+        return x > -r && x < v.width + r && y > -r && y < v.height + r;
+      }
+      const live = (x: number, y: number) => known(w, v, x, y, true);
+      const mix = (a: number, b: number) => a + (b - a) * alpha;
+      terrain.position.set(L, T);
+      terrain.scale.set(z);
+      for (const s of land.chunks) s.visible = inside(L + (s.x + 8) * z, T + (s.y + 8) * z, 8.1 * z);
+      veil.update(w, v);
+      veil.mist.position.set(L, T);
+      veil.mist.scale.set(z);
+      occupied.length = 0;
+      under.clear();
+      details.clear();
+      marks.clear();
+      front.clear();
+      for (const i of land.water) {
+        const n = w.map.variant[i];
+        if (n < 95) continue;
+        const x = L + ((i % w.map.w) + 0.5 + 0.28 * Math.sin(n)) * z,
+          y = T + (Math.floor(i / w.map.w) + 0.5 + 0.25 * Math.cos(n) + Math.sin(clock + i) * 0.12) * z;
+        if (!inside(x, y, z)) continue;
+        const d = (0.11 + 0.1 * Math.sin(i * 37 + clock * 2)) * z;
+        under
+          .moveTo(x - d, y)
+          .lineTo(x, y - 1)
+          .lineTo(x + d, y);
+      }
+      under.stroke({ color: 0xcffaf3, alpha: 0.45, width: 1.1 });
+      for (const site of w.sites) {
+        const x = L + site.x * z,
+          y = T + site.y * z;
+        if (!inside(x, y) || !known(w, v, site.x, site.y)) continue;
+        shadows.draw(site.kind + site.owner, x, y + 0.12 * z, 1.88 * z, 1.88 * z, 0.7);
+        shadows.seam(site.kind + site.owner, x, y - 0.26 * z, 1.88 * z, 1.88 * z);
+        scenery.draw(site.kind + site.owner, x, y - 0.26 * z, 1.88 * z, 1.88 * z);
+        scenery.draw('flag' + site.owner, x + 0.67 * z, y - 0.91 * z, 20, 24);
+        if (site.claimant !== null && site.claim > 0) {
+          details
+            .circle(x, y, z)
+            .stroke({ width: 5, color: 0x211a14 })
+            .moveTo(x, y - z)
+            .arc(x, y, z, -Math.PI / 2, (site.claim * 2 - 0.5) * Math.PI)
+            .stroke({ width: 3, color: colors[site.claimant] });
+        }
+      }
+      for (const s of w.settlements) {
+        const x = L + s.x * z,
+          y = T + s.y * z;
+        if (!inside(x, y, 5 * z) || !known(w, v, s.x, s.y)) continue;
+        const walls = s.buildings.some((b) => b.type === 'walls' && b.progress >= 1);
+        const size = townSize(s.level) * z, building = s.level === 0 && s.upgrade !== null,
+          hp = s.hp / s.maxHp,
+          sel = s.id === v.selectedSettlement;
+        if (sel || s.id === v.hoverSettlement)
+          under.ellipse(x, y, size * 0.69, size * 0.5).stroke({ color: sel ? 0xffe593 : 0xffffff, width: 2.4 });
+        const kind = TOWN_ART[s.level] + s.owner;
+        shadows.draw(kind, x, y + size * 0.06, size, size, 0.73);
+        shadows.seam(kind, x, y - size * 0.17, size, size);
+        if (walls) shadows.draw('walls' + s.owner, x, y + size * 0.17, size * 1.28, size * 0.84, 0.62);
+        if (walls) shadows.seam('walls' + s.owner, x, y + size * 0.073, size * 1.28, size * 0.84);
+        scenery.draw(
+          kind,
+          x,
+          y - size * 0.17,
+          size,
+          size,
+          building ? 0.45 + 0.4 * s.upgrade! : 1,
+          0,
+          hp < 0.45 && !building ? 0xbf967a : 0xffffff,
+        );
+        if (walls) scenery.draw('walls' + s.owner, x, y + size * 0.073, size * 1.28, size * 0.84);
+        const top = y - size * 0.69;
+        scenery.draw('flag' + s.owner, x + size * 0.37, top + 10, 26, 30);
+        label(s.name, x, top - 21, live(s.x, s.y) ? 1 : 0.65);
+        if (sel && s.rally) {
+          const rx = L + s.rally.x * z,
+            ry = T + s.rally.y * z;
+          under.moveTo(x, y).lineTo(rx, ry).stroke({ color: 0xffdc8e, width: 1.5, alpha: 0.7 });
+          marks
+            .moveTo(rx, ry)
+            .lineTo(rx, ry - 25)
+            .stroke({ width: 2, color: 0xffe7a6 });
+          signs.draw('flag' + s.owner, rx + 8, ry - 23, 17, 20);
+        }
+        if (hp < 1) {
+          const long = Math.max(44, size * 0.64);
+          bar(details, x, top - 6, long, hp, hp < 0.38 ? 0xf35330 : 0x8cdb7e);
+          if (s.raided && !building) {
+            // Plain stand-in for Astra: a mark where supply returns, and a struck-out plus, the opposite of a company's supply badge.
+            const bx = x - long / 2 + long * SUPPLY_BACK_AT, cx = x - long / 2 - 12, cy = top - 6;
+            details.rect(bx - 1, cy - 5, 2, 10).fill(0xfff1c4);
+            details.circle(cx, cy, 9).fill(0x2b0f0a).circle(cx, cy, 8).fill(0xa3392a);
+            details.rect(cx - 5, cy - 1, 10, 2).rect(cx - 1, cy - 5, 2, 10).fill(0xffe3c9);
+            details.moveTo(cx - 6, cy + 6).lineTo(cx + 6, cy - 6).stroke({ width: 4, color: 0x2b0f0a }).moveTo(cx - 6, cy + 6).lineTo(cx + 6, cy - 6).stroke({ width: 2, color: 0xffd35c });
+          }
+          for (let j = 0; j < (1 - hp) * 14; j++) {
+            const p = (clock * 0.48 + j * 0.31) % 1;
+            details
+              .circle(
+                x + size * (((j % 3) - 1) * 0.18 + p * 0.15),
+                y - size * (0.31 + p * 0.46),
+                size * (0.04 + p * 0.095),
+              )
+              .fill({ color: 0x302b27, alpha: (1 - p) * 0.63 });
+          }
+        }
+        const progress = s.upgrade ?? s.buildings.find((b) => b.progress < 1)?.progress;
+        if (progress !== undefined) {
+          const a = x - size * 0.45,
+            b = y + size * 0.2;
+          for (let j = 0; j < 3; j++) details.rect(a + j * size * 0.12, b - size * 0.41, 3, size * 0.41).fill(0x60401c);
+          for (let j = 0; j < 4; j++) details.rect(a - 2, b - j * size * 0.12, size * 0.32, 3).fill(0xe0af68);
+          details.circle(a + size * 0.14, b - size * 0.29, 3 + Math.sin(clock * 9)).fill(0xffdb73);
+          bar(details, x, y + size * 0.38, 64, progress, 0xf5c36a);
+        }
+      }
+      let count = 0;
+      const banners: {
+        x: number;
+        y: number;
+        id: number;
+        ratio: number;
+        morale: number;
+        rout: boolean;
+        supply: 'steady' | 'recovering' | null;
+        sel: boolean;
+      }[] = [];
+      for (const c of w.companies) {
+        if (c.owner !== v.viewer && !live(c.x, c.y)) continue;
+        const x = L + mix(c.px, c.x) * z,
+          y = T + mix(c.py, c.y) * z,
+          sel = v.selectedCompanies.has(c.id);
+        if (sel && c.path.length) {
+          let px = x,
+            py = y,
+            offset = 0;
+          for (const highlight of [false, true]) {
+            px = x;
+            py = y;
+            offset = 0;
+            for (const p of c.path) {
+              const tx = L + p.x * z,
+                ty = T + p.y * z,
+                dx = tx - px,
+                dy = ty - py,
+                d = Math.hypot(dx, dy);
+              if (d < 0.01) continue;
+              for (; offset < d; offset += 14) {
+                const end = Math.min(d, offset + 7.5);
+                under
+                  .moveTo(px + (dx * offset) / d, py + (dy * offset) / d)
+                  .lineTo(px + (dx * end) / d, py + (dy * end) / d);
+              }
+              offset -= d;
+              px = tx;
+              py = ty;
+            }
+            under.stroke(
+              highlight
+                ? { color: 0xffde85, width: 2, alpha: 0.98, cap: 'round' }
+                : { color: 0x482915, width: 4, alpha: 0.7, cap: 'round' },
+            );
+          }
+          under
+            .poly([px, py - 7, px + 6, py, px, py + 7, px - 6, py])
+            .fill(0x982f21)
+            .stroke({ width: 2, color: 0xffdd82 });
+        }
+        let health = 0;
+        for (const s of c.soldiers) {
+          health += s.hp / s.maxHp;
+          if (c.owner !== v.viewer && !live(s.x, s.y)) continue;
+          const sx = L + mix(s.px, s.x) * z,
+            sy = T + mix(s.py, s.y) * z;
+          if (!inside(sx, sy)) continue;
+          // An enemy's assassin is not there until it strikes. One's own fades while it slips through.
+          const hidden = unseen(w, c, s);
+          if (hidden && c.owner !== v.viewer && !v.revealAll) continue;
+          if (sel || v.hoverCompany === c.id)
+            details
+              .ellipse(sx, sy + 0.06 * z, 0.4 * z, 0.21 * z)
+              .stroke({ width: sel ? 2 : 1.4, color: sel ? 0xffec98 : 0xffffff });
+          const pose = poseOf(w, c, s, alpha);
+          const row = (troops[count] ??= { s, x: sx, y: sy, id: c.owner, depth: sy, kind: pose.kind, t: 0, opacity: 1, walked: 0, dir: 1, way: 0 });
+          const wx = mix(s.px, s.x), wy = mix(s.py, s.y);
+          let walk = walks.get(s.id);
+          if (!walk) walks.set(s.id, (walk = { x: wx, y: wy, far: 0, seen: 0, last: -99, dir: Math.cos(s.facing) < 0 ? -1 : 1, way: wayOf(s.facing, null) }));
+          walk.far += Math.hypot(wx - walk.x, wy - walk.y);
+          walk.x = wx;
+          walk.y = wy;
+          walk.seen = frameCount;
+          row.walked = walk.far;
+          // Someone heading straight up or down the screen keeps the side they had, and a stop of a split second is no stop.
+          const across = Math.cos(s.facing), now = w.tick + alpha;
+          if (Math.abs(across) > 0.2) walk.dir = across < 0 ? -1 : 1;
+          if (pose.kind === 'walk') walk.last = now;
+          row.dir = walk.dir;
+          row.way = walk.way = wayOf(s.facing, walk.way);
+          row.s = s;
+          row.x = sx;
+          row.y = sy;
+          row.id = c.owner;
+          row.kind = (pose.kind === 'rest' || pose.kind === 'guard') && now - walk.last >= 0 && now - walk.last < 3 ? 'walk' : pose.kind;
+          row.opacity = hidden && c.state === 'fighting' ? 0.5 : 1;
+          row.t = 't' in pose ? pose.t : 0;
+          // At equal depth let the blow read in front of the target's shield.
+          row.depth = sy + (pose.kind === 'strike' ? Math.max(0, 0.5 - pose.t) * z * 0.42 : 0);
+          count++;
+        }
+        if (inside(x, y, 4 * z) && c.soldiers.length) {
+          const supplied = c.owner === v.viewer && c.supplied && c.state !== 'routing';
+          const recovering = supplied && isRecovering(w, c);
+          const badge = recovering || (supplied && c.kind !== 'militia');
+          // The middle of the crest is the company's centre, the very point whose ground decides supply. Never nudge it aside.
+          banners.push({
+            x,
+            y,
+            id: c.owner,
+            ratio: health / c.rosterSize,
+            morale: c.morale * 0.01,
+            rout: c.state === 'routing',
+            supply: recovering ? 'recovering' : badge ? 'steady' : null,
+            sel,
+          });
+        }
+      }
+      troops.length = count;
+      // Forget the dead and those long out of sight.
+      if (++frameCount % 600 === 0) for (const [id, walk] of walks) if (frameCount - walk.seen > 600) walks.delete(id);
+      troops.sort((a, b) => a.depth - b.depth);
+
+      fx.paint(marks, people.draw, shadows.draw, label, L, T, z, dt, w.tick + alpha, reduced, live);
+      for (const row of troops) {
+        paintSoldier(people.draw, shadows.draw, row.s, row.id, row.kind, row.t, row.x, row.y, z, clock, reduced, fx.recoil.get(row.s.id) ?? 0, row.opacity, row.walked, row.dir, row.way);
+      }
+      for (const b of banners) {
+        const { x, y, id, sel } = b,
+          k = Math.max(0.78, Math.min(1.2, z / 34)),
+          w = 32 * k;
+        if (sel)
+          marks
+            .circle(x, y, 16 * k)
+            .fill({ color: 0xffe691, alpha: 0.36 })
+            .stroke({ width: 1.5, color: 0xfff1a8 });
+        signs.draw('flag' + (b.rout ? 3 : id), x, y, 23 * k, 27 * k);
+        bar(marks, x, y + 14 * k, w, b.ratio, b.ratio < 0.3 ? 0xff713c : 0x93df73, 3);
+        bar(marks, x, y + 18 * k, w, b.morale, b.morale < 0.3 ? 0xff9242 : 0x76d8ff, 2.5);
+        if (b.supply) {
+          const active = b.supply === 'recovering';
+          const r = Math.max(6, Math.round(7 * k));
+          const cx = Math.round(x + 12 * k + r), cy = Math.round(y);
+          if (active) {
+            const pulse = reduced ? 0 : Math.sin(clock * 2.4);
+            marks.circle(cx, cy, r + 4 + pulse).fill({ color: 0x8aff99, alpha: 0.28 + pulse * 0.12 });
+          }
+          marks.circle(cx, cy, r + 1).fill(0x132718)
+            .circle(cx, cy, r).fill(active ? 0xd6ffac : 0xa5b772)
+            .circle(cx, cy, r - 1).fill(active ? 0x22aa56 : 0x22673f);
+          const arm = r - 2;
+          marks.rect(cx - arm, cy - 1, arm * 2, 2).rect(cx - 1, cy - arm, 2, arm * 2)
+            .fill(active ? 0xffffe4 : 0xddffcb);
+        }
+      }
+      if (v.placement) {
+        const p = v.placement,
+          x = L + p.x * z,
+          y = T + p.y * z,
+          color = p.valid ? 0x96ffa6 : 0xff6555;
+        front
+          .circle(x, y, LEVELS[p.outpost ? 0 : 1].supply * z)
+          .fill({ color, alpha: 0.09 })
+          .stroke({ color, width: 2 });
+        front.circle(x, y, 1.38 * z).stroke({ color, width: 2 });
+        signs.draw(TOWN_ART[p.outpost ? 0 : 1] + v.viewer, x, y - 0.45 * z, townSize(p.outpost ? 0 : 1) * z, townSize(p.outpost ? 0 : 1) * z, 0.72, 0, color);
+      }
+      if (v.dragBox) {
+        const { x0, y0, x1, y1 } = v.dragBox;
+        front
+          .rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0))
+          .fill({ color: 0xa6e2ff, alpha: 0.14 })
+          .stroke({ color: 0xffefae, width: 1.5 });
+      }
+      shadows.finish();
+      scenery.finish();
+      people.finish();
+      signs.finish();
+      app.render();
+    },
+    onTick(w, v) {
+      for (const s of w.settlements) prepareLabel(s.name);
+      for (const e of w.events) if ('x' in e && known(w, v, e.x, e.y, true)) fx.add(e, w.tick);
+    },
+    orderMarker(x, y, type) {
+      fx.add({ x, y, type });
+    },
+    drawMinimap: minimap,
+    resize(width, height) {
+      app.renderer.resize(width, height);
+    },
+    destroy() {
+      app.destroy(true, { children: true });
+      art.dispose();
+    },
+  };
+}

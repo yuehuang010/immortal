@@ -1,0 +1,34 @@
+/* Objectives, spoken words and the trigger list of a hand-made level. Plain placeholder layout on top of the theme. Astra may restyle it. */
+.goals { position: absolute; right: 14px; top: 70px; width: 270px; padding: 14px 18px; --corner: 22px; }
+.goals h2 { margin: 0 0 6px; font: bold 17px var(--display); color: var(--gold); }
+.goals ul, .script-watch ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.goals li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; }
+.goal-mark { width: 17px; height: 17px; margin-top: 1px; border: 1px solid #d5a362; border-radius: 3px; background: #1d0f07; text-align: center; font: bold 13px/15px var(--text); }
+.goals .done { opacity: 0.75; } .goals .done .goal-mark { color: #c7eb9c; }
+.goals .failed { opacity: 0.75; } .goals .failed .goal-mark { color: #ffab93; }
+.goals small { opacity: 0.8; font-style: italic; }
+/* The settlement ledger needs the same corner. */
+#hud:has(.settlement-panel) .goals { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.script-watch { position: absolute; left: 14px; bottom: calc(var(--map) * 2 / 3 + 62px); width: 384px; padding: 14px; --corner: 20px; display: grid; gap: 8px; }
+.script-head { display: flex; gap: 6px; }
+.script-head button { padding: 5px 9px; font-size: 13px; white-space: nowrap; }
+.script-watch ul { max-height: 26vh; overflow: auto; }
+.script-watch li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 4px 8px; background: #1608034d; border-left: 3px solid #96794766; }
+.script-watch li.fired { border-left-color: #a6d977; }
+.script-watch li.off { opacity: 0.6; }
+.script-watch li small { display: block; opacity: 0.8; }
+.script-watch li button { padding: 3px 9px; }
+.script-watch p { margin: 0; font-size: 13px; }
+/* Shown while the match waits. High enough to leave the middle of the field clear for giving orders. */
+.paused { position: absolute; left: 50%; top: 17%; transform: translateX(-50%); min-width: 300px; padding: 18px 30px 20px; text-align: center; --corner: 30px; }
+.paused .panel-title { justify-content: center; font-size: 26px; }
+.paused p { margin: 2px 0 12px; }
+.paused .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 20px; }
+.paused .key { font-size: 13px; color: inherit; opacity: 0.85; }
+/* An objective with a place: a click goes there. */
+.goals .goal-go { display: inline; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; text-shadow: inherit; text-decoration: underline; text-decoration-color: #d5a36299; text-underline-offset: 3px; cursor: pointer; }
+.goals .goal-go::before, .goals .goal-go::after { display: none; }
+.goals .goal-go:hover { color: var(--gold); text-decoration-color: currentColor; }
+/* Formations are told apart by their dots alone; the name is in the tip. */
+.cmd.ranks svg { width: 36px; height: 36px; }
