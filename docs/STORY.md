@@ -143,7 +143,7 @@ A company is one captain, four identical front soldiers and up to two support. S
 | **Assassin** (new) | *Nightblade* | *Support* | Wounded and fragile soldiers in the back line | *Any front line that catches it* | *Hideout (new building)* |
 
 *Italics are suggestions, not decided.* Two names move: today's Embermage becomes the Mage and today's Mender the Priest.
-Today's Ironguard would become the Shieldbearer in the same way, which frees Ironguard for the elite.
+Today's Ironguard becomes the Shieldbearer in the same way, which frees Ironguard for the elite.
 Militia and settlers have no elite form.
 
 ### Assassin
@@ -419,27 +419,39 @@ None of this affects how the game plays. The ideas are suggestions.
 - **Act 2 dialogue,** including Harl's letters and the notes in Maud's ledger.
 
 ## What the game needs for this
-- **Level 1 is a new kind of level.** Battles today have towns and a rival, and end when one side's settlements are taken.
-  This needs a hand-made road map, no starting town, no rival, its own win and lose rules, and lines shown during play.
-- **The Quiet Way needs the same kind of level**, and cannot be built before the Assassin exists.
-- **The troll is a new creature.** It needs stats and artwork. Wolves and ogres exist.
-- **The first two archers are a gift.** More cannot be mustered until Greenhollow is won.
-- **Unlocks by region are new.** Today every building is available from the start. "Earn the counter" levels also unlock a
-  soldier in the middle of a battle.
-- **Midvale, Stonebrow and the Low Reeds must be closed** until both roads are won. Greenhollow leads to Stonebrow and
-  Fenwater to the Low Reeds, so closing Midvale alone is not enough. The map already supports this: each victory sets a flag
-  in `src/world/story.ts`, and all three list both under `needs` in `src/world/realm.ts`.
-- **More roads to close:** Elderwood until all of level 3 is won, the Crossing until Elderwood is won, and the Crimson Seat
-  until both Saltmarsh and Eastmarch are won.
-- **Grey Shelf, Ironcrest and Gloamwood are no longer used** by this plan. Remove them from the map, or keep them as extra
-  battles without story.
-- **The Crimson Seat and the epilogue need** story choices with two answers that change the armies. The epilogue also needs the Undead playable by the player, and an enemy that only
-  defends. None of these exist yet.
-- **Optional goals inside a battle are new**, and so is replaying a region already won.
-- **Each region needs its own enemy army.** Today a region only sets how well supplied the enemy is.
-- **The units section is all design.** The assassin, elites, heroes and new names are not in the game. The assassin needs
-  stealth, its own choice of target, stats and artwork; elites need stats and artwork; heroes need a revival cost.
-- **Factions are new.** Both sides share one set of soldiers and rules today. The Undead need their own roster, company size,
-  no morale, stats and artwork. Multiplayer does not exist yet.
-- **Already there:** Westhold with roads to Greenhollow and Fenwater, and story pages at the start, before a battle and
-  after a win. See [WORLD.md](WORLD.md).
+Checked against the code on 2026-12-15. How to use each part is in [LEVELS.md](LEVELS.md) (the editor and its triggers) and
+[WORLD.md](WORLD.md) (regions, unlocks and story pages).
+
+**Built**
+- **Level 1**, as `src/world/levels/lastwatch-road.json`, with the lines above. A new campaign opens with it. It differs from
+  this plan in two ways: Lastwatch is a small outpost where the company can heal, and the level is also lost if Westhold
+  falls.
+- **The two roads:** what Greenhollow and Fenwater unlock, and the story pages after Westhold, after each road, and after both.
+- **All the soldiers:** the Assassin and its Hideout, the troll, the new names (Shieldbearer, Mage, Priest) and all eight
+  elites. Their stats are first values; balance comes later.
+- **Unlocks and enemy soldiers for each region** up to the Crossing, and the Act 2 unlocks.
+- **Closed roads:** level 3 until both roads are won, Elderwood until all of level 3 is won, the Crossing until Elderwood is
+  won, Saltmarsh and Eastmarch until the Crossing is won, and the Crimson Seat until both of those are won.
+
+**The game can do it; the content still has to be made**
+- **The battles after level 1.** Apart from Westhold they are ordinary matches against Crimson on generated maps. The ones that
+  need a level of their own are The Quiet Way, the "earn the counter" levels, the fight with Maud, and Act 2.
+- **Elites as optional goals.** Today winning the region unlocks them. An optional goal can do it instead, and its reward is only
+  kept if the battle is also won.
+- **An enemy that only defends**, for the epilogue's fort: with Crimson's general off, companies hold until a trigger orders
+  them.
+- **Story pages** from Midvale on.
+
+**Partly there**
+- **Choices that change the armies**, for the Crimson Seat and the epilogue. A level can already read a campaign flag and send
+  in different troops. A story page with two answers that sets the flag is missing.
+
+**Not built**
+- **Replaying a region already won.**
+- **Heroes**, with their cost to revive.
+- **Factions.** Both sides share one set of soldiers and rules. The Undead need their own roster, company size, no morale,
+  stats and artwork, and must be playable by the player for the epilogue. All of Act 2 waits for this.
+- **Multiplayer.**
+
+**To tidy up:** Grey Shelf, Ironcrest and Gloamwood are not used by this plan but are still on the map. Remove them, or keep them
+as extra battles without story.
