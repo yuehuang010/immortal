@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRONT_TYPES, SUPPORT_TYPES, UNITS, eliteFor } from '../src/sim/data';
+import { FORMATIONS, FRONT_TYPES, SUPPORT_TYPES, UNITS, eliteFor, formationFor, formationPace } from '../src/sim/data';
 import { packLevel, readLevel, renamed } from '../src/sim/level';
 import { applyCommand } from '../src/sim/commands';
 import { refreshEconomy } from '../src/sim/economy';
@@ -45,6 +45,52 @@ describe('elites', () => {
       const worth = (t: SoldierType) => Math.sqrt(UNITS[t].hp * UNITS[t].atk) / UNITS[t].cost;
       expect(worth(best), best).toBeLessThan(worth(base));
     }
+  });
+});
+
+describe('elite gifts', () => {
+  it('Vanguards have twice the health of Footmen, Ironguard 60% more than Shieldbearers, the rest 30% more', () => {
+    expect(UNITS.vanguard.hp).toBe(UNITS.footman.hp * 2);
+    expect(UNITS.ironguard.hp).toBe(Math.round(UNITS.shieldbearer.hp * 1.6));
+    for (const t of ['halberdier', 'knight', 'sentinel', 'embermage', 'archbishop', 'nightblade'] as const) expect(UNITS[t].hp, t).toBe(Math.round(UNITS[UNITS[t].eliteOf!].hp * 1.3));
+  });
+
+  it('Halberdiers strike over the shoulders of the front rank', () => {
+    const w = field();
+    const A = spawnCompany(w, { owner: 0, kind: 'army', design: design('halberdier'), x: 40, y: 30, facing: 0 });
+    const B = spawnCompany(w, { owner: 1, kind: 'army', design: design('footman'), x: 47, y: 30, facing: Math.PI });
+    refreshVision(w);
+    for (const c of [A, B]) applyCommand(w, c.owner, { type: 'order', companyIds: [c.id], order: { type: 'march', x: 43.5, y: 30 } });
+    let far = 0;
+    for (let t = 0; t < 20 * 40 && A.soldiers.length && B.soldiers.length; t++) {
+      step(w);
+      for (const s of A.soldiers) {
+        const foe = B.soldiers.find((q) => q.id === s.targetId);
+        if (s.type === 'halberdier' && s.attackTick === w.tick && foe && Math.hypot(foe.x - s.x, foe.y - s.y) > 1.5) far++;
+      }
+    }
+    expect(far).toBeGreaterThan(0);
+    expect(UNITS.halberdier.range).toBeLessThanOrEqual(2); // still hand to hand: no arrows
+  });
+
+  it('Knights lose nothing to a formation, keep what it gives in a fight, and ride at their own pace', () => {
+    for (const f of Object.keys(FORMATIONS) as (keyof typeof FORMATIONS)[]) {
+      const k = formationFor(f, 'knight'), d = FORMATIONS[f];
+      expect([k.atk, k.armor], f).toEqual([Math.max(1, d.atk), Math.max(0, d.armor)]);
+      expect(formationFor(f, 'lancer'), f).toEqual(d);
+      expect(formationPace(f, 'knight'), f).toBe(1);
+      expect(formationPace(f, 'lancer'), f).toBe(d.speed);
+    }
+    // A column of Knights is no faster than a line of them, and a shield wall no slower.
+    const ride = (formation: keyof typeof FORMATIONS) => {
+      const w = field(), c = spawnCompany(w, { owner: 0, kind: 'army', design: design('knight'), x: 10.5, y: 30.5 });
+      c.formation = formation;
+      applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'march', x: 60.5, y: 30.5 } });
+      for (let t = 0; t < 20 * 5; t++) step(w);
+      return c.x;
+    };
+    expect(ride('column')).toBeCloseTo(ride('line'), 5);
+    expect(ride('shield')).toBeCloseTo(ride('line'), 5);
   });
 });
 

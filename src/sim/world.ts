@@ -6,7 +6,7 @@ import { type Level, groundOf, isBand, isWorker } from './level';
 import { findPath, nearestPassable, passable } from './path';
 import { nextRandom } from './rng';
 import {
-  NEUTRAL, TICKS_PER_SECOND, type Company, type CompanyDesign, type CompanyKind, type Formation, type Player, type PlayerId,
+  NEUTRAL, TICKS_PER_SECOND, Terrain, type Company, type CompanyDesign, type CompanyKind, type Formation, type Player, type PlayerId,
   type Kit, type Rates, type Settlement, type Soldier, type SoldierType, type World,
 } from './types';
 
@@ -180,22 +180,68 @@ export function refreshSupply(w: World): void {
 }
 
 const SIGHT = { army: 8, settler: 7, militia: 7, monster: 5 } as const;
+/** How far a company sees while it stands among trees. */
+export const FOREST_SIGHT = 3;
+/** From outside, the trees hide all but their very edge: forest this close is still seen. */
+export const FOREST_EDGE = 1.5;
+/** A Sentinel sees through the trees: its company sees as far in a forest, and into one, as on open ground. */
+export const seesThroughTrees = (c: Company) => c.soldiers.some((s) => s.type === 'sentinel');
+/** Struck from among the trees within this many ticks: everyone can see where the blow came from. */
+const GIVEN_AWAY = TICKS_PER_SECOND * 3;
+
 export function refreshVision(w: World): void {
   const { w: W, h: H, terrain } = w.map;
+  const at = (x: number, y: number) => terrain[Math.floor(y) * W + Math.floor(x)];
+  /** Forest tiles on the line from the eye at (cx, cy) to the middle of tile (tx, ty), not counting either end; 2 means two or more. */
+  const treesBetween = (cx: number, cy: number, tx: number, ty: number) => {
+    let x = Math.floor(cx), y = Math.floor(cy), trees = 0;
+    const dx = tx + 0.5 - cx, dy = ty + 0.5 - cy, sx = Math.sign(dx), sy = Math.sign(dy);
+    const ddx = dx ? Math.abs(1 / dx) : Infinity, ddy = dy ? Math.abs(1 / dy) : Infinity;
+    // How far along the line, 0 to 1, the next crossing into another column or row is.
+    let mx = dx ? (sx > 0 ? x + 1 - cx : cx - x) * ddx : Infinity, my = dy ? (sy > 0 ? y + 1 - cy : cy - y) * ddy : Infinity;
+    for (let n = Math.abs(tx - x) + Math.abs(ty - y); n > 0; n--) {
+      if (mx < my) { x += sx; mx += ddx; } else { y += sy; my += ddy; }
+      if (x === tx && y === ty) break;
+      if (terrain[y * W + x] === Terrain.Forest && ++trees === 2) break;
+    }
+    return trees;
+  };
+  // Soldiers in a forest who have just shot or struck: their own tile is seen by all.
+  const givenAway: number[] = [];
+  for (const c of w.companies) if (c.kind !== 'settler')
+    for (const s of c.soldiers)
+      if (w.tick - s.attackTick <= GIVEN_AWAY && !UNITS[s.type].heals && at(s.x, s.y) === Terrain.Forest) givenAway.push(Math.floor(s.y) * W + Math.floor(s.x));
   for (const p of w.players) {
     if (p.id === NEUTRAL) continue;
     p.visible.fill(0);
-    const see = (cx: number, cy: number, r: number) => {
-      for (let y = Math.max(0, Math.floor(cy - r)); y < Math.min(H, cy + r); y++)
-        for (let x = Math.max(0, Math.floor(cx - r)); x < Math.min(W, cx + r); x++)
-          if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r) { p.visible[y * W + x] = 1; p.explored[y * W + x] = 1; }
+    /**
+     * Everything within `r`, but forest only within `trees`, and nothing behind a forest. The first two rows of a forest's
+     * near side are still known to be there, so they come out of the black, but stay under the grey: whoever is among the
+     * trees is not seen. With `trees` as far as `r` (a Sentinel, or someone already among the trees) nothing is hidden.
+     */
+    const see = (cx: number, cy: number, r: number, trees = FOREST_EDGE) => {
+      const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(W, cx + r), y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(H, cy + r);
+      let woods = false;
+      if (trees < r) for (let y = y0; y < y1 && !woods; y++) for (let x = x0; x < x1; x++) if (terrain[y * W + x] === Terrain.Forest) { woods = true; break; }
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+          if (d > r) continue;
+          const forest = terrain[y * W + x] === Terrain.Forest, between = woods ? treesBetween(cx, cy, x, y) : 0;
+          if (between > (forest ? 1 : 0)) continue;
+          p.explored[y * W + x] = 1;
+          if (!between && (d <= trees || !forest)) p.visible[y * W + x] = 1;
+        }
     };
     for (const s of w.settlements) if (s.owner === p.id) see(s.x, s.y, LEVELS[s.level].sight);
     for (const s of w.sites) if (s.owner === p.id) see(s.x, s.y, 5);
     for (const c of w.companies) if (c.owner === p.id) {
-      const hill = terrain[Math.floor(c.y) * W + Math.floor(c.x)] === 2 ? 3 : 0;
-      see(c.x, c.y, SIGHT[c.kind] + hill);
+      const ground = at(c.x, c.y);
+      if (seesThroughTrees(c)) { const r = SIGHT[c.kind] + (ground === Terrain.Hills ? 3 : 0); see(c.x, c.y, r, r); }
+      else if (ground === Terrain.Forest) see(c.x, c.y, FOREST_SIGHT, FOREST_SIGHT);
+      else see(c.x, c.y, SIGHT[c.kind] + (ground === Terrain.Hills ? 3 : 0));
     }
+    for (const i of givenAway) { p.visible[i] = 1; p.explored[i] = 1; }
     // Ground a level's script has chosen to show.
     if (p.id === 0) for (const r of w.script?.reveals ?? []) {
       const a = r.until > w.tick ? w.script!.areas.find((q) => q.id === r.area) : undefined;

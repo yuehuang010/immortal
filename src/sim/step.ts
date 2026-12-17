@@ -1,4 +1,4 @@
-import { BUILDINGS, FORMATIONS, LEVELS, OUTPOST_COST, OUTPOST_SECONDS, SIEGE_OVER, SUPPLY_BACK_AT, TERRAIN, TOWN_HALF, UNITS, bodyGap, designSeconds, strikeReach } from './data';
+import { BUILDINGS, LEVELS, OUTPOST_COST, OUTPOST_SECONDS, SIEGE_OVER, SUPPLY_BACK_AT, TERRAIN, TOWN_HALF, UNITS, bodyGap, designSeconds, formationFor, formationPace, strikeReach } from './data';
 import { giveOrder, isHostile, scatter, whyNotFound } from './commands';
 import { isBroke, refreshEconomy, tickGold } from './economy';
 import { purseless } from './locks';
@@ -343,7 +343,7 @@ function resume(w: World, c: Company): void {
 function companySpeed(w: World, c: Company): number {
   let slowest = Infinity;
   for (const s of c.soldiers) slowest = Math.min(slowest, UNITS[s.type].speed);
-  return slowest * FORMATIONS[c.formation].speed * (speedAt(w.map, c.x, c.y) || 0.5);
+  return slowest * formationPace(c.formation, c.design.front) * (speedAt(w.map, c.x, c.y) || 0.5);
 }
 
 function stepMarch(ctx: Ctx, c: Company): void {
@@ -519,7 +519,6 @@ function advance(ctx: Ctx, s: Soldier, to: { x: number; y: number } | null, len:
 
 function fight(ctx: Ctx, c: Company, foes: Company[]): void {
   const { w } = ctx;
-  const formation = FORMATIONS[c.formation];
   // Nobody strikes at a soldier they cannot see.
   const pool = foes.flatMap((f) => f.soldiers.filter((q) => !unseen(w, f, q)));
   c.soldiers.forEach((s) => {
@@ -557,8 +556,8 @@ function fight(ctx: Ctx, c: Company, foes: Company[]): void {
     // Soldiers who joined during this tick are not in the index yet.
     const target = t, victim = ctx.owners.get(t.id) ?? foes.find((f) => f.soldiers.includes(target));
     if (!victim) return;
-    const vf = FORMATIONS[victim.formation], vu = UNITS[t.type];
-    let dmg = u.atk * (u.bonus[vu.cls] ?? 1) * formation.atk * (0.65 + (0.35 * c.morale) / 100) * (0.85 + nextRandom(w) * 0.3);
+    const vf = formationFor(victim.formation, t.type), vu = UNITS[t.type];
+    let dmg = u.atk * (u.bonus[vu.cls] ?? 1) * formationFor(c.formation, s.type).atk * (0.65 + (0.35 * c.morale) / 100) * (0.85 + nextRandom(w) * 0.3);
     if (terrainAt(w.map, s.x, s.y) === Terrain.Hills && terrainAt(w.map, t.x, t.y) !== Terrain.Hills) dmg *= 1.15;
     if (!u.ignoresArmor) dmg = Math.max(dmg * 0.25, dmg - Math.max(0, vu.armor + vf.armor));
     dmg *= 1 - TERRAIN[terrainAt(w.map, t.x, t.y)].cover;
@@ -664,7 +663,7 @@ function besiege(ctx: Ctx, c: Company, s: Settlement): void {
     if (q.cooldown > 0) { q.aimTick = w.tick; if (q.anim === 'walk') q.anim = 'idle'; continue; }
     q.anim = 'attack'; q.attackTick = w.tick; q.cooldown = Math.round(u.cooldown * TPS);
     if (u.range > 2) w.events.push({ type: 'projectile', kind: u.cls === 'caster' ? 'ember' : 'arrow', x: q.x, y: q.y, tx: s.x, ty: s.y - 0.4, ticks: 6 });
-    s.hp -= u.atk * SIEGE_FACTOR * FORMATIONS[c.formation].atk;
+    s.hp -= u.atk * SIEGE_FACTOR * formationFor(c.formation, q.type).atk;
     s.lastHitTick = w.tick;
     if (!s.raided) { s.raided = true; refreshSupply(w); }
     c.lastCombatTick = w.tick;

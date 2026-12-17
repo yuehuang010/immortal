@@ -29,6 +29,8 @@ export interface UnitDef {
   stealth?: boolean;
   /** The everyday soldier this is the better form of. */
   eliteOf?: SoldierType;
+  /** Rides at its own pace in any formation, and loses nothing to it in a fight: see `formationFor`. */
+  steady?: boolean;
 }
 
 const COMMON: Record<Exclude<SoldierType, Elite>, UnitDef> = {
@@ -56,18 +58,20 @@ const LED = 5;
 /**
  * Each everyday soldier has an elite form: the same strengths and weaknesses, the same building and the same upkeep, but better at its job.
  * It costs more than its extra strength is worth, so it pays off once every company slot is in use.
+ * Some have a gift of their own besides: `more` sets it, and `toughness` is its health against the everyday soldier's.
  */
-const elite = (base: keyof typeof COMMON, label: string, blurb: string): UnitDef => {
+const elite = (base: keyof typeof COMMON, label: string, blurb: string, toughness = 1.3, more: Partial<UnitDef> = {}): UnitDef => {
   const u = COMMON[base], led = u.role === 'front' ? LED : 0;
-  return { ...u, label, blurb, hp: Math.round(u.hp * 1.3), atk: Math.round(u.atk * 2.5) / 2, armor: u.armor + 1, ...(u.heals ? { heals: Math.round(u.heals * 1.3) } : {}), cost: Math.round((u.cost + led) * 1.75) - led, eliteOf: base };
+  return { ...u, label, blurb, hp: Math.round(u.hp * toughness), atk: Math.round(u.atk * 2.5) / 2, armor: u.armor + 1, ...(u.heals ? { heals: Math.round(u.heals * 1.3) } : {}), cost: Math.round((u.cost + led) * 1.75) - led, eliteOf: base, ...more };
 };
 export const UNITS: Record<SoldierType, UnitDef> = {
   ...COMMON,
-  vanguard:   elite('footman', 'Vanguard', 'Sworn swords of the old army. Still without a weakness.'),
-  halberdier: elite('spearman', 'Halberdier', 'A wall of long blades that no horse will charge.'),
-  ironguard:  elite('shieldbearer', 'Ironguard', 'Full plate from head to heel. Fire still ignores it.'),
-  knight:     elite('lancer', 'Knight', 'Armoured riders that break through to archers and mages.'),
-  sentinel:   elite('archer', 'Sentinel', 'Watches from afar and seldom misses. Weak against plate.'),
+  vanguard:   elite('footman', 'Vanguard', 'Sworn swords of the old army, twice as hard to kill. Still without a weakness.', 2),
+  // Reach to strike over a comrade's shoulder from the second rank, still short of the archers' 2 and over, so it fights hand to hand.
+  halberdier: elite('spearman', 'Halberdier', 'Long blades that reach over the front rank. No horse will charge them.', 1.3, { range: 2 }),
+  ironguard:  elite('shieldbearer', 'Ironguard', 'Full plate from head to heel, and hard to bring down. Fire still ignores it.', 1.6),
+  knight:     elite('lancer', 'Knight', 'Armoured riders that break through to archers and mages. No formation slows them or blunts their charge.', 1.3, { steady: true }),
+  sentinel:   elite('archer', 'Sentinel', 'Watches from afar and seldom misses. Sees through forests. Weak against plate.'),
   embermage:  elite('mage', 'Embermage', 'Hotter fire, and armour is no help against it.'),
   archbishop: elite('priest', 'Archbishop', 'Heals the company faster and steadies its nerve.'),
   nightblade: elite('assassin', 'Nightblade', 'Nobody sees the Nightblade pass the front line. The weakest soldier dies first.'),
@@ -140,10 +144,18 @@ export const FORMATIONS: Record<Formation, FormationDef> = {
   shield: { label: 'Shield', blurb: 'Tough but slow.', speed: 0.7, atk: 0.85, armor: 2.5 },
 };
 
-/** speed 0 = impassable. `cover` reduces damage taken. */
+/** What a formation does for one soldier: Knights keep what it gives in a fight but nothing it takes away. */
+export function formationFor(f: Formation, t: SoldierType): FormationDef {
+  const d = FORMATIONS[f];
+  return UNITS[t].steady ? { ...d, atk: Math.max(1, d.atk), armor: Math.max(0, d.armor) } : d;
+}
+/** How fast a company marches in its formation. A company led by Knights rides at its own pace in any of them, faster or slower. */
+export const formationPace = (f: Formation, front: SoldierType) => (UNITS[front].steady ? 1 : FORMATIONS[f].speed);
+
+/** speed 0 = impassable; forests and fords halve it. `cover` reduces damage taken. Forests also hide what is in them: see refreshVision. */
 export const TERRAIN: Record<TerrainId, { label: string; speed: number; cover: number }> = {
   [Terrain.Grass]:    { label: 'Grassland', speed: 1, cover: 0 },
-  [Terrain.Forest]:   { label: 'Forest', speed: 0.65, cover: 0.25 },
+  [Terrain.Forest]:   { label: 'Forest', speed: 0.5, cover: 0.25 },
   [Terrain.Hills]:    { label: 'Hills', speed: 0.7, cover: 0.15 },
   [Terrain.Water]:    { label: 'Water', speed: 0, cover: 0 },
   [Terrain.Mountain]: { label: 'Mountain', speed: 0, cover: 0 },

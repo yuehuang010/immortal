@@ -23,6 +23,12 @@ every company already has (`SoldierType 'captain'`).
 ## Soldiers
 - **Front:** Footman, Spearman, Shieldbearer, Lancer. **Support:** Archer, Mage, Priest, Assassin. The Assassin needs a Hideout.
 - **Elites** are stronger, dearer forms of each: Vanguard, Halberdier, Ironguard, Knight, Sentinel, Embermage, Archbishop, Nightblade.
+  Most have 30% more health than their everyday form; some have a gift besides:
+  - **Vanguard:** twice the Footman's health. **Ironguard:** 60% more health than the Shieldbearer.
+  - **Halberdier:** reach of 2 tiles, so it strikes over the shoulders of the front rank.
+  - **Knight:** no formation slows it or costs it attack or armour; it keeps a formation's gains in a fight,
+    but a Knight company always rides at its own pace (a column does not speed it up).
+  - **Sentinel:** sees into, through and from inside forests.
 - **Stealth.** An enemy cannot see an assassin until it strikes. You see your own, faintly.
 - **Beasts:** wolves, brigands, ogres and the bridge troll.
 
@@ -37,8 +43,12 @@ every company already has (`SoldierType 'captain'`).
   it rallies. Crimson plays by the same rule.
 - **Formations.** Column: fast, fragile. Line: the default. Wedge: hits harder, less armour.
   Shield: slow, tough.
-- **Terrain.** Roads are fast. Forest is slow but gives cover. Hills are slow, see further
-  and favour whoever holds them. Water and mountains block; fords cross water slowly.
+- **Terrain.** Roads are fast. Forest halves speed but gives cover, and blocks sight: from
+  outside nobody sees into it, past its very edge, or behind it (its near side shows under
+  the grey fog so the trees are known), and from inside only three tiles. A company with a
+  Sentinel sees into and through the trees. Shooting or striking from the trees gives a
+  soldier away for three seconds. Hills are slow, see further and favour whoever holds them.
+  Water and mountains block; fords cross water at half speed. Paths weigh all of this.
 - **Sites.** Gold, stone, wood, iron and mana sites are guarded by neutral warbands. Clear the
   guards, then stand a company on the site to claim it. A held site gives its goods, not supply: hold distant ones with an outpost.
 - **Settlements.** Militia wait unseen inside and come out when an enemy is within bowshot; they re-form over time. When the defenders are down,
