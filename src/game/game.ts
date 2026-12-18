@@ -32,6 +32,9 @@ export class Game {
   readonly book = new DesignBook();
   onEvents: (events: GameEvent[]) => void = () => {};
   onRefusal: (reason: string) => void = () => {};
+  /** After each tick, and when an order has been taken. Both are for sound. */
+  onTick: () => void = () => {};
+  onOrder: (kind: OrderMarkerKind) => void = () => {};
 
   constructor(readonly renderer: GameRenderer, seed: number, public difficulty: Difficulty, setup: Setup = {}, saved: Match | null = null) {
     this.world = saved?.world ?? createWorld(seed, setup);
@@ -67,6 +70,7 @@ export class Game {
         this.ai.update(this.world);
         this.renderer.onTick(this.world, this.view);
         if (this.world.events.length) this.onEvents(this.world.events);
+        this.onTick();
         if (this.world.winner !== null) { this.view.revealAll = true; this.acc = 0; break; }
       }
       this.prune();
@@ -148,20 +152,21 @@ export class Game {
       const guarding = this.guarding();
       if (guarding) { this.onRefusal(guarding); return; }
       const s = this.settlement();
-      if (s && this.command({ type: 'rally', settlementId: s.id, x, y })) this.renderer.orderMarker(x, y, 'march');
+      if (s && this.command({ type: 'rally', settlementId: s.id, x, y })) this.mark(x, y, 'march');
       return;
     }
     const ids = list.map((c) => c.id);
     let marker: OrderMarkerKind = 'march';
     if (settlement && settlement.owner !== this.me && !forced) {
-      if (this.command({ type: 'order', companyIds: ids, order: { type: 'attackSettlement', settlementId: settlement.id } })) this.renderer.orderMarker(settlement.x, settlement.y, 'attack');
+      if (this.command({ type: 'order', companyIds: ids, order: { type: 'attackSettlement', settlementId: settlement.id } })) this.mark(settlement.x, settlement.y, 'attack');
       return;
     }
     // Those already in a fight stay in it: only Withdraw and Rout get them out.
     const foe = this.world.companies.some((c) => c.owner !== this.me && Math.hypot(c.x - x, c.y - y) < 2);
     if (forced === 'withdraw') marker = 'withdraw'; else if (foe) marker = 'attack';
-    if (this.command({ type: 'order', companyIds: ids, order: { type: forced === 'withdraw' ? 'withdraw' : 'march', x, y } })) this.renderer.orderMarker(x, y, marker);
+    if (this.command({ type: 'order', companyIds: ids, order: { type: forced === 'withdraw' ? 'withdraw' : 'march', x, y } })) this.mark(x, y, marker);
   }
+  private mark(x: number, y: number, kind: OrderMarkerKind): void { this.renderer.orderMarker(x, y, kind); this.onOrder(kind); }
 
   centerOn(x: number, y: number): void { this.view.camera.x = x; this.view.camera.y = y; this.clampCamera(); }
   clampCamera(): void {
