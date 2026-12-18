@@ -1,4 +1,4 @@
-// Packs the talking portraits of art/heads/<name>.png into src/render/assets/heads.{webp,json}.
+// Packs the talking portraits of prototype/art/heads/<name>.png into src/render/assets/heads.{webp,json}.
 // Each sheet has six frames: rest, "eh", "ah" / "oh", blink, brows raised. Only the mouth and the eyes are kept from frames 2 to 6, cut with soft edges and
 // lined up with the first, so the rest of the face cannot move. shots/heads.png shows every face put together as in the game.
 import sharp from 'sharp';
@@ -15,7 +15,7 @@ const heads = {
 const FRAMES = ['base', 'eh', 'ah', 'oh', 'blink', 'brows'];
 const placed = [], json = {};
 for (const [name, h] of Object.entries(heads)) {
-  const file = `art/heads/${name}.png`;
+  const file = `prototype/art/heads/${name}.png`;
   if (!existsSync(file)) { console.log('missing', name); continue; }
   const sheet = await sharp(file).resize(1536, 1024, { fit: 'fill' }).ensureAlpha().raw().toBuffer();
   const cell = (i) => { const out = Buffer.alloc(512 * 512 * 4); for (let y = 0; y < 512; y++) sheet.copy(out, y * 2048, ((Math.floor(i / 3) * 512 + y) * 1536 + (i % 3) * 512) * 4, ((Math.floor(i / 3) * 512 + y) * 1536 + (i % 3) * 512 + 512) * 4); return out; };

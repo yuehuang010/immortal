@@ -1,16 +1,16 @@
 // Has Sol paint a figure fighting seen from the other sides: one fresh Codex session per figure, four at a time.
 // node scripts/ways-job.mjs footman lancer [--again "what was wrong"]
-// Writes art/poses/ways/<name>-front.png and -back.png, and shots/ways-<name>.png to look at. Then run scripts/poses.mjs.
+// Writes prototype/art/poses/ways/<name>-front.png and -back.png, and shots/ways-<name>.png to look at. Then run scripts/poses.mjs.
 import sharp from 'sharp';
 import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2), at = args.indexOf('--again'), names = at < 0 ? args : args.slice(0, at), again = at < 0 ? '' : args[at + 1];
-const home = 'art/poses/ways/', read = (f) => readFileSync(home + f, 'utf8'), notes = read('FIGURES.md').split('\n');
+const home = 'prototype/art/poses/ways/', read = (f) => readFileSync(home + f, 'utf8'), notes = read('FIGURES.md').split('\n');
 const cells = 'captain footman spearman shieldbearer lancer archer mage priest militia settler wolf brigand ogre'.split(' ');
 // Read once, so that packing the sheet again meanwhile changes nothing here.
 const places = JSON.parse(readFileSync('src/render/assets/poses.json', 'utf8')), painted = readFileSync('src/render/assets/poses.webp');
 async function paint(n) {
-  const dir = mkdtempSync('/tmp/ways-'), i = cells.indexOf(n), elite = `art/poses/units/${n}.png`;
+  const dir = mkdtempSync('/tmp/ways-'), i = cells.indexOf(n), elite = `prototype/art/poses/units/${n}.png`;
   const note = notes.find((l) => l.startsWith(`- **${n}**`));
   if (!note) throw new Error(`No line for ${n} in FIGURES.md`);
   let guard;

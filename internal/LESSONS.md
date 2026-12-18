@@ -26,7 +26,7 @@ mid-swing. After any cut-off, film every unit before trusting it.
 **Look in `~/.codex/generated_images` before repainting.** All 12 missing poses were there, finished. Nothing was lost.
 
 **Keep originals and the build step in the project.** Astra's cutting scripts lived in `/tmp`. They are now
-`scripts/poses.mjs`, with the paintings in `art/poses`. Rebuilding gives the same first 30 poses, pixel for pixel.
+`scripts/poses.mjs`, with the paintings in `prototype/art/poses`. Rebuilding gives the same first 30 poses, pixel for pixel.
 
 **Ask for six figures on a sheet, two across and three down,** with clear gaps and a transparent background. That cuts
 cleanly. Scale and foot position are then set by hand in `scripts/poses.mjs`; check with `--overlay`.
@@ -48,7 +48,7 @@ Outputs and briefs are in `shots/sol-vs-astra`, which git ignores.
 | World map | Sol | 6:44 | 788,000 | $0.34 | 4% |
 | World map | Astra | 4:21 | 626,000 | $0.86 | 5% |
 
-**A new unit needs a walking sheet.** Six pictures: step, pass, opposite step, pass, falling, fallen. Add a line to `art/poses/walk/FIGURES.md`, run
+**A new unit needs a walking sheet.** Six pictures: step, pass, opposite step, pass, falling, fallen. Add a line to `prototype/art/poses/walk/FIGURES.md`, run
 `node scripts/walk-job.mjs <name>`, give its height under `walks` in `scripts/poses.mjs`, run that, then look: `scripts/walk-cells.mjs` compares its size with the
 standing picture, and `scripts/walk-film.mjs` films it walking and dying. On 15 Dec 2026, 23 figures took eight jobs of two or three each, 13% of the 5-hour
 limit in all, with seven running at once.

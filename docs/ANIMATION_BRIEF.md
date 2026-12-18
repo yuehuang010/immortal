@@ -53,5 +53,5 @@ strips at normal zoom as `motion-attack-1-z34.png`, `-2-z34`, and `scene-battle.
 Iterate until every unit meets the goal. Then `npx tsc --noEmit` must pass. Finish with a short report, including anything weak.
 
 ## Where this stands
-All 42 poses are on the sheet and in use. The paintings are in `art/poses`; `scripts/poses.mjs` builds the sheet.
+All 42 poses are on the sheet and in use. The paintings are in `prototype/art/poses`; `scripts/poses.mjs` builds the sheet.
 What is still borrowed or missing is listed in `internal/PLACEHOLDERS.md`. Film it before changing anything.

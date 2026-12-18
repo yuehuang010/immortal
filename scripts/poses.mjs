@@ -1,4 +1,4 @@
-// Builds src/render/assets/poses.webp, poses.json and elites.webp from the painted sheets in art/poses.
+// Builds src/render/assets/poses.webp, poses.json and elites.webp from the painted sheets in prototype/art/poses.
 // Every painting is cut out and scaled, then packed tightly. poses.json says where each one lies on the sheet, and where it
 // belongs in the square cell the game draws (a long reach may pass its edge): 220 across, with a soldier's own height at 88 and the ground at 176.
 // That is a little over the size they are drawn at when zoomed in all the way. The paintings are far larger, so a sharper sheet only needs new numbers here and in art.ts.
@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 
-// art/poses/sheet0-6.png: six figures each, two across and three down.
+// prototype/art/poses/sheet0-6.png: six figures each, two across and three down.
 // One row per pose: name, height against the original figure's cell, where the feet sit across the width, optional width stretch.
 const sheets = {
   0: [['captainUp', 1.10, .61], ['captainOut', .88, .37], ['footmanUp', .95, .56], ['footmanOut', .79, .34], ['shieldbearerUp', .85, .47], ['shieldbearerOut', .80, .31]],
@@ -22,7 +22,7 @@ const sheets = {
 const host = [0, 0, 1, 1, 3, 3, 2, 2, 8, 8, 4, 4, 5, 5, 6, 6, 7, 7, 10, 10, 11, 11, 12, 12, 0, 10, 11, 9, 12, 4, 0, 1, 3, 2, 8, 5, 12, 12, 4, 3, 10, 10];
 // Sheets of four, two across and two down: the pose each painting becomes, its height, and where the feet sit if not midway between them.
 const looks = { 'looks-sol': [['mageLook', 1.16], null, null, ['ogreLook', .88]], 'looks-astra': [null, ['priestLook', 1.08], ['brigandLook', .83], null] };
-// One sheet per soldier, art/poses/units/<name>.png: guard, wind-up, strike, at rest, all painted to one body scale.
+// One sheet per soldier, prototype/art/poses/units/<name>.png: guard, wind-up, strike, at rest, all painted to one body scale.
 // So one number sizes all four: the height of the first. The feet of each follow, where midway between them looks wrong.
 const units = {
   vanguard: [.98], halberdier: [1.0, [, , , .4]], ironguard: [1.0], knight: [1.06, [, , , .5]],
@@ -32,7 +32,7 @@ const units = {
 /** In the order of the pictures in elites.webp, which icons show. Keep it the same as `elites` in src/render/icons.ts. */
 const PORTRAITS = ['vanguard', 'halberdier', 'ironguard', 'knight', 'sentinel', 'embermage', 'archbishop', 'assassin', 'nightblade', 'troll', 'engineer'];
 const CELL = 220, UNIT = 88, GROUND = 176, WIDTH = 2048, GAP = 4;
-// One sheet per figure, art/poses/walk/<name>.png, two across and three down: four pictures of a stride, then falling, then lying dead.
+// One sheet per figure, prototype/art/poses/walk/<name>.png, two across and three down: four pictures of a stride, then falling, then lying dead.
 // The number is the height of the second, a step with the body upright, against the original figure's cell.
 const walks = {
   footman: { tall: .86 }, lancer: { tall: .97, level: false }, wolf: { tall: .56, level: false },
@@ -91,22 +91,22 @@ async function figures(file, count, strays = false) {
 /** Every pose: its painting, size in the cell, where its feet sit, and the original figure to compare it with, if any. */
 const poses = [], portraits = [];
 for (const [sheet, rows] of Object.entries(sheets)) {
-  const found = await figures(`art/poses/sheet${sheet}.png`, 6);
+  const found = await figures(`prototype/art/poses/sheet${sheet}.png`, 6);
   rows.forEach(([name, tall, foot, stretch = 1], i) => poses.push({ name, figure: found[i], height: tall * UNIT, stretch, foot, old: host[Number(sheet) * 6 + i] }));
 }
 for (const [sheet, rows] of Object.entries(looks)) {
-  const found = await figures(`art/poses/${sheet}.png`, 4);
+  const found = await figures(`prototype/art/poses/${sheet}.png`, 4);
   rows.forEach((row, i) => row && poses.push({ name: row[0], figure: found[i], height: row[1] * UNIT, stretch: 1, foot: row[2] ?? found[i].feet, old: { mageLook: 6, priestLook: 7, brigandLook: 11, ogreLook: 12 }[row[0]] }));
 }
 for (const name of PORTRAITS) {
-  const [tall, feet = []] = units[name], found = await figures(`art/poses/units/${name}.png`, 4), scale = (tall * UNIT) / found[0].height;
+  const [tall, feet = []] = units[name], found = await figures(`prototype/art/poses/units/${name}.png`, 4), scale = (tall * UNIT) / found[0].height;
   // The sentinel is painted with the bow drawn first, as the archer is.
   (name === 'sentinel' ? ['Up', 'Guard', 'Out', 'Look'] : ['Guard', 'Up', 'Out', 'Look']).forEach((pose, i) => poses.push({ name: name + pose, figure: found[i], height: found[i].height * scale, stretch: 1, foot: feet[i] ?? found[i].feet }));
   portraits.push(found[0]);
 }
 
 for (const [name, { tall, level = true, feet = [] }] of Object.entries(walks)) {
-  const found = await figures(`art/poses/walk/${name}.png`, 6, true), scale = (tall * UNIT) / found[1].height;
+  const found = await figures(`prototype/art/poses/walk/${name}.png`, 6, true), scale = (tall * UNIT) / found[1].height;
   ['StepA', 'PassA', 'StepB', 'PassB', 'Falling', 'Fallen'].forEach((pose, i) => {
     const f = found[i], a = found[0];
     // The trunk keeps its place over the ground while the legs pass under it, and heads stay level: no bounce.
@@ -116,7 +116,7 @@ for (const [name, { tall, level = true, feet = [] }] of Object.entries(walks)) {
   });
 }
 
-// Fighting seen from other sides, art/poses/ways/<name>-front.png and -back.png, two across and three down: guard, wind-up and strike, first straight
+// Fighting seen from other sides, prototype/art/poses/ways/<name>-front.png and -back.png, two across and three down: guard, wind-up and strike, first straight
 // down or up the screen, then at a slant to the right. The left is the right mirrored, as for the side view.
 // Each sheet is sized by its first guard, so that a soldier stands as tall whichever way they turn. The number corrects a sheet that comes out too large or small.
 // In some blows aimed down the screen the weapon hangs below the feet: how much of the painting that is, and where the feet are across it.
@@ -130,8 +130,8 @@ const ways = { wolf: { front: 1.2, back: 1.25 } };
 for (const [type, { front = 1, back = 1 }] of Object.entries({ ...Object.fromEntries([...Object.keys(walks)].filter((n) => n !== 'settler').map((n) => [n, {}])), ...ways })) {
   const side = poses.find((p) => p.name === type + 'Guard') ?? poses.find((p) => p.name === type + 'Rest') ?? poses.find((p) => p.name === type + 'PassA');
   for (const [file, views, by] of [['front', ['S', 'SE'], front], ['back', ['N', 'NE'], back]]) {
-    if (!existsSync(`art/poses/ways/${type}-${file}.png`)) { console.log(`No art/poses/ways/${type}-${file}.png`); continue; }
-    const found = await figures(`art/poses/ways/${type}-${file}.png`, 6, true), scale = (side.height / found[0].height) * by;
+    if (!existsSync(`prototype/art/poses/ways/${type}-${file}.png`)) { console.log(`No prototype/art/poses/ways/${type}-${file}.png`); continue; }
+    const found = await figures(`prototype/art/poses/ways/${type}-${file}.png`, 6, true), scale = (side.height / found[0].height) * by;
     found.forEach((f, i) => {
       const name = type + ['Guard', 'Up', 'Out'][i >> 1] + views[i % 2], [below = 0, foot = f.feet] = hang[name] ?? [];
       poses.push({ name, figure: f, height: f.height * scale, stretch: 1, foot, below });

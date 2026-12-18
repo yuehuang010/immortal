@@ -1,6 +1,6 @@
-// Cuts the single paintings in art/scenery for the game: node scripts/scenery.mjs
+// Cuts the single paintings in prototype/art/scenery for the game: node scripts/scenery.mjs
 import sharp from 'sharp';
-const cut = (name) => sharp(`art/scenery/${name}.png`).trim({ threshold: 4 });
+const cut = (name) => sharp(`prototype/art/scenery/${name}.png`).trim({ threshold: 4 });
 const out = (name) => `src/render/assets/${name}.webp`;
 // Laid over water by src/render/terrain.ts, which knows where on it the deck is.
 console.log(await cut('bridge').resize({ width: 900 }).webp({ quality: 86, alphaQuality: 90 }).toFile(out('bridge')));

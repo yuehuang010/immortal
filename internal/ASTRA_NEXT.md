@@ -8,10 +8,10 @@ A job cut off by the limit still exits with code 0, so read the end of its log. 
 
 1. **Raided settlements.** Replace the drawn badge by the strength bar (search `s.raided` in `src/render/renderer.ts`). It means: supply is cut until 80% repaired.
    It is the opposite of the green plus on supplied companies. Keep the tick at 80%.
-2. **A talking portrait of King Rodric**, once he has lines (`art/heads/`, `scripts/head-job.mjs`), and a picture for locked soldiers and buildings.
+2. **A talking portrait of King Rodric**, once he has lines (`prototype/art/heads/`, `scripts/head-job.mjs`), and a picture for locked soldiers and buildings.
 3. The save list and game menu (`src/ui/saves.css`), and battlefield art that differs by biome.
 4. **A mounted captain** (Sol). A company whose soldiers all ride (Lancers or Knights) has a captain on horseback too: see `rideAs` in
    `src/sim/data.ts`. Paint him like the captain, on a horse the size of the Lancer's, with the same poses as the riders in
-   `art/poses/units/knight.png`. Until then the renderer draws him as one of his riders (search `rideAs` in `src/render/renderer.ts`).
+   `prototype/art/poses/units/knight.png`. Until then the renderer draws him as one of his riders (search `rideAs` in `src/render/renderer.ts`).
 
 Delete each job here, and its line in `PLACEHOLDERS.md`, when it is done.
