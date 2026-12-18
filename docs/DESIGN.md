@@ -18,7 +18,7 @@ every company already has (`SoldierType 'captain'`).
    a company routs toward home and cannot be controlled until it rallies.
 4. **Upkeep economy.** Only gold is stockpiled. Stone, wood, iron and mana are rates:
    production minus upkeep. A shortfall is bought automatically with gold each minute.
-5. **Few slots, real choices.** Settlements have 2 / 4 / 6 building slots, so each specialises.
+5. **Few slots, real choices.** Settlements have 2 / 4 / 6 building slots, so each specialises. A settlement holds one of each building, a Market included.
 
 ## Soldiers
 - **Front:** Footman, Spearman, Shieldbearer, Lancer. **Support:** Archer, Mage, Priest, Assassin. The Assassin needs a Hideout.

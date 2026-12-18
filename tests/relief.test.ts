@@ -39,30 +39,30 @@ describe('help partway through a battle', () => {
     for (const c of group(w, 'captors')) expect([c.state, d(c) < 5]).toEqual(['idle', true]);
   });
   it('unlocks the soldiers and their building at once, and sends them to fight', () => {
-    const { w, c } = battle('green', west), town = w.settlements[0], spears = { name: 'x', front: 'spearman' as const, support: [null, null] as [null, null] };
+    const { w, c } = battle('green', west), town = w.settlements[0], bows = { name: 'x', front: 'footman' as const, support: ['archer', null] as ['archer', null] };
     run(w, 60);
     expect(w.script!.goals.map((g) => g.state)).toEqual(['open', 'hidden']);
-    expect(whyNotRecruit(w, town, spears)).toMatch(/not unlocked/);
+    expect(whyNotRecruit(w, town, bows)).toMatch(/not unlocked/);
     expect(applyCommand(w, 0, { type: 'build', settlementId: town.id, building: 'barracks' })).toBe('Not unlocked yet');
     expect(whereEarned(REALM, c, 'buildings', 'barracks')).toBe('Complete the objective to unlock');
     expect(whereEarned(REALM, c, 'buildings', 'stable')).toBe('Unlocked later in the campaign');
     const events = free(w);
-    expect(events.filter((e) => e.type === 'unlock').map((e) => e.type === 'unlock' && e.item).sort()).toEqual(['archer', 'barracks', 'spearman']);
+    expect(events.filter((e) => e.type === 'unlock').map((e) => e.type === 'unlock' && e.item).sort()).toEqual(['archer', 'barracks']);
     expect(w.script!.goals.map((g) => g.state)).toEqual(['done', 'open']);
     const [hunters] = group(w, 'joined');
-    expect([hunters.owner, hunters.design.front, hunters.soldiers.length]).toEqual([0, 'spearman', 7]);
+    expect([hunters.owner, hunters.design.front, hunters.soldiers.length]).toEqual([0, 'footman', 7]);
     expect(applyCommand(w, 0, { type: 'order', companyIds: [hunters.id], order: { type: 'march', x: town.x + 4, y: town.y } })).toBeNull();
     expect(applyCommand(w, 0, { type: 'build', settlementId: town.id, building: 'barracks' })).toBeNull();
     run(w, 20 * 25);
     w.players[0].gold = 500;
-    expect(applyCommand(w, 0, { type: 'recruit', settlementId: town.id, design: spears })).toBeNull();
+    expect(applyCommand(w, 0, { type: 'recruit', settlementId: town.id, design: bows })).toBeNull();
   });
   it('is kept if the battle is won and lost if it is not', () => {
     const { w, c } = battle('green', west);
     run(w, 60); free(w);
-    expect(locks(REALM, conclude(c, false, w.script)).units).toContain('spearman');
+    expect(locks(REALM, conclude(c, false, w.script)).units).toContain('archer');
     const won = conclude(c, true, w.script);
-    expect(locks(REALM, won).units).not.toContain('spearman');
+    expect(locks(REALM, won).units).not.toContain('archer');
     expect(won.flags).toContain('kept');
   });
   it('reaching the camp is enough when its guards were driven off', () => {

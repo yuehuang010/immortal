@@ -15,7 +15,7 @@ const PARTIES = {
 } as const;
 
 export type Command =
-  | { type: 'order'; companyIds: number[]; order: Order }
+  | { type: 'order'; companyIds: number[]; order: Order; /** After the orders it already has, instead of in their place. */ queue?: boolean }
   | { type: 'formation'; companyIds: number[]; formation: Formation }
   | { type: 'rout'; companyIds: number[] }
   | { type: 'disband'; companyId: number }
@@ -33,7 +33,7 @@ export type Refusal = string | null;
 export const isHostile = (a: PlayerId, b: PlayerId) => a !== b;
 
 export function whyNotBuild(w: World, s: Settlement, b: BuildingType): Refusal {
-  if (s.buildings.some((x) => x.type === b) && b !== 'market') return tr('Already built here');
+  if (s.buildings.some((x) => x.type === b)) return tr('Already built here');
   if (w.players[s.owner].locked.buildings.includes(b)) return tr('Not unlocked yet');
   if (s.buildings.length >= LEVELS[s.level].slots) return tr('No free building slot');
   if (w.players[s.owner].gold < BUILDINGS[b].cost) return tr('Not enough gold');
@@ -83,7 +83,7 @@ export function scatter(w: World, c: Company): void {
   c.morale = 0;
   c.state = 'routing';
   c.order = { type: 'hold' };
-  c.after = null;
+  c.after = null; delete c.next;
   c.path = [];
   for (const s of c.soldiers) s.targetId = null;
   w.events.push({ type: 'rout', companyId: c.id, owner: c.owner, x: c.x, y: c.y });
@@ -139,8 +139,18 @@ function muster(w: World, s: Settlement, what: CompanyDesign | Party): void {
   w.events.push({ type: design ? 'companyMustered' : 'companyReady', companyId: c.id, owner: c.owner, x: c.x, y: c.y });
 }
 
+/** Most orders a company keeps waiting. */
+export const QUEUE = 12;
+/** Do it when the orders it has are done, or now if it has none. */
+export function queueOrder(w: World, c: Company, order: Order): boolean {
+  if (c.order.type === 'hold' && c.state !== 'fighting' && !c.next?.length) return giveOrder(w, c, order);
+  if (c.state === 'routing' || (c.next?.length ?? 0) >= QUEUE) return false;
+  (c.next ??= []).push(order);
+  return true;
+}
+
 /** Give several companies one order, so that they arrive side by side. False if none of them can follow it. */
-export function orderAll(w: World, list: Company[], order: Order): boolean {
+export function orderAll(w: World, list: Company[], order: Order, give = (c: Company, o: Order) => giveOrder(w, c, o)): boolean {
   let ok = false;
   const spread = 3.2, n = list.length;
   const cx = list.reduce((a, c) => a + c.x, 0) / n, cy = list.reduce((a, c) => a + c.y, 0) / n;
@@ -153,11 +163,11 @@ export function orderAll(w: World, list: Company[], order: Order): boolean {
       const col = Math.floor(i / rows), row = i % rows, cols = Math.ceil(n / rows);
       const side = (col - (cols - 1) / 2) * 4.4, back = row * spread;
       const x = order.x + rx * side - Math.cos(dir) * back, y = order.y + ry * side - Math.sin(dir) * back;
-      ok = giveOrder(w, c, { type: order.type, x, y }) || ok;
+      ok = give(c, { type: order.type, x, y }) || ok;
     });
   } else for (const c of list) {
     const o = c.kind === 'settler' && order.type === 'attackSettlement' ? null : order;
-    if (o) ok = giveOrder(w, c, o) || ok;
+    if (o) ok = give(c, o) || ok;
   }
   return ok;
 }
@@ -170,9 +180,12 @@ export function applyCommand(w: World, player: PlayerId, cmd: Command): Refusal 
     if (!list.length) return tr('No company');
     const busy = list.filter(inCombat), free = list.filter((c) => !inCombat(c));
     if (cmd.type === 'rout') { for (const c of busy) scatter(w, c); return busy.length ? null : tr('Only companies in combat can rout'); }
+    // Those in a fight can be told what to do once it is over.
+    if (cmd.type === 'order' && cmd.queue && cmd.order.type !== 'found') return orderAll(w, list, cmd.order, (c, o) => queueOrder(w, c, o)) ? null : tr('Cannot follow that order');
     if (!free.length && (cmd.type === 'formation' || cmd.order.type !== 'withdraw')) return tr('In combat: withdraw or rout only');
     if (cmd.type === 'formation') { for (const c of free) c.formation = cmd.formation; return null; }
     const { order } = cmd;
+    for (const c of order.type === 'withdraw' ? list : free) delete c.next;
     if (order.type === 'found') {
       const c = list.find((q) => q.kind === 'settler');
       if (!c) return tr('Needs settlers or engineers');

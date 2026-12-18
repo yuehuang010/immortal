@@ -351,15 +351,21 @@ export function createRenderer(): GameRenderer {
         const x = L + mix(c.px, c.x) * z,
           y = T + mix(c.py, c.y) * z,
           sel = v.selectedCompanies.has(c.id);
-        if (sel && c.path.length) {
+        // The route, then on through the orders given with Shift, with a mark where each ends.
+        const queued = (c.next ?? []).flatMap((o): { x: number; y: number }[] => (o.type === 'hold' ? [] : o.type === 'attackSettlement' ? w.settlements.filter((q) => q.id === o.settlementId) : [o]));
+        if (sel && (c.path.length || queued.length)) {
+          const route = [...c.path, ...queued],
+            stops = new Set([...(c.path.length ? [c.path.length - 1] : []), ...queued.map((_, i) => c.path.length + i)]);
           let px = x,
             py = y,
             offset = 0;
+          const marks: [number, number][] = [];
           for (const highlight of [false, true]) {
             px = x;
             py = y;
             offset = 0;
-            for (const p of c.path) {
+            marks.length = 0;
+            for (const [k, p] of route.entries()) {
               const tx = L + p.x * z,
                 ty = T + p.y * z,
                 dx = tx - px,
@@ -375,6 +381,7 @@ export function createRenderer(): GameRenderer {
               offset -= d;
               px = tx;
               py = ty;
+              if (stops.has(k)) marks.push([px, py]);
             }
             under.stroke(
               highlight
@@ -382,8 +389,8 @@ export function createRenderer(): GameRenderer {
                 : { color: 0x482915, width: 4, alpha: 0.7, cap: 'round' },
             );
           }
-          under
-            .poly([px, py - 7, px + 6, py, px, py + 7, px - 6, py])
+          for (const [mx, my] of marks) under
+            .poly([mx, my - 7, mx + 6, my, mx, my + 7, mx - 6, my])
             .fill(0x982f21)
             .stroke({ width: 2, color: 0xffdd82 });
         }

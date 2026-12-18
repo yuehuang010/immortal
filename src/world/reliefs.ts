@@ -7,18 +7,18 @@ import type { Relief } from '../sim/relief';
 export const reliefs: Record<string, Relief> = {
   green: {
     opening: [
-      ['Harl', "Crimson has riders at the gate of its town. Footmen don't stop horses. Spears do."],
-      ['Maud', "The hunters here kept the king's spears. Crimson is holding them in their own camp, my prince. Free them first."],
+      ['Harl', "Crimson keeps spears at the gate of its town. They will stop any charge, but not an arrow."],
+      ['Maud', "The hunters here are the best bows in the north. Crimson is holding them in their own camp, my prince. Free them first."],
     ],
-    goal: "Free the hunters who kept the king's spears", next: 'Lead the spears against the riders, and take every Crimson settlement',
+    goal: 'Free the hunters of Greenhollow', next: 'Bring the bows against their spears, and take every Crimson settlement',
     captors: [{ name: 'Crimson Patrol', front: 'footman' }],
     near: [['Harl', "That's the camp, and only a patrol on guard. Quickly, before they send for more."]],
-    joins: [{ name: 'The Hunters of Greenhollow', front: 'spearman', support: ['archer', 'archer'] }],
+    joins: [{ name: 'The Hunters of Greenhollow', front: 'footman', support: ['archer', 'archer'] }],
     freed: [
-      ['Hunter', "A year we've kept these spears dry. Show us those riders."],
+      ['Hunter', "A year we've hidden in these woods with our bows. Show us where to shoot."],
       ['Maud', 'With a barracks you can muster more of them. Barracks eat wood, so build a sawmill too.'],
     ],
-    guards: [{ name: 'Crimson Riders', front: 'lancer' }],
+    guards: [{ name: 'Crimson Spears', front: 'spearman' }],
   },
   fen: {
     opening: [
@@ -42,10 +42,11 @@ export const reliefs: Record<string, Relief> = {
     ],
     goal: "Free the king's horses from Crimson's riders", next: 'Ride down their archers and mages, and take every Crimson settlement',
     captors: [{ name: 'Crimson Riders', front: 'lancer' }],
-    near: [['Harl', 'Riders on guard. Put the spears in front of them.']],
-    joins: [{ name: 'The Riders of Midvale', front: 'lancer' }],
+    near: [['Harl', 'Riders on guard. Put the shields in front of them.']],
+    joins: [{ name: 'The Riders of Midvale', front: 'lancer' }, { name: 'The Pikes of Midvale', front: 'spearman', support: ['archer', null] }],
     freed: [
       ['Townsfolk', 'They came home alone, every one of them. But there are some of us who can ride.'],
+      ['Townsfolk', "And the rest of us kept the king's spears. Let their riders come."],
       ['Harl', "Then saddle up. Archers don't like horses, and mages like them less."],
     ],
     guards: [{ name: 'Crimson Bows', front: 'footman', support: ['archer', 'mage'] }],

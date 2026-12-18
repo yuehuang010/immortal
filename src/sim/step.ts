@@ -19,6 +19,8 @@ const DETOUR = 8;
 const POST = 8, POST_REACH = 7;
 const SIEGE_FACTOR = 0.17;
 const RALLY_AT = 45;
+/** How near a site a company stands to claim it. */
+const SITE_REACH = 2.6;
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const turn = (from: number, to: number, max: number) => {
@@ -199,7 +201,7 @@ function captureSettlement(w: World, s: Settlement, to: PlayerId): void {
 
 function stepSites(w: World): void {
   for (const site of w.sites) {
-    const near = w.companies.filter((c) => c.soldiers.length && dist(c, site) < 2.6 && c.state !== 'routing');
+    const near = w.companies.filter((c) => c.soldiers.length && dist(c, site) < SITE_REACH && c.state !== 'routing');
     const claimants = new Set(near.filter((c) => c.kind === 'army').map((c) => c.owner));
     const contested = claimants.size > 1 || hostilesNear(w, [...claimants][0] ?? NEUTRAL, site.x, site.y, 5).length > 0;
     const who = claimants.size === 1 ? [...claimants][0] : null;
@@ -261,7 +263,18 @@ function stepCompany(ctx: Ctx, c: Company): void {
   }
   if ((w.tick + c.id) % 10 === 0) turnAside(w, c);
   if (c.state === 'fighting') resume(w, c);
+  if (c.next?.length && c.order.type === 'hold' && c.state === 'idle' && !claiming(w, c)) takeNext(w, c);
   stepMarch(ctx, c);
+}
+
+/** Standing on a site that is not yet ours. */
+const claiming = (w: World, c: Company) => c.kind === 'army' && w.sites.some((s) => s.owner !== c.owner && dist(c, s) < SITE_REACH);
+
+/** On to the next order given with Shift. One that can no longer be followed, such as an attack on a town taken since, is passed over. */
+function takeNext(w: World, c: Company): void {
+  const next = c.next!;
+  while (next.length && !giveOrder(w, c, next.shift()!));
+  if (!next.length) delete c.next;
 }
 
 /** How far apart two companies are. Anchors stand still in a fight, so soldiers who have come close count too. The same both ways, so whoever is attacked can answer. */

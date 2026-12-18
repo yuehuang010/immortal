@@ -79,6 +79,10 @@ face, so nothing else can jitter, and five faces take 220 KB. Use the widest mou
 spectrogram of a melee. Both finished in about two minutes for about 1% of the 5-hour limit each, at medium effort. The user picked Astra's by ear; it was
 clearly better than Sol's and than Claude's own two tries. The brief is in `shots/sound-job`, which git ignores.
 
+**Offer the user versions to choose from.** The priest's heal (17 Dec 2026) took five tries. One at a time, each new idea missed ("sounds worse",
+"a bit fake"). Three versions in one job, each a different idea at the pitch and echo already liked, found it at once: a fingertip on a crystal
+rim. Each job used under 25,000 tokens. Briefs and tries are in `shots/heal-job`, which git ignores.
+
 ## The one-page offline build
 
 **Test the built file from disk with the network off.** The dev server hides this whole class of bug. The first one-page

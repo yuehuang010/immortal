@@ -80,6 +80,7 @@ const GUIDE: [string, string[]][] = [
   ['Orders', [
     '<b>Select</b> with click or drag; Shift adds. Units stay selected until you pick others, press <b>Esc</b>, or double-click open ground.',
     '<b>Right-click</b> (two-finger click) to march or attack a settlement.',
+    '<b>Hold Shift</b> as you right-click to give orders in turn. A company that stops on a site waits there until it is claimed, then goes on.',
     '<b>In combat</b> a company takes no orders except two. <b>Withdraw</b> leaves in order but is hurt more on the way. <b>Rout</b> breaks ranks and runs home faster, and nobody listens until they rally.',
     '<b>Move the map</b> with two fingers and pinch to zoom, or use WASD and the mouse wheel.',
   ]],
@@ -100,8 +101,8 @@ const GUIDE: [string, string[]][] = [
   ['Saving', ['The match saves itself every minute and when you leave. Open the menu for more saves, or to keep one as a file.']],
 ];
 const KEYS: [string, string][] = [
-  ['Space', 'Pause'], ['+ −', 'Speed'], ['E', 'March'], ['R', 'Withdraw'], ['T', 'Rout'], ['X', 'Hold'], ['1 2 3 4', 'Formations'], ['F', 'Found or build'],
-  ['G', 'All armies'], ['Tab', 'Next company'], ['H', 'Home'], ['V', 'Show supply'], ['B', 'Design companies'], ['M', 'Menu'], ['Ctrl S / ⌘S', 'Save'], ['?', 'Help'],
+  ['Space', 'Pause'], ['+ −', 'Speed'], ['E', 'March'], ['R', 'Withdraw'], ['T', 'Rout'], ['X', 'Hold'], ['F', 'Found or build'],
+  ['G', 'All armies'], ['Ctrl 1–9', 'Keep as a group'], ['Shift 1–9', 'Add to a group'], ['1–9', 'Select a group, twice to go there'], ['Tab', 'Next company'], ['H', 'Home'], ['V', 'Show supply'], ['B', 'Design companies'], ['M', 'Menu'], ['Ctrl S / ⌘S', 'Save'], ['?', 'Help'],
 ];
 /** The whole guide. It is long, so whoever shows it scrolls it between a title and a way out that stay put. */
 export const guide = (): string => `<nav class="guide-nav" aria-label="${tr('How to play')}">${[...GUIDE.map(([head]) => head), 'Keys'].map((head) => `<button type="button" data-jump="${head}">${tr(head)}</button>`).join('')}</nav><div class="guide" tabindex="0">${GUIDE.map(([head, lines]) => `<section data-part="${head}"><h3>${tr(head)}</h3><ul>${lines.map((l) => `<li>${tr(l)}</li>`).join('')}</ul></section>`).join('')}

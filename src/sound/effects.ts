@@ -1,4 +1,5 @@
 import { COMBAT } from './combat';
+import { HEAL } from './heal';
 import { type Rng, blank, dice, finish, hiss, pluck, ring, thump } from './synth';
 
 /** A horn call, drawn note by note: it opens up as it is blown and closes as it ends. */
@@ -32,7 +33,8 @@ export const EFFECTS = {
     thump(o, 0, near(r, 130), 52, 0.22, 0.8); hiss(o, 0, r, { hz: [1500, 280], decay: 0.42, amp: 1, low: true });
     for (let i = 0; i < 14; i++) hiss(o, r() * 0.5, r, { hz: [near(r, 3000, 0.5), 2000], decay: 0.01, amp: 0.4 });
   } },
-  heal: { seconds: 1.3, level: 0.24, kinds: 3, make(o, r) { const up = [587.3, 740, 880, 1174.7, 1480]; for (let i = 0; i < 4; i++) ring(o, i * 0.07 + r() * 0.02, [[up[i + Math.floor(r() * 2)], 0.4, 0.9], [up[i] * 2.001, 0.1, 0.5]], 0.02); } },
+  // A priest's blessing, made by Astra: see heal.ts.
+  heal: HEAL,
   crash: { seconds: 0.9, level: 0.62, kinds: 4, make(o, r) {
     thump(o, 0, near(r, 100), 46, 0.3, 1); hiss(o, 0, r, { hz: [1000, 300], decay: 0.3, amp: 1, low: true });
     for (let i = 0; i < 10; i++) { const t = 0.03 + r() * 0.5, f = near(r, 800, 0.6); ring(o, t, [[f, 0.16, 0.04], [f * 1.7, 0.1, 0.03]]); hiss(o, t, r, { hz: [1800, 900], decay: 0.03, amp: 0.25 }); }

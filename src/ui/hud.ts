@@ -96,6 +96,9 @@ export class Hud {
     this.talk = new Talk(root.querySelector('.talk')!);
     const opt = { signal: this.abort.signal };
     root.addEventListener('click', (e) => this.click(e), opt);
+    // A press and its release must land on the same button, or the browser sends no click: hold a panel still while a button in it is pressed.
+    root.addEventListener('pointerdown', (e) => { this.held = (e.target as HTMLElement).closest<HTMLElement>('[data-zone]'); }, { ...opt, capture: true });
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { this.held = null; }, opt);
     root.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
     showTips(root, this.abort.signal);
     this.bindMinimap(opt);
@@ -140,10 +143,12 @@ export class Hud {
   }
   private opened: number | null = null;
   private slide = 0;
+  /** The panel under a pressed pointer, which is not redrawn until the pointer is released. */
+  private held: HTMLElement | null = null;
 
   private set(zone: string, html: string): void {
     const z = this.zones.get(zone)!;
-    if (z.html === html) return;
+    if (z.html === html || z.el === this.held) return;
     const active = document.activeElement as HTMLElement | null;
     const key = active && z.el.contains(active) ? active.dataset.act ?? active.dataset.field : null;
     const caret = active instanceof HTMLInputElement ? active.selectionStart : null;
@@ -269,7 +274,7 @@ export class Hud {
     // In a fight the only way is out: withdraw in order, or break and run.
     const fighting = list.filter(inCombat).length, free = list.length - fighting, busy = fighting > 0, all = !free, army = list.some((c) => c.kind === 'army');
     const same = list.every((c) => c.formation === list[0].formation) ? list[0].formation : null;
-    const keys: [Formation, string][] = [['line', '1'], ['column', '2'], ['wedge', '3'], ['shield', '4']];
+    const ranks: Formation[] = ['line', 'column', 'wedge', 'shield'];
     return `<div class="commands panel">
       ${cmd('mode:march', 'march', 'March', 'E', all ? LOCKED : 'March and engage anything met on the way. Right-click does the same.', g.mode === 'march', all, free)}
       ${cmd('mode:withdraw', 'withdraw', 'Withdraw', 'R', 'Break off and go without fighting. Takes extra damage while leaving.', g.mode === 'withdraw')}
@@ -277,7 +282,7 @@ export class Hud {
       ${g.builder()?.design.front === 'engineer' ? cmd('mode:found', 'outpost', 'Outpost', 'F', tr`Choose a place for an outpost. It costs ${OUTPOST_COST} gold, then ${LEVELS[0].upkeep.stone!} stone as upkeep.`, g.mode === 'found')
         : g.builder() ? cmd('mode:found', 'found', 'Found', 'F', 'Choose a place for a new village.', g.mode === 'found') : ''}
       ${busy || army ? cmd('rout', 'rout', 'Rout', 'T', busy ? 'Break ranks and run for the nearest settlement. Faster than withdrawing, but they take no orders until they rally.' : 'Only companies in combat can rout', false, !busy, fighting) : ''}
-      ${army ? keys.map(([f, k]) => { const name = tr(FORMATIONS[f].label); return `<button class="cmd ranks${same === f ? ' active' : ''}" data-act="formation:${f}" aria-label="${name}" aria-pressed="${same === f}"${tip(all ? tr`${name}. ${tr(LOCKED)}` : tr`${name}: ${tr(FORMATIONS[f].blurb)}`)}${all ? ' disabled' : ''}>${icon(`formation:${f}`)}<span class="key">${k}</span></button>`; }).join('') : ''}</div>`;
+      ${army ? ranks.map((f) => { const name = tr(FORMATIONS[f].label); return `<button class="cmd ranks${same === f ? ' active' : ''}" data-act="formation:${f}" aria-label="${name}" aria-pressed="${same === f}"${tip(all ? tr`${name}. ${tr(LOCKED)}` : tr`${name}: ${tr(FORMATIONS[f].blurb)}`)}${all ? ' disabled' : ''}>${icon(`formation:${f}`)}</button>`; }).join('') : ''}</div>`;
   }
 
   private settlementHtml(): string {
@@ -295,7 +300,7 @@ export class Hud {
     }).join('');
     const lacks = (cost: number) => (g.world.players[g.me].gold < cost ? ' bad' : '');
     const free = s.buildings.length < L.slots;
-    const builds = !free ? `<div class="panel-sub">${tr('Every slot is in use. Grow the settlement or demolish a building to make room.')}</div>` : `<div class="build-list">${(Object.keys(BUILDINGS) as BuildingType[]).filter((b) => b === 'market' || !s.buildings.some((x) => x.type === b)).sort((a, b) => Number(locked.buildings.includes(a)) - Number(locked.buildings.includes(b))).map((b) => {
+    const builds = !free ? `<div class="panel-sub">${tr('Every slot is in use. Grow the settlement or demolish a building to make room.')}</div>` : `<div class="build-list">${(Object.keys(BUILDINGS) as BuildingType[]).filter((b) => !s.buildings.some((x) => x.type === b)).sort((a, b) => Number(locked.buildings.includes(a)) - Number(locked.buildings.includes(b))).map((b) => {
       const shut = locked.buildings.includes(b), no = shut ? hooks.earned('buildings', b) : whyNotBuild(g.world, s, b), d = BUILDINGS[b];
       return `<button class="build${shut ? ' unearned' : ''}" data-act="build:${b}"${no ? ' disabled' : ''}${tip(no ?? tr`Upkeep: ${perMinute(d.upkeep)}. Takes ${d.seconds}s.`)}>${icon(b)}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${shut ? esc(no!) : tr(d.blurb)}</span><span class="cost${lacks(d.cost)}">${icon('gold')}${d.cost}</span></button>`;
     }).join('')}</div>`;

@@ -129,6 +129,25 @@ export class Game {
     this.setAside = [];
     this.setMode('normal');
   }
+  /** Companies kept under the number keys. Not saved with the match. */
+  private groups: number[][] = [];
+  private lastGroup = { n: -1, at: 0 };
+  /** Ctrl and a number keep the selection under it, Shift adds the selection to it, the number alone selects it, and twice quickly goes to it. */
+  group(n: number, how: 'keep' | 'add' | 'pick'): void {
+    const mine = (ids: number[]) => ids.filter((id) => this.company(id)?.owner === this.me);
+    const picked = [...this.selected].filter((id) => this.company(id)?.kind !== 'militia');
+    if (how === 'keep') { this.groups[n] = picked; return; }
+    if (how === 'add') { this.groups[n] = [...new Set([...mine(this.groups[n] ?? []), ...picked])]; return; }
+    const ids = this.groups[n] = mine(this.groups[n] ?? []);
+    if (!ids.length) return;
+    const now = performance.now(), again = this.lastGroup.n === n && now - this.lastGroup.at < 400;
+    this.lastGroup = { n, at: now };
+    this.selectCompanies(ids);
+    if (again) {
+      const list = this.selection();
+      this.centerOn(list.reduce((a, c) => a + c.x, 0) / list.length, list.reduce((a, c) => a + c.y, 0) / list.length);
+    }
+  }
   /** Open a settlement, or close it and return to the units that were selected before. */
   selectSettlement(id: number | null): void {
     if (id !== null) {
@@ -156,7 +175,8 @@ export class Game {
   togglePause(): void { this.setSpeed(this.speed ? 0 : this.lastSpeed); }
 
   /** Context order at a world position, as from a right click. */
-  orderAt(x: number, y: number, settlement: Settlement | null, forced: 'march' | 'withdraw' | null = null): void {
+  /** `queue`: after the orders they already have (Shift). */
+  orderAt(x: number, y: number, settlement: Settlement | null, forced: 'march' | 'withdraw' | null = null, queue = false): void {
     const list = this.selection().filter((c) => c.kind === 'army' || c.kind === 'settler');
     if (!list.length) {
       const guarding = this.guarding();
@@ -168,13 +188,13 @@ export class Game {
     const ids = list.map((c) => c.id);
     let marker: OrderMarkerKind = 'march';
     if (settlement && settlement.owner !== this.me && !forced) {
-      if (this.command({ type: 'order', companyIds: ids, order: { type: 'attackSettlement', settlementId: settlement.id } })) this.mark(settlement.x, settlement.y, 'attack');
+      if (this.command({ type: 'order', companyIds: ids, order: { type: 'attackSettlement', settlementId: settlement.id }, queue })) this.mark(settlement.x, settlement.y, 'attack');
       return;
     }
     // Those already in a fight stay in it: only Withdraw and Rout get them out.
     const foe = this.world.companies.some((c) => c.owner !== this.me && Math.hypot(c.x - x, c.y - y) < 2);
     if (forced === 'withdraw') marker = 'withdraw'; else if (foe) marker = 'attack';
-    if (this.command({ type: 'order', companyIds: ids, order: { type: forced === 'withdraw' ? 'withdraw' : 'march', x, y } })) this.mark(x, y, marker);
+    if (this.command({ type: 'order', companyIds: ids, order: { type: forced === 'withdraw' ? 'withdraw' : 'march', x, y }, queue })) this.mark(x, y, marker);
   }
   private mark(x: number, y: number, kind: OrderMarkerKind): void { this.renderer.orderMarker(x, y, kind); this.onOrder(kind); }
 

@@ -24,7 +24,7 @@ export const beats: Beat[] = [
   {
     id: 'greenhollow-won', when: { at: 'won', region: 'green' },
     pages: [
-      { title: 'Greenhollow', text: "The hunters and woodcutters here kept the king's spears. They will carry them for you.\nThe Crimson soldiers in these woods were hiding, not scouting. They will not say from what." },
+      { title: 'Greenhollow', text: "The hunters and woodcutters here know these woods, and how to shoot in them. Their bows are yours.\nThe Crimson soldiers in these woods were hiding, not scouting. They will not say from what." },
       { speaker: 'Harl', text: 'Now we have an army, not a crowd.' },
     ],
   },

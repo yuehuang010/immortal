@@ -1,11 +1,10 @@
 import { screenToWorld, worldToScreen } from '../render/contract';
 import { inCombat, whyNotFound } from '../sim/commands';
-import type { Company, Formation, Settlement } from '../sim/types';
+import type { Company, Settlement } from '../sim/types';
 import { isVisible } from '../sim/world';
 import type { Game, Speed } from './game';
 import { WheelReader } from './wheel';
 
-const FORMATION_KEYS: Record<string, Formation> = { Digit1: 'line', Digit2: 'column', Digit3: 'wedge', Digit4: 'shield' };
 export interface InputHooks { toggleDesigner(): void; closeModal(): boolean; toggleHelp(): void; toggleMenu(): void; quickSave(): void; heard(): boolean; modalOpen(): boolean }
 
 /** Mouse and keyboard for a match. Returns a per-frame update (camera panning) and a dispose. */
@@ -86,7 +85,7 @@ export function attachInput(getGame: () => Game | null, host: HTMLElement, hooks
     const p = screenToWorld(g.view, mouse.x, mouse.y);
     if (e.button === 2 || (e.button === 0 && e.ctrlKey)) {
       if (g.mode !== 'normal') { g.setMode('normal'); return; }
-      g.orderAt(p.x, p.y, pickSettlement(g, mouse.x, mouse.y));
+      g.orderAt(p.x, p.y, pickSettlement(g, mouse.x, mouse.y), null, e.shiftKey);
       return;
     }
     if (e.button !== 0) return;
@@ -98,7 +97,7 @@ export function attachInput(getGame: () => Game | null, host: HTMLElement, hooks
       }
       return;
     }
-    if (g.mode === 'march' || g.mode === 'withdraw') { g.orderAt(p.x, p.y, null, g.mode); g.setMode('normal'); return; }
+    if (g.mode === 'march' || g.mode === 'withdraw') { g.orderAt(p.x, p.y, null, g.mode, e.shiftKey); g.setMode('normal'); return; }
     down = { x: mouse.x, y: mouse.y };
     host.setPointerCapture(e.pointerId);
   }, opt);
@@ -199,6 +198,13 @@ export function attachInput(getGame: () => Game | null, host: HTMLElement, hooks
     if (e.code === 'Escape' && hooks.closeModal()) return;
     const g = getGame();
     if (g && e.code === 'KeyS' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) { e.preventDefault(); if (!e.repeat) hooks.quickSave(); return; }
+    // Control groups. Ctrl, not ⌘: the browser keeps ⌘ and a number for its tabs.
+    const digit = /^Digit(\d)$/.exec(e.code)?.[1];
+    if (g && digit && !typing && !e.metaKey && !e.altKey && !hooks.modalOpen()) {
+      e.preventDefault();
+      if (!e.repeat) g.group(+digit, e.ctrlKey ? 'keep' : e.shiftKey ? 'add' : 'pick');
+      return;
+    }
     if (!g || typing || e.metaKey || e.ctrlKey || e.altKey) return;
     // Let a focused HUD button keep Space and Enter.
     if ((e.code === 'Space' || e.code === 'Enter') && (e.target as HTMLElement)?.matches?.('button')) return;
@@ -207,9 +213,7 @@ export function attachInput(getGame: () => Game | null, host: HTMLElement, hooks
     keys.add(e.code);
     if (e.repeat) return;
     const ids = [...g.selected];
-    const formation = FORMATION_KEYS[e.code];
-    if (formation && ids.length) g.command({ type: 'formation', companyIds: ids, formation });
-    else switch (e.code) {
+    switch (e.code) {
       case 'Space': e.preventDefault(); g.togglePause(); break;
       case 'Escape': if (g.mode !== 'normal') g.setMode('normal'); else if (g.view.selectedSettlement !== null) g.selectSettlement(null); else g.selectCompanies([]); break;
       case 'KeyE': if (ids.length) g.setMode('march'); break;

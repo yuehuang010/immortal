@@ -152,6 +152,9 @@ describe('simulation', () => {
     expect(applyCommand(w, 0, { type: 'recruit', settlementId: mine.id, design: { name: 'x', front: 'shieldbearer', support: [null, null] } })).toMatch(/Forge/);
     w.players[0].gold = 0;
     expect(applyCommand(w, 0, { type: 'build', settlementId: mine.id, building: 'market' })).toBe('Not enough gold');
+    w.players[0].gold = 1000;
+    expect(applyCommand(w, 0, { type: 'build', settlementId: mine.id, building: 'market' })).toBeNull();
+    expect(applyCommand(w, 0, { type: 'build', settlementId: mine.id, building: 'market' })).toBe('Already built here');
   });
 });
 
@@ -531,5 +534,36 @@ describe('orders in combat', () => {
     for (let i = 0; i < 20 * 60 && (c.state as string) === 'routing'; i++) step(w);
     expect(c.state).toBe('idle');
     expect(set({ type: 'order', companyIds: [c.id], order: { type: 'march', x: 12, y: 20 } }, w)).toBeNull();
+  });
+});
+
+describe('orders given with Shift', () => {
+  it('waits on a site until it is claimed, then goes on', () => {
+    const w = createWorld(3), site = w.sites.find((s) => s.owner !== 0 && findPath(w.map, w.settlements[0], s))!;
+    const c = w.companies.find((q) => q.owner === 0 && q.kind === 'army')!;
+    // Nobody else on the field, so nothing contests the site.
+    w.companies = [c];
+    const beyond = [[4, 0], [-4, 0], [0, 4], [0, -4]].map(([x, y]) => ({ x: site.x + x, y: site.y + y })).find((p) => passable(w.map, p.x, p.y) && findPath(w.map, site, p))!;
+    expect(applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'march', x: site.x, y: site.y } })).toBeNull();
+    expect(applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'march', ...beyond }, queue: true })).toBeNull();
+    expect(c.next).toHaveLength(1);
+    run(w, 120, () => c.order.type === 'hold');
+    expect(Math.hypot(c.x - site.x, c.y - site.y)).toBeLessThan(2.6);
+    run(w, 3);
+    // Still claiming, so it stays.
+    expect([site.owner === 0, c.order.type]).toEqual([false, 'hold']);
+    run(w, 4, () => site.owner === 0);
+    expect(site.owner).toBe(0);
+    run(w, 1);
+    expect(c.order.type).toBe('march');
+    expect(c.next).toBeUndefined();
+  });
+  it('a plain order clears those waiting', () => {
+    const w = createWorld(3), c = w.companies.find((q) => q.owner === 0 && q.kind === 'army')!, at = { x: c.x + 3, y: c.y };
+    applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'march', ...at } });
+    applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'march', x: c.x, y: c.y + 3 }, queue: true });
+    expect(c.next).toHaveLength(1);
+    applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'hold' } });
+    expect(c.next).toBeUndefined();
   });
 });

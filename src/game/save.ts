@@ -1,6 +1,7 @@
 import { listed, tr } from '../i18n';
 import { DIFFICULTY, type Difficulty, RivalAI } from '../sim/ai';
-import { type Check, Mismatch, bool, bytes, each, fail, maybe, num, one, shape, text, whole } from '../sim/check';
+import { type Check, Mismatch, bool, bytes, each, fail, maybe, num, one, perhaps, shape, text, whole } from '../sim/check';
+import { QUEUE } from '../sim/commands';
 import { BUILDINGS, FORMATIONS, UNITS } from '../sim/data';
 import { checkScript, renamed } from '../sim/level';
 import { checkKit, noLocks, withEngineers } from '../sim/locks';
@@ -50,6 +51,11 @@ function checkMatch(m: Match): void {
   shape({ w: whole(16, 512), h: whole(16, 512) })(map, 'map');
   const n = map.w * map.h, px = num(0, map.w), py = num(0, map.h), spot = shape({ x: px, y: py });
   const design = shape({ name: text, front: unit, support: each(maybe(unit), 2, 2) });
+  const order: Check = (v, at) => {
+    const type = (v as { type?: unknown } | null)?.type;
+    one('hold', 'march', 'withdraw', 'attackSettlement', 'found')(type, at);
+    if (type === 'attackSettlement') shape({ settlementId: id })(v, at); else if (type !== 'hold') spot(v, at);
+  };
   const flags = bytes(n, 1);
   shape({
     camera: shape({ x: num(), y: num(), zoom: num(14, 72) }),
@@ -72,11 +78,7 @@ function checkMatch(m: Match): void {
         x: px, y: py, px, py, facing: num(), formation: one(...Object.keys(FORMATIONS)), path: each(spot, 0, 5000),
         state: one('idle', 'marching', 'fighting', 'withdrawing', 'routing'), morale: num(), supplied: bool, reinforce: num(), mustering: bool,
         rally: maybe(spot), after: maybe(spot), homeId: maybe(id), homeX: px, homeY: py, lastCombatTick: whole(),
-        order: (v, at) => {
-          const type = (v as { type?: unknown } | null)?.type;
-          one('hold', 'march', 'withdraw', 'attackSettlement', 'found')(type, at);
-          if (type === 'attackSettlement') shape({ settlementId: id })(v, at); else if (type !== 'hold') spot(v, at);
-        },
+        order, next: perhaps(each(order, 0, QUEUE)),
         soldiers: each(shape({
           id, type: unit, x: px, y: py, px, py, facing: num(), hp: num(), maxHp: num(1), anim: one('idle', 'walk', 'attack'),
           attackTick: whole(), aimTick: whole(), cooldown: num(), targetId: maybe(id),

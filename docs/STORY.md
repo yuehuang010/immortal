@@ -105,9 +105,9 @@ The player chooses the order but must win both. Each one permanently unlocks new
 | | North: **Greenhollow** | South: **Fenwater** |
 |---|---|---|
 | Land | Forest | Marsh |
-| People | Hunters and woodcutters who kept the king's spears | Healers at an old shrine, and the shield wall that guards them |
-| Unlocks | **Barracks**: Spearmen and Archers | **Shrine**: Priests. **Forge**: Shieldbearers |
-| Good for | Stopping wolves and riders, striking from afar | Holding the line and keeping companies alive |
+| People | Hunters and woodcutters, the best bows in the north | Healers at an old shrine, and the shield wall that guards them |
+| Unlocks | **Barracks**: Archers | **Shrine**: Priests. **Forge**: Shieldbearers |
+| Good for | Striking from afar | Holding the line and keeping companies alive |
 | Harl says | "Now we have an army, not a crowd." | "A wall that heals. I could get used to that." |
 | Maud says | "Barracks eat wood. Build a sawmill first." | "Shrines need stone and shields need iron. Plan for both." |
 | News of the king | The Crimson soldiers here were hiding, not scouting. They will not say from what. | He left his wounded here, and an order: let no one follow me. |
@@ -247,9 +247,9 @@ Act 1 unlocks base soldiers, and act 2 unlocks their elites.
 | Level | Kind | The enemy brings | How you win | Unlocks | Story |
 |---|---|---|---|---|---|
 | 1. Lastwatch road | Lesson | Troll, wolves, ogre | Footmen and two lent Archers | Westhold, the first town | The heir takes the field |
-| 2. Greenhollow | Both | Wolves and a few Lancers; Archers in the trees | Free the hunters partway, and their **Spearmen** stop the riders. Footmen rush the Archers | **Spearman** (counter), **Archer** (beaten) | The Crimson soldiers here were hiding, not scouting |
+| 2. Greenhollow | Both | Footmen, and Spearmen at their town; Archers in the trees | Free the hunters partway, and their **Archers** shoot down the Spearmen. Footmen rush the Archers | **Archer** (counter and beaten) | The Crimson soldiers here were hiding, not scouting |
 | 2. Fenwater | Counter | Spearmen and Archers, wearing you down | Reach the shrine partway. Its **Shieldbearers** walk through both, and its **Priests** keep them standing | **Shieldbearer** (Forge), **Priest** (Shrine) | The king's wounded, and his last order |
-| 3. Midvale | Beat it | Lancers in force | Spearmen | **Lancer** (Stable) | The king's horses came home without riders |
+| 3. Midvale | Beat it | Lancers in force | Shields first; free the town partway, and its **Spearmen** stop the riders | **Lancer** (Stable), **Spearman** (Barracks) | The king's horses came home without riders |
 | 3. Stonebrow | Counter | Shieldbearers your line cannot break | Relieve the hill fire-keepers partway, and their **Mages** burn through the armour | **Mage** (Shrine) | Crimson wants the fire-keepers taken alive. What do they need fire for? |
 | 3. Low Reeds | Showcase | Companies kept standing by their Priests | Two lent companies with **Assassins**. See The Quiet Way | **Assassin** (Hideout) | A smuggler's witness saw the king alive, after the letters stopped |
 | 4. Elderwood | Test | All of the above together, with Priests and Mages to hunt, and the first enemy Assassins | All of the above | Nothing new: the war changes | You fight Maud, and learn the truth |

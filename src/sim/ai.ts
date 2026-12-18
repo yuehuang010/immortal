@@ -80,7 +80,7 @@ export class RivalAI {
       if (!has('shrine') && p.production.gold > 120) want.push('shrine');
       if (!has('stable') && p.production.gold > 115) want.push('stable');
       if (!has('hideout') && p.production.gold > 150) want.push('hideout');
-      if (s.level >= 2) want.push('walls', 'barracks', 'market');
+      if (s.level >= 2) want.push('walls', 'barracks');
       const open = want.filter((b) => !p.locked.buildings.includes(b));
       const pick = open.find((b) => applyCommand(w, this.me, { type: 'build', settlementId: s.id, building: b }) === null);
       if (pick) return;

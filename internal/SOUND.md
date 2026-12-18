@@ -8,6 +8,7 @@ page stays one offline file. No voices: speakers are still silent, only their mo
 | `synth.ts` | The raw material: ringing metal, struck bodies, drums, noise, plucked strings, held notes |
 | `effects.ts` | One recipe for each effect, with its loudness and how many versions to make |
 | `combat.ts` | The blows, arrows and falls of a battle, made by Astra: steel, wood, bodies and the ground, each built from scrapes and knocks |
+| `heal.ts` | The priest's heal, made by Astra: a fingertip slides off a crystal rim, which rings on two close pitches with flecks of friction, and echoes |
 | `score.ts` | The music, written as notes and chords |
 | `instruments.ts` | Electric keys, pad, bass, pulse and percussion, and where each sits |
 | `band.ts` | Plays a piece. The same code writes it to a file |

@@ -179,6 +179,8 @@ export interface Company {
   rally: { x: number; y: number } | null;
   /** Where it was going before it turned aside to attack a settlement on its own. */
   after: { x: number; y: number } | null;
+  /** Orders given with Shift, carried out in turn once this one is done. A company that stops on a site stays until it is claimed. */
+  next?: Order[];
   homeId: number | null;
   homeX: number;
   homeY: number;
