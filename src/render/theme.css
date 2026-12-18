@@ -368,6 +368,53 @@ input[type='radio'] {
   pointer-events: none;
   filter: drop-shadow(0 2px 2px #1a0a03);
 }
+.groups {
+  /* Over the minimap, which is its canvas, its padding and its margin high. */
+  position: absolute;
+  left: 14px;
+  bottom: calc(var(--map) * 2 / 3 + 44px);
+  max-width: calc(var(--map) - 4px);
+  display: flex;
+  flex-wrap: wrap-reverse;
+  gap: 4px;
+}
+.group-tab {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 1px 3px;
+  padding: 3px 6px 4px;
+  min-width: 46px;
+  font: inherit;
+  color: var(--paper);
+  background: var(--leather);
+  border: 1px solid #a8743c;
+  border-radius: 3px;
+  cursor: pointer;
+  box-shadow: 0 2px 4px #0008;
+}
+.group-tab b {
+  font-size: 14px;
+  color: var(--gold);
+}
+.group-tab svg {
+  width: 18px;
+  height: 18px;
+}
+.group-tab small {
+  font-size: 11px;
+}
+.group-tab .bar {
+  grid-column: 1 / -1;
+  height: 3px;
+}
+.group-tab:hover {
+  border-color: #ffd789;
+}
+.group-tab.on {
+  border-color: #ffe691;
+  box-shadow: 0 0 0 1px #ffe69188, 0 2px 4px #0008;
+}
 .selection {
   left: calc(var(--map) + 48px);
   right: calc(var(--cmd) * 4 + 66px);
@@ -702,6 +749,24 @@ input[type='radio'] {
 .build .cost {
   grid-column: 3;
   grid-row: 1/3;
+}
+/* What stops a recruit stands where its description was, on one line, so the button keeps its height:
+   gold comes and goes all the time, and a list that grew and shrank would move buttons from under the pointer. */
+.build-blurb,
+.build .need {
+  grid-column: 2;
+  grid-row: 2;
+}
+.build .need {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: bold;
+  color: #7c1d0d;
+}
+.build:has(.need) .build-blurb {
+  visibility: hidden;
 }
 .build .cost,
 .pick .cost,

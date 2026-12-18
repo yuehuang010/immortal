@@ -46,7 +46,7 @@ export const isBroke = (w: World, id: PlayerId) => id !== NEUTRAL && w.players[i
 
 /** Out of combat, in supply and paid for: recruits are joining, wounds are closing or the fallen are being replaced. */
 export const isRecovering = (w: World, c: Company) =>
-  c.supplied && c.kind !== 'settler' && c.state !== 'routing' && w.tick - c.lastCombatTick >= TICKS_PER_SECOND * 3 && (c.mustering || !isBroke(w, c.owner)) &&
+  c.supplied && c.state !== 'routing' && w.tick - c.lastCombatTick >= TICKS_PER_SECOND * 3 && (c.mustering || !isBroke(w, c.owner)) &&
   (c.soldiers.length < c.rosterSize || c.soldiers.some((s) => s.hp < s.maxHp));
 
 export function tickGold(w: World): void {

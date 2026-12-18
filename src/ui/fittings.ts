@@ -45,8 +45,8 @@ export function showTips(root: HTMLElement, signal: AbortSignal): void {
 const pref = (name: string, body: string, says = ''): string => `<div class="pref" role="group" aria-label="${name}"><b>${name}</b><div class="pref-picks">${body}</div>${says ? `<small>${says}</small>` : ''}</div>`;
 const pick = (act: string, label: string, on: boolean, more = ''): string => `<button type="button" class="pick${on ? ' active' : ''}" aria-pressed="${on}" data-act="${act}"${more}><span>${label}</span></button>`;
 
-/** Choosing how strong Crimson is. Its buttons act as `difficulty:easy` and so on. */
-export const difficultyPicker = (now: Difficulty): string => pref(tr('Difficulty'), (Object.keys(DIFFICULTY) as Difficulty[]).map((d) => pick(`difficulty:${d}`, tr(DIFFICULTY[d].label), d === now)).join(''), tr(DIFFICULTY[now].says));
+/** Choosing how strong Crimson is. Its buttons act as `difficulty:easy` and so on. `says` adds a line on what the choice does. */
+export const difficultyPicker = (now: Difficulty, says = true): string => pref(tr('Difficulty'), (Object.keys(DIFFICULTY) as Difficulty[]).map((d) => pick(`difficulty:${d}`, tr(DIFFICULTY[d].label), d === now)).join(''), says ? tr(DIFFICULTY[now].says) : '');
 
 const SCROLLING = [['auto', 'Automatic', 'Touchpads pan, mouse wheels zoom.'], ['pan', 'Always pan', 'Scrolling moves the map. Pinch to zoom.'], ['zoom', 'Always zoom', 'Scrolling zooms the map.']] as const;
 /** What scrolling does on the battlefield. Its buttons act as `scroll:auto` and so on. */

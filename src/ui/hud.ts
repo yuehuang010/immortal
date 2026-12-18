@@ -83,6 +83,7 @@ export class Hud {
       <div class="topbar panel" data-zone="top"></div>
       <div class="alerts" role="status" aria-live="polite"></div>
       <div data-zone="goals"></div><div data-zone="script"></div>
+      <div data-zone="groups"></div>
       <div class="minimap panel"><canvas aria-label="${tr('Minimap')}"></canvas></div>
       <div class="talk panel" data-act="heard" hidden></div>
       <div data-zone="selection"></div>
@@ -172,6 +173,7 @@ export class Hud {
     const list = g.selection();
     this.set('selection', this.selectionHtml(list));
     this.set('commands', this.commandsHtml(list));
+    this.set('groups', this.groupsHtml());
     this.live('hp', (el, id) => { const c = g.company(+id); if (c) el.style.width = `${(100 * c.soldiers.reduce((n, s) => n + s.hp / s.maxHp, 0)) / c.rosterSize}%`; });
     this.live('morale', (el, id) => { const c = g.company(+id); if (c) el.style.width = `${c.morale}%`; });
 
@@ -263,6 +265,18 @@ export class Hud {
         <span class="meter">${icon('morale')}<span class="bar hp"><i data-live="hp:${c.id}"></i></span></span><span class="meter">${icon('found')}<span class="bar morale"><i data-live="morale:${c.id}"></i></span></span>
         <span class="tags"><span class="tag">${c.soldiers.length}/${c.rosterSize}</span>${list.length <= 4 ? tags.join('') : tags[0]}</span></button>`;
     }).join('')}${list.length > 12 ? `<span class="panel-sub">${tr`+${list.length - 12} more`}</span>` : ''}${lone ? `<button class="btn dismiss" data-act="disband"${tip(tr('Dismiss this company and stop paying its upkeep.'))}>${icon('close')}${tr('Disband')}</button>` : ''}</div>`;
+  }
+
+  /** The control groups, over the minimap: a number, who leads the first company, how many there are and how hale they are. */
+  private groupsHtml(): string {
+    const groups = this.g.groupList();
+    if (!groups.length || this.g.world.winner !== null) return '';
+    return `<div class="groups" role="toolbar" aria-label="${tr('Groups')}">${groups.map(({ n, companies }) => {
+      const hale = companies.reduce((a, c) => a + c.soldiers.reduce((h, s) => h + s.hp / s.maxHp, 0) / c.rosterSize, 0) / companies.length;
+      const on = companies.every((c) => this.g.selected.has(c.id));
+      return `<button class="group-tab${on ? ' on' : ''}" data-act="group:${n}" aria-pressed="${on}"${tip(tr`Group ${n}. Press ${n} to select it, twice to go there.`)}>
+        <b>${n}</b>${icon(companies[0].design.front)}${companies.length > 1 ? `<small>×${companies.length}</small>` : ''}<span class="bar"><i style="width:${Math.round(hale * 100)}%"></i></span></button>`;
+    }).join('')}</div>`;
   }
 
   private commandsHtml(list: Company[]): string {
@@ -459,6 +473,7 @@ export class Hud {
       case 'muster': this.designer?.act(a, b ?? ''); break;
       case 'close': this.closeModal(); break;
       case 'goto': g.centerOn(+a, +b); break;
+      case 'group': g.group(+a, 'pick'); break;
     }
     this.refresh();
   }
@@ -501,7 +516,7 @@ export class Hud {
       case 'rally': if (e.owner === me) this.alert(tr`${who(e.companyId)} rallied`, 'good', e); break;
       case 'companyLost': if (e.owner === me) this.alert(tr`${companyName(e.name)} destroyed`, 'bad', e); break;
       case 'companyMustered': if (e.owner === me) this.alert(tr`${who(e.companyId)} mustered. Soldiers are joining.`, 'good', e); break;
-      case 'companyReady': if (e.owner === me) this.alert(g.company(e.companyId)?.kind === 'army' ? tr`${who(e.companyId)} at full strength` : tr`${who(e.companyId)} ready`, 'good', e); break;
+      case 'companyReady': if (e.owner === me) this.alert(tr`${who(e.companyId)} ready`, 'good', e); break;
       case 'settlementHit': if (at(e.settlementId).owner === me) this.alert(tr`${town(e.settlementId)} is under attack. Its supply is cut.`, 'bad', e); break;
       case 'settlementCaptured':
         if (e.to === me) this.alert(tr`${town(e.settlementId)} is yours`, 'good', e);

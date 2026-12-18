@@ -62,7 +62,11 @@ export async function heraldry(img: Sheet, owner: number) {
   return ctx.canvas;
 }
 
-export function flag(id: number) {
+/** What a crest bears instead of its side's sign: a hammer for engineers, a house for settlers. The side still shows in its colour and shape. */
+export type CrestSign = '' | 'engineer' | 'settler';
+export const CREST_SIGNS: CrestSign[] = ['', 'engineer', 'settler'];
+
+export function flag(id: number, sign: CrestSign = '') {
   const ctx = surface(96, 112);
   ctx.scale(4, 4);
   const grad = ctx.createLinearGradient(0, 0, 18, 23);
@@ -86,7 +90,19 @@ export function flag(id: number) {
   ctx.lineWidth = 0.95;
   ctx.stroke(p);
   ctx.fillStyle = '#fffce0';
-  if (id < 2)
+  // Both sides' shields are widest around y 11, so the sign sits there.
+  if (sign === 'engineer') {
+    ctx.save();
+    ctx.translate(12, 11.5);
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillRect(-1.1, -3, 2.2, 10.5);
+    ctx.fill(new Path2D('M-5.5 -6.5H4.5Q6.5 -5.5 6.5 -4.5V-3H-5.5Z'));
+    ctx.restore();
+  } else if (sign === 'settler') {
+    ctx.fill(new Path2D('M12 4.5L19.5 11H17.5V18H6.5V11H4.5Z'));
+    ctx.fillStyle = id === 1 ? '#741019' : '#103677';
+    ctx.fillRect(10.6, 13.5, 2.8, 4.5);
+  } else if (id < 2)
     ctx.fill(
       new Path2D(
         [
@@ -132,7 +148,8 @@ const HOST = 0.5, PLOT = 96, EDGE = 6;
 
 /** The sheets in each side's colours, with the sunlight painted in. Kept between battles, since they are always the same. */
 async function dyed() {
-  const [town, ...sheets] = await Promise.all([loadTowns(), ...['host', 'land', 'grass', 'poses', 'bridge'].map(load)]), [host, land, grass, poses, bridge] = sheets;
+  const [town, ...sheets] = await Promise.all([loadTowns(), ...['host', 'land', 'grass', 'poses', 'bridge-ew', 'bridge-ns', 'bridge-ew-west', 'bridge-ew-east', 'bridge-ns-north', 'bridge-ns-south'].map(load)]);
+  const [host, land, grass, poses, across, upright, west, east, north, south] = sheets;
   // Soldiers are painted facing right. Those who face left are the same paintings mirrored, so they get their own light.
   const grid = (img: Sheet, n: number, rows = n) =>
     Array.from({ length: n * rows }, (_, i) => [((i % n) * img.width) / n, (Math.floor(i / n) * img.height) / rows, img.width / n, img.height / rows] as const);
@@ -152,7 +169,7 @@ async function dyed() {
     });
     if (!id) shades = { poses: outlines(sheet.poses, 0.5), host: outlines(sheet.host, 0.25), town: softOutlines(sheet.town, 3, 4, PLOT, EDGE), land: outlines(land, 0.25) };
   }
-  return { sides, shades, land: lit(land, suns.land), grass, bridge };
+  return { sides, shades, land: lit(land, suns.land), grass, bridge: { across, upright, west, east, north, south } };
 }
 let wardrobe: ReturnType<typeof dyed> | null = null;
 /** Start on the sheets before they are needed. It works in short slices, so the title screen stays quick. */
@@ -180,6 +197,7 @@ export async function artwork() {
   for (let id = 0; id < 4; id++) {
     frames['flag' + id] = texture(flag(id));
     if (id === 3) continue;
+    for (const sign of CREST_SIGNS) if (sign && id < 2) frames['flag' + id + sign] = texture(flag(id, sign));
     const { poses, posesLeft, host, hostLeft, town } = sides[id];
     // Packed tightly on the sheet, but drawn as if each filled the same square cell. scripts/poses.mjs makes both files.
     for (const [into, sheet, k] of [[frames, poses, 1], [left, posesLeft, 1], [shadows, id ? null : shades.poses, 0.5]] as const) {

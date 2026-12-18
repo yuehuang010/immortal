@@ -14,10 +14,18 @@ describe('support posts', () => {
     const w = createWorld(7), s = w.settlements.find((q) => q.owner === 0)!;
     expect(whyNotRecruit(w, s, { ...plain, support: [t, null] })).not.toBe('Invalid company');
   });
-  it('do not take a captain, nor the front line an archer', () => {
+  it('do not take a captain, nor the front line a mage', () => {
     const w = createWorld(7), s = w.settlements.find((q) => q.owner === 0)!;
     expect(whyNotRecruit(w, s, { ...plain, support: ['captain', null] })).toBe('Invalid company');
-    expect(place(plain, 'archer', { kind: 'front' })).toBeNull();
+    expect(place(plain, 'mage', { kind: 'front' })).toBeNull();
+    expect(whyNotRecruit(w, s, { ...plain, front: 'mage' })).toBe('Invalid company');
+  });
+  it('archers, and their elite, can lead the line too', () => {
+    const w = createWorld(7), s = w.settlements.find((q) => q.owner === 0)!;
+    for (const t of ['archer', 'sentinel'] as const) {
+      expect(place(plain, t, { kind: 'front' })?.front).toBe(t);
+      expect(whyNotRecruit(w, s, { ...plain, front: t })).not.toBe('Invalid company');
+    }
   });
   it('change places with the line', () => {
     expect(place({ ...plain, support: ['lancer', null] }, 'lancer', { kind: 'front' }, 0)).toMatchObject({ front: 'lancer', support: ['footman', null] });

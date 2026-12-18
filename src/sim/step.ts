@@ -213,8 +213,9 @@ function stepSites(w: World): void {
         w.events.push({ type: 'siteClaimed', siteId: site.id, owner: who, x: site.x, y: site.y });
         refreshSupply(w); refreshEconomy(w);
       }
-    } else if (who === null && site.claim > 0) {
-      site.claim = Math.max(0, site.claim - DT / 5);
+    } else if (site.claim > 0 && !(who === site.claimant && contested)) {
+      // A claim left half done falls back, within a second if the owner stands on the site. One still being fought over holds.
+      site.claim = Math.max(0, site.claim - DT / (who === site.owner ? 1 : 5));
       if (site.claim === 0) site.claimant = null;
     }
   }
@@ -424,6 +425,9 @@ function assignSlots(c: Company): number[] {
   });
 }
 
+/** How far from its place a soldier who has stopped may be pushed before walking back. */
+const SETTLED = 0.6;
+
 function followSlots(ctx: Ctx, c: Company, speed: number): void {
   const { map } = ctx.w;
   // However many are left, the crest stays in their middle.
@@ -436,7 +440,8 @@ function followSlots(ctx: Ctx, c: Company, speed: number): void {
     const t = { x: places[i].x - ox, y: places[i].y - oy };
     const goal = passable(map, t.x, t.y) ? t : c;
     const d = dist(s, goal);
-    if (d < 0.08 && !onward) { s.anim = 'idle'; s.facing = turn(s.facing, c.facing, 6 * DT); return; }
+    // Once settled, stay until the place moves well away: in a crowd, walking back to a place others push you from is a stutter on the spot.
+    if (!onward && d < (s.anim === 'idle' ? SETTLED : 0.08)) { s.anim = 'idle'; s.facing = turn(s.facing, c.facing, 6 * DT); return; }
     const pace = Math.max(speed, UNITS[rideAs(c, s.type)].speed * 0.5) * Math.min(1.7, 0.85 + d); // close behind, so the anchor stays their true centre
     const facing = s.facing;
     walk(map, s, goal.x, goal.y, Math.min(d, pace * DT), d > 2.5);
@@ -693,7 +698,7 @@ function recover(w: World, c: Company): void {
   const cap = broke ? 60 : 100;
   if (c.morale < cap) c.morale = Math.min(cap, c.morale + (c.supplied ? 5 : 2) * DT);
   // A new company is already paid for, so its recruits come even when the treasury is empty.
-  if (!c.supplied || (broke && !c.mustering) || c.kind === 'settler') return;
+  if (!c.supplied || (broke && !c.mustering)) return;
   let hurtAny = false;
   if (!broke) for (const s of c.soldiers) if (s.hp < s.maxHp) { s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.04 * DT); hurtAny = true; }
   if (c.soldiers.length >= c.rosterSize) { c.reinforce = 0; finishMuster(w, c); return; }
@@ -713,7 +718,7 @@ function recover(w: World, c: Company): void {
 function finishMuster(w: World, c: Company): void {
   if (!c.mustering) return;
   c.mustering = false;
-  w.events.push({ type: 'companyReady', companyId: c.id, owner: c.owner, x: c.x, y: c.y });
+  // Filling up is quiet: the supply badge has shown it coming, and a horn for every company was noise.
   if (c.rally && c.state === 'idle') giveOrder(w, c, { type: 'march', ...c.rally });
   c.rally = null;
 }

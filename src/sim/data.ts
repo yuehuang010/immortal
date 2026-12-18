@@ -27,6 +27,8 @@ export interface UnitDef {
   requires?: BuildingType;
   /** Slips through enemy lines unseen and goes for the weakest, until it strikes. See `unseen` in step.ts. */
   stealth?: boolean;
+  /** A support soldier that can also fill the front line. */
+  leads?: boolean;
   /** The everyday soldier this is the better form of. */
   eliteOf?: SoldierType;
   /** Rides at its own pace in any formation, and loses nothing to it in a fight: see `formationFor`. */
@@ -63,7 +65,7 @@ const COMMON: Record<Exclude<SoldierType, Elite>, UnitDef> = {
   spearman:  { label: 'Spearman', blurb: 'Stops cavalry cold.', cls: 'spear', role: 'front', hp: 78, atk: 10, armor: 3, range: 1.25, cooldown: 1.1, speed: 1.9, bonus: { cavalry: 2.2, beast: 1.4 }, cost: 11, upkeep: { wood: 0.25 }, requires: 'barracks' },
   shieldbearer: { label: 'Shieldbearer', blurb: 'Slow plate infantry. Fire ignores their armour.', cls: 'heavy', role: 'front', hp: 105, atk: 13.5, armor: 7, range: 0.9, cooldown: 1.3, speed: 1.5, bonus: { infantry: 1.25, spear: 1.25 }, cost: 23, upkeep: { iron: 0.75 }, requires: 'forge' },
   lancer:    { label: 'Lancer', blurb: 'Fast riders that run down archers and mages.', cls: 'cavalry', role: 'front', hp: 100, atk: 15, armor: 4, range: 1.1, cooldown: 1.2, speed: 3.2, bonus: { ranged: 1.8, caster: 1.8, infantry: 1.1 }, cost: 25, upkeep: { iron: 0.25, wood: 0.5 }, requires: 'stable' },
-  archer:    { label: 'Archer', blurb: 'Long range. Weak against plate.', cls: 'ranged', role: 'support', hp: 50, atk: 11, armor: 1, range: 5.0, cooldown: 1.5, speed: 2.0, bonus: { caster: 1.3, spear: 1.2 }, cost: 22, upkeep: { wood: 0.5 }, requires: 'barracks' },
+  archer:    { label: 'Archer', blurb: 'Long range. Weak against plate.', cls: 'ranged', role: 'support', hp: 50, atk: 11, armor: 1, range: 5.0, cooldown: 1.5, speed: 2.0, bonus: { caster: 1.3, spear: 1.2 }, cost: 22, upkeep: { wood: 0.5 }, requires: 'barracks', leads: true },
   mage:      { label: 'Mage', blurb: 'Fire that ignores armour.', cls: 'caster', role: 'support', hp: 46, atk: 17, armor: 0, range: 4.2, cooldown: 2.0, speed: 1.9, bonus: { heavy: 2, beast: 1.3 }, ignoresArmor: true, cost: 36, upkeep: { mana: 1 }, requires: 'shrine' },
   priest:    { label: 'Priest', blurb: 'Heals the company and steadies its nerve.', cls: 'caster', role: 'support', hp: 48, atk: 0, armor: 1, range: 4.0, cooldown: 1.8, speed: 1.9, bonus: {}, heals: 13, cost: 32, upkeep: { mana: 1 }, requires: 'shrine' },
   assassin:  { label: 'Assassin', blurb: 'Slips past the front line unseen and kills the weakest. Dies quickly once it has struck.', cls: 'infantry', role: 'support', hp: 46, atk: 19, armor: 1, range: 0.9, cooldown: 1.2, speed: 2.5, bonus: { ranged: 1.3, caster: 1.3 }, stealth: true, cost: 34, upkeep: { iron: 0.5 }, requires: 'hideout' },
@@ -120,6 +122,9 @@ export const FRONT_TYPES: SoldierType[] = ['footman', 'spearman', 'shieldbearer'
 export const SUPPORT_TYPES: SoldierType[] = ['archer', 'mage', 'priest', 'assassin', 'sentinel', 'embermage', 'archbishop', 'nightblade'];
 /** Everyone who can stand in a support post: the front line's soldiers too, one to a post. */
 export const COMPANY_TYPES: SoldierType[] = [...SUPPORT_TYPES, ...FRONT_TYPES];
+/** Can fill a company's front line: the front line's soldiers, and archers. */
+export const canLead = (t: SoldierType): boolean => UNITS[t].role === 'front' || !!UNITS[t].leads;
+export const LEADERS: SoldierType[] = COMPANY_TYPES.filter(canLead);
 export const FRONT_COUNT = 4;
 
 export interface BuildingDef { label: string; blurb: string; cost: number; seconds: number; produces: Partial<Rates>; upkeep: Partial<Rates> }

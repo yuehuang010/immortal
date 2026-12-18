@@ -136,8 +136,11 @@ export class Game {
   group(n: number, how: 'keep' | 'add' | 'pick'): void {
     const mine = (ids: number[]) => ids.filter((id) => this.company(id)?.owner === this.me);
     const picked = [...this.selected].filter((id) => this.company(id)?.kind !== 'militia');
-    if (how === 'keep') { this.groups[n] = picked; return; }
-    if (how === 'add') { this.groups[n] = [...new Set([...mine(this.groups[n] ?? []), ...picked])]; return; }
+    if (how === 'keep' || how === 'add') {
+      this.groups[n] = how === 'keep' ? picked : [...new Set([...mine(this.groups[n] ?? []), ...picked])];
+      this.markGroups();
+      return;
+    }
     const ids = this.groups[n] = mine(this.groups[n] ?? []);
     if (!ids.length) return;
     const now = performance.now(), again = this.lastGroup.n === n && now - this.lastGroup.at < 400;
@@ -147,6 +150,19 @@ export class Game {
       const list = this.selection();
       this.centerOn(list.reduce((a, c) => a + c.x, 0) / list.length, list.reduce((a, c) => a + c.y, 0) / list.length);
     }
+  }
+  /** The groups kept so far that still have someone in them, lowest number first: for the bar over the minimap. */
+  groupList(): { n: number; companies: Company[] }[] {
+    return this.groups.flatMap((ids, n) => {
+      const companies = (ids ?? []).map((id) => this.company(id)).filter((c): c is Company => !!c && c.owner === this.me && c.soldiers.length > 0);
+      return companies.length ? [{ n, companies }] : [];
+    });
+  }
+  /** Tell the renderer which number to put on each crest. */
+  private markGroups(): void {
+    const marks = new Map<number, number>();
+    this.groups.forEach((ids, n) => { for (const id of ids ?? []) if (!marks.has(id)) marks.set(id, n); });
+    this.view.groups = marks;
   }
   /** Open a settlement, or close it and return to the units that were selected before. */
   selectSettlement(id: number | null): void {

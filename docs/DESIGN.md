@@ -9,9 +9,10 @@ every company already has (`SoldierType 'captain'`).
 
 ## Pillars
 1. **Companies, not units.** The player commands whole companies: 1 captain, a front
-   line of 4 identical soldiers, and 2 support slots. A front line soldier can also take a support slot, alone. Soldiers fight on their own.
+   line of 4 identical soldiers, and 2 support slots. A front line soldier can also take a support slot, alone, and archers can also make the front line. Soldiers fight on their own.
 2. **Territory is logistics.** Settlements and outposts project supply; mines and other sites do not. A company
-   out of combat inside friendly supply heals and replaces the fallen. Outside, it does not.
+   out of combat inside friendly supply heals and replaces the fallen. Outside, it does not. Engineers and settlers
+   do too; settlers leave once they found their village.
    A settlement that is struck supplies nobody until 5 seconds pass without a blow and it is repaired to 80%.
    A captured settlement starts at 40%, so it too must be repaired first.
 3. **Morale decides battles.** Losses, flanking and being outnumbered drain morale. At zero
@@ -52,7 +53,8 @@ every company already has (`SoldierType 'captain'`).
   soldier away for three seconds. Hills are slow, see further and favour whoever holds them.
   Water and mountains block; fords cross water at half speed. Paths weigh all of this.
 - **Sites.** Gold, stone, wood, iron and mana sites are guarded by neutral warbands. Clear the
-  guards, then stand a company on the site to claim it. A held site gives its goods, not supply: hold distant ones with an outpost.
+  guards, then stand a company on the site to claim it; it takes five seconds with no enemy near. A claim
+  left half done falls back, within a second once the owner stands on the site. A held site gives its goods, not supply: hold distant ones with an outpost.
 - **Settlements.** Militia wait unseen inside and come out when an enemy is within bowshot; they re-form over time. When the defenders are down,
   attackers batter the settlement; at zero it changes hands and drops one level.
 - **Mustering.** Pay the full price and the captain appears at once beside the settlement. The other soldiers join one

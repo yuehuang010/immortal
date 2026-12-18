@@ -32,6 +32,8 @@ export interface ViewState {
   showSupply: boolean;
   /** Fog off, for debugging and after the match ends. */
   revealAll: boolean;
+  /** The number key each company is kept under, the lowest if under several: shown on its crest. */
+  groups?: ReadonlyMap<number, number>;
   /** Soldiers only, with no company crests over them: for the workbenches. */
   plain?: boolean;
 }

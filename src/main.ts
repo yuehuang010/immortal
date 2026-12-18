@@ -161,7 +161,7 @@ function title(): void {
   const resume = slots().some((s) => s.slot === 'auto' && s.info && !s.info.broken);
   hudRoot.innerHTML = `<div class="start-screen"><div class="panel"><h1 class="panel-title">${tr('Immortal')}</h1>
     <p class="panel-sub">${tr('Command companies.')}<br>${tr('Hold the land that feeds them.')}</p>
-    ${difficultyPicker(front.opponent)}
+    ${difficultyPicker(front.opponent, false)}
     <div class="start-choices">${resume ? `<button type="button" class="btn primary continue" data-act="load:auto">${tr('Continue')}</button>` : ''}
       <button type="button" class="btn${resume ? '' : ' primary'}" data-act="campaign">${tr('New campaign')}</button>
       <button type="button" class="btn" data-act="settings">${tr('Settings')}</button>

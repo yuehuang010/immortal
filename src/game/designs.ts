@@ -1,4 +1,4 @@
-import { COMPANY_TYPES, UNITS } from '../sim/data';
+import { COMPANY_TYPES, UNITS, canLead } from '../sim/data';
 import { renamed } from '../sim/level';
 import type { CompanyDesign, SoldierType } from '../sim/types';
 
@@ -13,7 +13,7 @@ export const DEFAULTS: CompanyDesign[] = [
   { name: 'Emberguard', front: 'shieldbearer', support: ['mage', 'priest'] },
 ];
 const valid = (d: CompanyDesign) =>
-  !!d && typeof d.name === 'string' && UNITS[d.front]?.role === 'front' && Array.isArray(d.support) && d.support.length === 2 &&
+  !!d && typeof d.name === 'string' && !!UNITS[d.front] && canLead(d.front) && Array.isArray(d.support) && d.support.length === 2 &&
   d.support.every((s) => s === null || COMPANY_TYPES.includes(s));
 
 /** This one was once called as the elite footmen are. */
@@ -46,7 +46,6 @@ export type SupportSlot = 0 | 1;
 /** Where a dragged unit would land. The front line is one target: its four soldiers always match. */
 export type Target = { kind: 'front' } | { kind: 'support'; slot: SupportSlot } | { kind: 'out' };
 
-const isFront = (t: SoldierType) => UNITS[t].role === 'front';
 
 /** The design after dropping `type` on `target`; null if it cannot go there. */
 export function place(d: CompanyDesign, type: SoldierType, target: Target, from: SupportSlot | null = null): CompanyDesign | null {
@@ -57,7 +56,7 @@ export function place(d: CompanyDesign, type: SoldierType, target: Target, from:
     return next;
   }
   if (target.kind === 'front') {
-    if (!isFront(type)) return null;
+    if (!canLead(type)) return null;
     next.front = type;
     // Dragged forward from a support post, it changes places with the line.
     if (from !== null) next.support[from] = d.front;

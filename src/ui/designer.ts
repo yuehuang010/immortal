@@ -5,7 +5,7 @@ import { type DesignBook, place, type SupportSlot, type Target } from '../game/d
 import type { Game, Speed } from '../game/game';
 import { icon } from '../render/icons';
 import { whyNotRecruit } from '../sim/commands';
-import { BUILDINGS, COMPANY_TYPES, eliteFor, FRONT_COUNT, FRONT_TYPES, SUPPORT_TYPES, UNITS, designCost, designRequires, designSeconds, designUpkeep, rosterOf, type UnitClass } from '../sim/data';
+import { BUILDINGS, COMPANY_TYPES, LEADERS, canLead, eliteFor, FRONT_COUNT, FRONT_TYPES, SUPPORT_TYPES, UNITS, designCost, designRequires, designSeconds, designUpkeep, rosterOf, type UnitClass } from '../sim/data';
 import type { CompanyDesign, Rates, Settlement, SoldierType } from '../sim/types';
 import { hasBuilding, slotOffset } from '../sim/world';
 
@@ -28,7 +28,7 @@ const ratings = (d: CompanyDesign) => {
 /** Best value any legal company reaches, so full bars mean "as good as it gets". */
 const BEST = (() => {
   const best = { attack: 0, endurance: 0, speed: 0 }, sup = [null, ...COMPANY_TYPES];
-  for (const front of FRONT_TYPES) for (const a of sup) for (const b of sup) {
+  for (const front of LEADERS) for (const a of sup) for (const b of sup) {
     const r = ratings({ name: '', front, support: [a, b] });
     for (const k of ['attack', 'endurance', 'speed'] as const) best[k] = Math.max(best[k], r[k]);
   }
@@ -225,7 +225,7 @@ export class Designer {
     if (JSON.stringify(over) === JSON.stringify(d.over)) return;
     d.over = over;
     // Four of them over the front line, one over a support post.
-    if (isFront(d.type) && over) this.carry(d, over.kind === 'front');
+    if (canLead(d.type) && over) this.carry(d, over.kind === 'front');
     this.changed();
   }
 
@@ -244,7 +244,7 @@ export class Designer {
     let best: Target = { kind: 'support', slot: 0 }, bd = Infinity;
     for (const el of this.root.querySelectorAll<HTMLElement>('[data-post]')) {
       const post = el.dataset.post!, r = el.getBoundingClientRect();
-      if (post === 'front' && !isFront(d.type)) continue;
+      if (post === 'front' && !canLead(d.type)) continue;
       const q = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
       if (q < bd) { bd = q; best = post === 'front' ? { kind: 'front' } : { kind: 'support', slot: +post[1] as SupportSlot }; }
     }
@@ -306,7 +306,7 @@ export class Designer {
 
     // Posts use the real battle formation, turned so the enemy is at the top.
     const at = (i: number) => { const o = slotOffset(i, 'line', 'army'); return `left:${(50 + o.y * 21).toFixed(1)}%;top:${(45 - o.x * 30).toFixed(1)}%`; };
-    const aims = (kind: 'front' | 'support') => !!d && (kind === 'support' || isFront(d.type));
+    const aims = (kind: 'front' | 'support') => !!d && (kind === 'support' || canLead(d.type));
     const front = Array.from({ length: FRONT_COUNT }, (_, i) =>
       `<div class="post front${aims('front') ? ' open' : d ? ' shut' : ''}${d?.over?.kind === 'front' ? ' over' : ''}" style="${at(i + 1)}">
         <button class="stand" data-post="front" data-unit="${shown.front}" data-act="muster:post:front" aria-label="${tr`Front line: ${tr(UNITS[shown.front].label)}`}" tabindex="${i ? -1 : 0}">${icon(shown.front)}</button></div>`).join('');
@@ -321,7 +321,7 @@ export class Designer {
     const hint = !d ? (this.picked ? tr('Click any soldier to put it in this post.') : backs.length ? tr('Drag a unit onto the field, or click it.') : tr`${tr(PLURAL[fronts[0][0]]!)} can stand in support too.`)
       : d.over?.kind === 'out' ? tr('Let go to dismiss this soldier.')
       : d.over?.kind === 'front' ? tr`${tr(PLURAL[d.type]!)} will fill all four front posts.`
-      : isFront(d.type) ? (d.over ? tr`One ${tr(UNITS[d.type].label)} will stand in support.` : tr('Drop it on the front line, or on a support post.'))
+      : isFront(d.type) || (canLead(d.type) && d.from === null) ? (d.over ? tr`One ${tr(UNITS[d.type].label)} will stand in support.` : tr('Drop it on the front line, or on a support post.'))
       : d.from !== null ? tr('Move it to the other post, or off the field to dismiss.') : tr('Place it on either support post.');
 
     const was = ratings(this.draft), now = ratings(shown), vs = strengths(shown);

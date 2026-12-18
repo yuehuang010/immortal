@@ -208,3 +208,16 @@ nothing under 9.6. The shots in `itr-4` are from after round 3's last notes and 
 - A fixed background repeats. Its edges must meet, or the joins show on a wide panel.
 - Georgia's numbers hang below the line, and 0 reads as o. `theme.css` takes its digits from Times New Roman.
 - Headless Chrome hides scroll bars unless `--hide-scrollbars` is taken out of its default arguments.
+
+**Bridges: two pieces that repeat, one per direction.** One side-on painting stretched over every crossing looked wrong, worst where a road runs
+north–south over the water (marsh maps, such as Low Reeds). On 17 Dec 2026 Sol painted an east–west span and a north–south deck from one brief in
+`shots/bridge-job`, keeping its first tries: 4 pictures, about 390,000 tokens, under 3% of the 5-hour limit. Its edges almost met; `scripts/scenery.mjs`
+cross-fades the last stretch into the first so they repeat. `src/render/terrain.ts` lays them, repeats a thick crossing's cobbles row by row instead of
+growing every stone, and opens or walls the joints where a north–south run meets a crossing.
+A second job (`shots/bridge-job2`, 5 pictures) gave the crossings painted ends on land (end posts, a wing wall, cobbles breaking up on the road)
+and repainted the north–south deck: its cobbles had been drawn a third smaller than the crossing's. Give the stone size as a count across the road,
+and name the old picture's numbers. `scripts/scenery.mjs` cuts each family to one fixed box so their pieces line up; the deck's place on them is
+kept in the painting's pixels in `terrain.ts`.
+On a flat map a bridge's front face stands for the drop from deck to water, so none of it may hang over land: painted wing walls stepping into
+the bank floated over the grass until they were cut off at the end posts. What grounds it: shade on the water under the deck, a close soft
+shadow round its outline, the road bed widening into earth under its ends, and its cobbles feathered into that earth and kept off the water.

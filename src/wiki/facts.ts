@@ -15,7 +15,8 @@ export type Gift =
   | { kind: 'stealth'; seconds: number }
   | { kind: 'heals'; amount: number; tiles: number }
   | { kind: 'fire' }
-  | { kind: 'mounted' };
+  | { kind: 'mounted' }
+  | { kind: 'leads'; posts: number };
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 const seconds = (ticks: number) => round(ticks / TPS);
@@ -32,6 +33,7 @@ function gifts(t: SoldierType): Gift[] {
   if (u.ignoresArmor) out.push({ kind: 'fire' });
   // `mounted` in data.ts: a company whose every soldier is cavalry has a riding captain.
   if (u.cls === 'cavalry') out.push({ kind: 'mounted' });
+  if (u.leads) out.push({ kind: 'leads', posts: FRONT_COUNT });
   return out;
 }
 

@@ -537,6 +537,36 @@ describe('orders in combat', () => {
   });
 });
 
+describe('engineers and settlers', () => {
+  it.each(['engineers', 'settlers'] as const)('%s heal in supply, and their dead are replaced', (party) => {
+    const w = createWorld(7), s = w.settlements.find((q) => q.owner === 0)!;
+    w.players[0].gold = 999;
+    w.companies = w.companies.filter((q) => q.owner !== 0);
+    step(w);
+    expect(applyCommand(w, 0, { type: party, settlementId: s.id })).toBeNull();
+    const c = w.companies.at(-1)!;
+    c.soldiers.pop();
+    for (const q of c.soldiers) q.hp = q.maxHp / 2;
+    run(w, 30);
+    expect(c.supplied).toBe(true);
+    expect(c.soldiers.every((q) => q.hp === q.maxHp)).toBe(true);
+    expect(c.soldiers.length).toBe(c.rosterSize);
+  });
+});
+
+describe('sites', () => {
+  it('a claim left half done falls back once the owner stands on the site', () => {
+    const w = createWorld(3), site = w.sites.find((s) => s.owner !== 0 && findPath(w.map, w.settlements[0], s))!;
+    const c = w.companies.find((q) => q.owner === 0 && q.kind === 'army')!;
+    w.companies = [c];
+    Object.assign(site, { owner: 0, claimant: 1, claim: 0.5 });
+    // Its owner's company comes, and nobody else is about.
+    Object.assign(c, { x: site.x, y: site.y, homeX: site.x, homeY: site.y, path: [] });
+    run(w, 1.2);
+    expect([site.claim, site.claimant, site.owner]).toEqual([0, null, 0]);
+  });
+});
+
 describe('orders given with Shift', () => {
   it('waits on a site until it is claimed, then goes on', () => {
     const w = createWorld(3), site = w.sites.find((s) => s.owner !== 0 && findPath(w.map, w.settlements[0], s))!;

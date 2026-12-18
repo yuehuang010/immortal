@@ -266,6 +266,10 @@
         {
           "kind": "shoots",
           "tiles": 5
+        },
+        {
+          "kind": "leads",
+          "posts": 4
         }
       ],
       "formations": {
@@ -1004,6 +1008,10 @@
         },
         {
           "kind": "treeSight"
+        },
+        {
+          "kind": "leads",
+          "posts": 4
         }
       ],
       "formations": {

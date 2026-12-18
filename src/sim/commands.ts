@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import {
-  BUILDINGS, COMPANY_TYPES, ENGINEERS, ENGINEER_COST, LEVELS, MIN_OUTPOST_DISTANCE, MIN_SETTLEMENT_DISTANCE, OUTPOST_COST, SETTLER_COST, UNITS, designCost, designRequires,
+  BUILDINGS, COMPANY_TYPES, canLead, ENGINEERS, ENGINEER_COST, LEVELS, MIN_OUTPOST_DISTANCE, MIN_SETTLEMENT_DISTANCE, OUTPOST_COST, SETTLER_COST, UNITS, designCost, designRequires,
 } from './data';
 import { refreshEconomy } from './economy';
 import { lockedIn } from './locks';
@@ -52,7 +52,7 @@ export function whyNotRecruit(w: World, s: Settlement, d: CompanyDesign | Party)
   const p = w.players[s.owner];
   if (s.level === 0) return tr('An outpost musters nobody');
   if (typeof d !== 'string') {
-    if (UNITS[d.front].role !== 'front' || d.support.some((t) => t && !COMPANY_TYPES.includes(t))) return tr('Invalid company');
+    if (!canLead(d.front) || d.support.some((t) => t && !COMPANY_TYPES.includes(t))) return tr('Invalid company');
     const locked = lockedIn(p.locked, d);
     if (locked) return tr`${tr(UNITS[locked].label)} is not unlocked yet`;
     const short = missing(d, s);

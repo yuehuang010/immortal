@@ -38,6 +38,7 @@ function gift(g: Gift, t: SoldierType): string {
     case 'stealth': return `<b>Unseen</b> by the enemy until it strikes, and again ${fmt(g.seconds)} seconds after. It slips past the front line and kills the weakest first.`;
     case 'heals': return `<b>Heals</b> ${fmt(g.amount)} health per action, from up to ${fmt(g.tiles)} tiles, and steadies the company's nerve.`;
     case 'fire': return '<b>Fire.</b> Armour is no help against it.';
+    case 'leads': return `<b>Can lead.</b> Besides its place in support, it can fill all ${fmt(g.posts)} posts of the front line.`;
     case 'mounted': return `<b>Mounted.</b> In a company where everyone rides, the ${link('captain')} rides too and keeps the front line's pace.`;
   }
 }

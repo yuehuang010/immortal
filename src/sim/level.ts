@@ -1,4 +1,4 @@
-import { BUILDINGS, COMPANY_TYPES, FRONT_TYPES } from './data';
+import { BUILDINGS, COMPANY_TYPES, LEADERS } from './data';
 import { type Check, Mismatch, bool, each, fail, maybe, num, one, perhaps, shape, text, whole, words } from './check';
 import { ALL, checkKit, noLocks, withEngineers } from './locks';
 import { hash2 } from './rng';
@@ -134,7 +134,7 @@ export const ACTIONS: Record<string, RuleType> = {
 };
 export const BEASTS: SoldierType[] = ['wolf', 'brigand', 'ogre', 'troll'];
 /** What a company placed in the editor or sent in by a trigger can be. */
-export const TROOPS: SoldierType[] = [...FRONT_TYPES, 'settler', 'engineer', ...BEASTS];
+export const TROOPS: SoldierType[] = [...LEADERS, 'settler', 'engineer', ...BEASTS];
 /** Those who build and never fight. */
 export const isWorker = (t: SoldierType) => t === 'settler' || t === 'engineer';
 export const isBand = (t: SoldierType) => isWorker(t) || BEASTS.includes(t);

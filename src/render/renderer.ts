@@ -1,6 +1,6 @@
 import { AlphaFilter, Application, Container, Graphics, Sprite } from 'pixi.js';
 import type { GameRenderer } from './contract';
-import { TOWN_ART, artwork, colors, surface, townSize, type Art } from './art';
+import { TOWN_ART, artwork, colors, surface, townSize, type Art, type CrestSign } from './art';
 import { landscape } from './terrain';
 import { minimap, overlays, known } from './vision';
 import { tr } from '../i18n';
@@ -176,6 +176,24 @@ export function createRenderer(): GameRenderer {
     y = reserve(x, y, t.width / 4, 11);
     signs.draw(key, Math.round(x), Math.round(y), t.width / 2, 22, a);
   }
+  /** A brass disc with a number on it, made once for each number. */
+  function groupDisc(n: number): string {
+    const key = 'group/' + n;
+    if (!art.frames[key]) {
+      const c = surface(40, 40);
+      c.beginPath(); c.arc(20, 20, 18, 0, 7);
+      c.fillStyle = '#1d0f06'; c.fill();
+      c.beginPath(); c.arc(20, 20, 15.5, 0, 7);
+      c.fillStyle = '#f2c86a'; c.fill();
+      c.lineWidth = 2; c.strokeStyle = '#fff1c2'; c.stroke();
+      c.fillStyle = '#2a1406';
+      c.font = 'bold 25px Georgia, serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(String(n), 20, 21.5);
+      art.frames[key] = art.texture(c.canvas);
+    }
+    return key;
+  }
   function bar(g: Graphics, x: number, y: number, w: number, p: number, color: number, h = 4) {
     g.rect(x - w / 2 - 1, y - 1, w + 2, h + 2).fill(0x191816);
     if (p > 0) g.rect(x - w / 2, y, w * Math.min(p, 1), h).fill(color);
@@ -345,6 +363,8 @@ export function createRenderer(): GameRenderer {
         rout: boolean;
         supply: 'steady' | 'recovering' | null;
         sel: boolean;
+        sign: CrestSign;
+        group: number | undefined;
       }[] = [];
       for (const c of w.companies) {
         if (c.owner !== v.viewer && !live(c.x, c.y)) continue;
@@ -457,6 +477,8 @@ export function createRenderer(): GameRenderer {
             rout: c.state === 'routing',
             supply: recovering ? 'recovering' : badge ? 'steady' : null,
             sel,
+            sign: c.design.front === 'engineer' || c.design.front === 'settler' ? c.design.front : '',
+            group: c.owner === v.viewer ? v.groups?.get(c.id) : undefined,
           });
         }
       }
@@ -478,7 +500,9 @@ export function createRenderer(): GameRenderer {
             .circle(x, y, 16 * k)
             .fill({ color: 0xffe691, alpha: 0.36 })
             .stroke({ width: 1.5, color: 0xfff1a8 });
-        signs.draw('flag' + (b.rout ? 3 : id), x, y, 23 * k, 27 * k);
+        signs.draw('flag' + (b.rout ? 3 : id + b.sign), x, y, 23 * k, 27 * k);
+        // The number key it is kept under, on a little brass disc at the crest's upper left.
+        if (b.group !== undefined) signs.draw(groupDisc(b.group), Math.round(x - 13 * k), Math.round(y - 7 * k), 15 * k, 15 * k);
         bar(marks, x, y + 14 * k, w, b.ratio, b.ratio < 0.3 ? 0xff713c : 0x93df73, 3);
         bar(marks, x, y + 18 * k, w, b.morale, b.morale < 0.3 ? 0xff9242 : 0x76d8ff, 2.5);
         if (b.supply) {
