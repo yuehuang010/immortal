@@ -9,7 +9,7 @@ const ok = (n, v, x = '') => { console.log(v ? 'PASS' : 'FAIL', n, v ? '' : x); 
 await p.goto(`${base}?seed=7`); await p.waitForFunction(() => window.__game, null, { timeout: 20000 }); await p.waitForTimeout(600);
 const ids = await p.evaluate(async () => {
   const { spawnCompany } = await import('/src/sim/world.ts');
-  const g = window.__game, w = g.world, t = w.settlements.find((s) => s.owner === 0), d = { name: 'Vanguard', front: 'footman', support: ['archer', 'priest'] };
+  const g = window.__game, w = g.world, t = w.settlements.find((s) => s.owner === 0), d = { name: 'Bowguard', front: 'footman', support: ['archer', 'priest'] };
   w.companies = w.companies.filter((c) => c.kind !== 'monster');
   const mk = (x, y) => spawnCompany(w, { owner: 0, kind: 'army', design: d, x, y });
   const inside = mk(t.x - 4, t.y - 5), hurt = mk(t.x + 4, t.y - 5), outside = mk(t.x + 15, t.y);

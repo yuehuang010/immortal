@@ -1,16 +1,17 @@
-import { units, towns } from './art';
+import { units, towns, townIcons } from './art';
 import { asset } from './assets';
 
 /** Cells of elites.webp, made by scripts/poses.mjs in the same order. */
 export const elites = 'vanguard halberdier ironguard knight sentinel embermage archbishop assassin nightblade troll engineer'.split(' ');
 const tiles: Record<string, string> = {
-  market: 'town',
+  village: 'village',
+  town: 'town',
+  city: 'city',
   quarry: 'stone',
   sawmill: 'wood',
   forge: 'iron',
   shrine: 'mana',
-  barracks: 'city',
-  stable: 'village',
+  barracks: 'barracks',
   walls: 'walls',
 };
 const glyphs: Record<string, string> = {
@@ -19,6 +20,7 @@ const glyphs: Record<string, string> = {
   withdraw: 'M2 10 11 2V7Q23 7 22 22Q18 12 11 14V19Z',
   rout: 'M3 3 10 5 8 8 12 11 8 14 11 18 4 20 7 14 3 11 6 7ZM14 4 22 2 20 10 18 8 14 12 12 10 16 6ZM14 14 18 18 20 16 22 22 14 21 16 19 12 16Z',
   found: 'M3 22V2H5V3Q10 0 14 3T22 3V14Q18 17 13 14T5 14V22Z',
+  hammer: 'M4 2H15L21 7V10H16V8H13V22H8V8H4Z',
   upgrade: 'M2 11 12 2 22 11V16L12 8 2 16ZM4 18 12 11 20 18V23L12 17 4 23Z',
   morale: 'M12 22 3 13C-4 5 7-2 12 6C17-2 28 5 21 13Z',
   supply: 'M2 8H22V22H2ZM4 2H20L22 6H2ZM10 9V14H14V9Z',
@@ -29,6 +31,9 @@ const glyphs: Record<string, string> = {
   menu: 'M2 4H22V7H2ZM2 11H22V14H2ZM2 18H22V21H2Z',
   close: 'M3 5 5 3 12 10 19 3 21 5 14 12 21 19 19 21 12 14 5 21 3 19 10 12Z',
   save: 'M3 2H18L22 6V22H3ZM7 2V9H16V2ZM6 13V22H19V13Z',
+  tofile: 'M10 2H14V9H19L12 16 5 9H10ZM2 14H5V19H19V14H22V22H2Z',
+  fromfile: 'M12 2 19 9H14V16H10V9H5ZM2 14H5V19H19V14H22V22H2Z',
+  next: 'M4 3 13 12 4 21ZM16 3H20V21H16Z',
   help: 'M5 8C5-1 20-1 19 8Q19 11 14 14V16H10V13C10 10 15 10 15 7C15 4 9 4 9 8ZM10 18H14V22H10Z',
 };
 /** Formations seen from above, marching up the page: a dot for each soldier. */
@@ -67,13 +72,16 @@ const ranks: Record<string, number[][]> = {
     [20, 16],
   ],
 };
+/** A town flying the colours of whoever holds it. Call `paintTownIcons` first; until it is done, every town flies the painter's blue. */
+export const townPicture = (name: string, owner: number): string => (townIcons[owner] ? icon(name).replace(asset('town'), townIcons[owner]) : icon(name));
+
 export function icon(name: string): string {
   const i = units.indexOf(name),
     j = towns.indexOf(Object.hasOwn(tiles, name) ? tiles[name] : ''),
     e = elites.indexOf(name);
   const token = name === 'company' ? 'crest' : name;
   const svg = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"';
-  if (['gold', 'wood', 'stone', 'iron', 'mana', 'crest', 'seal', 'crown', 'compass', 'hideout', 'outpost'].includes(token))
+  if (['gold', 'wood', 'stone', 'iron', 'mana', 'crest', 'seal', 'crown', 'compass', 'hideout', 'outpost', 'market', 'stable', 'barracks', 'defeat'].includes(token))
     return svg + ' class="painting"><image width="24" height="24" href="' + asset(token) + '"/></svg>';
   let body = '';
   if (i >= 0 || j >= 0 || e >= 0) {

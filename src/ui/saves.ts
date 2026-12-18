@@ -28,12 +28,12 @@ export class SaveDesk {
       if (!info && (!saving || own)) return '';
       const btn = (act: string, label: string) => `<button type="button" class="btn" data-act="${act}:${slot}" aria-label="${tr(label)} ${name}">${tr(label)}</button>`;
       return `<li class="save-row${info ? '' : ' empty'}${info?.broken ? ' broken' : ''}"><span class="save-slot">${name}</span>
-        <span class="save-info">${info ? `<b>${esc(info.title)}</b><small>${esc(info.detail)}${info.savedAt ? tr`. ${when(info.savedAt)}` : ''}</small>` : `<small>${tr('Empty')}</small>`}</span>
+        <span class="save-info">${info ? `<b>${esc(info.title)}</b><small>${esc(info.detail)}${info.savedAt ? tr`. ${when(info.savedAt)}` : ''}</small>` : `<small><i>${tr('Empty')}</i></small>`}</span>
         <span class="save-acts">${info && !info.broken ? btn('load', 'Load') : ''}${saving && !own ? btn('save', info ? 'Replace' : 'Save') : ''}${info ? btn('erase', 'Delete') : ''}</span></li>`;
     };
     const list = this.rows.map((r) => row(r.slot, r.info)).join('');
     return `${list ? `<ul class="save-list">${list}</ul>` : `<p class="panel-sub">${tr('Nothing is saved in this browser yet.')}</p>`}
-      <div class="save-files">${saving ? `<button type="button" class="btn" data-act="export">${icon('supply')}${tr('Save to a file')}</button>` : ''}<button type="button" class="btn" data-act="import">${icon('march')}${tr('Load from a file')}</button></div>`;
+      <div class="save-files">${saving ? `<button type="button" class="btn" data-act="export">${icon('tofile')}${tr('Save to a file')}</button>` : ''}<button type="button" class="btn" data-act="import">${icon('fromfile')}${tr('Load from a file')}</button></div>`;
   }
 
   /** Handles a button from the list. False if the button is not one of them. */

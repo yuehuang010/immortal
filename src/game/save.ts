@@ -185,11 +185,11 @@ export const clock = (tick: number) => { const s = Math.floor(tick / TICKS_PER_S
 /** What a save holds, in a few words. */
 function describe(s: Saved): { title: string; detail: string } {
   const { campaign: c, match: m } = s, strength = tr(DIFFICULTY[s.difficulty].label).toLowerCase();
-  if (!m) return { title: tr`Campaign, season ${c!.season}`, detail: tr`World map. ${held(REALM, c!).length} of ${REALM.regions.length} regions, ${strength}` };
+  if (!m) return { title: tr('World map'), detail: tr`Campaign. ${held(REALM, c!).length} of ${REALM.regions.length} realms, ${strength}` };
   const mine = <T extends { owner: number }>(list: T[]) => list.filter((q) => q.owner === 0);
   const towns = mine(m.world.settlements).filter((s) => s.level > 0).length, armies = mine(m.world.companies).filter((q) => q.kind === 'army').length;
   const detail = listed([towns === 1 ? tr('1 settlement') : tr`${towns} settlements`, armies === 1 ? tr('1 company') : tr`${armies} companies`]);
-  return c ? { title: tr`${tr(region(REALM, c.battle!)!.name)}, ${clock(m.world.tick)}`, detail: tr`Campaign, season ${c.season}. ${detail}` }
+  return c ? { title: tr`${tr(region(REALM, c.battle!)!.name)}, ${clock(m.world.tick)}`, detail: tr`Campaign. ${detail}` }
     : { title: tr`${m.world.script ? tr(m.world.script.title) : tr`Map ${m.world.seed}`}, ${strength}, ${clock(m.world.tick)}`, detail };
 }
 

@@ -26,7 +26,7 @@ const alerts = () => p.textContent('.alerts');
 
 await p.goto(url);
 ok('title screen, nothing to continue', await p.isVisible('[data-act="campaign"]') && !(await p.isVisible('.continue')));
-ok('settings are kept off the title screen', !(await p.isVisible('[data-act="saves"], [data-act="editor"], [name=seed], .languages')));
+ok('settings are kept off the title screen', !(await p.isVisible('[data-act="saves"], [data-act="editor"], [name=seed], [data-act^="language"]')));
 await act('settings');
 await p.fill('input[name=seed]', '7');
 await p.click('button[type=submit]');
@@ -111,7 +111,7 @@ ok('a region you hold cannot be attacked', !(await p.isVisible('[data-act="march
 const sheet = await p.locator('.wm-sheet').boundingBox();
 await p.mouse.click(sheet.x + sheet.width * 0.05, sheet.y + sheet.height * 0.9);
 ok('clicking the fog tells nothing', (await p.textContent('.wm-head h2')) === 'Westhold');
-const fen = await p.locator('[data-act="region:fen"]').boundingBox();
+const fen = await p.locator('.wm-town[data-act="region:fen"]').boundingBox();
 await p.mouse.click(fen.x + fen.width / 2, fen.y + fen.height + 45);
 ok('the map fills the window, with the panel on top', sheet.x === 0 && sheet.width === p.viewportSize().width && sheet.height === p.viewportSize().height);
 ok('clicking inside a border selects the region', (await p.textContent('.wm-head h2')) === 'Fenwater');
@@ -140,7 +140,7 @@ await act('leave'); await p.waitForSelector('.wm-town'); await p.waitForTimeout(
 ok('the story answers the victory', (await p.textContent('.wm-story')).includes('Fenwater'));
 while (await p.isVisible('.wm-story')) await act('page');
 await act('region:fen');
-ok('region is yours and pays tribute', (await town('fen')).includes('Yours') && /Reward[\s\S]*\+25 battle gold/.test(await p.textContent('.wm-side')), await p.textContent('.wm-side'));
+ok('region is yours and pays tribute', (await town('fen')).includes('Yours') && /Unlocked[\s\S]*\+25 battle gold/.test(await p.textContent('.wm-side')), await p.textContent('.wm-side'));
 ok('the next realm stays hidden until both roads are won', (await p.locator('[data-act="region:reeds"]').count()) === 0 && (await p.locator('[data-act="region:mid"]').count()) === 0);
 await act('region:green'); await act('march'); await playing(); await p.waitForTimeout(400);
 ok('tribute reaches the battle', (await stored('auto')).match.world.players[0].gold >= 470);
@@ -152,7 +152,7 @@ await p.screenshot({ path: 'shots/offline-mapmenu.png' });
 const [camp] = await Promise.all([p.waitForEvent('download'), act('export')]);
 ok('campaign saves to a slot and a file', (await stored('3')).campaign.season === 3, camp.suggestedFilename());
 await act('menu'); await p.waitForSelector('.continue');
-await act('settings'); await act('saves'); ok('the save names the campaign', (await p.textContent('.save-list')).includes('Campaign, season 3')); await act('settings'); await act('title');
+await act('settings'); await act('saves'); ok('the save names the campaign', (await p.textContent('.save-list')).includes('Campaign. ')); await act('settings'); await act('title');
 await p.click('.continue'); await p.waitForSelector('.wm-town');
 ok('continue returns to the world map', (await town('fen')).includes('Yours'));
 // The last region: the campaign ends.

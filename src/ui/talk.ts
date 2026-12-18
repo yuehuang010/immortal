@@ -96,7 +96,7 @@ export class Talk {
       if (line) {
         const who = line.speaker && faceOf(line.speaker), words = tr(line.text);
         el.innerHTML = `${who ? '<canvas class="talk-face" aria-hidden="true"></canvas>' : ''}<div class="talk-words" role="status">${line.speaker ? `<h3>${esc(tr(line.speaker))}</h3>` : ''}${words.split('\n').map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-          <button data-act="heard" aria-label="${tr('Next')}">${icon('fast')}<span class="key">Enter</span></button>`;
+          <button data-act="heard" >${tr('Next')}<span class="key">Enter</span></button>`;
         el.classList.toggle('faceless', !who);
         this.face = who ? new Face(el.querySelector('canvas')!, who) : null;
         // Long enough to read at an easy pace, however short the line.

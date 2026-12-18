@@ -46,6 +46,8 @@ export function whyNotUpgrade(w: World, s: Settlement): Refusal {
   if (w.players[s.owner].gold < LEVELS[s.level].upgradeCost) return tr('Not enough gold');
   return null;
 }
+/** The buildings a company needs that this settlement does not have. */
+export const missing = (d: CompanyDesign, s: Settlement): BuildingType[] => designRequires(d).filter((b) => !hasBuilding(s, b));
 export function whyNotRecruit(w: World, s: Settlement, d: CompanyDesign | Party): Refusal {
   const p = w.players[s.owner];
   if (s.level === 0) return tr('An outpost musters nobody');
@@ -53,8 +55,8 @@ export function whyNotRecruit(w: World, s: Settlement, d: CompanyDesign | Party)
     if (UNITS[d.front].role !== 'front' || d.support.some((t) => t && !COMPANY_TYPES.includes(t))) return tr('Invalid company');
     const locked = lockedIn(p.locked, d);
     if (locked) return tr`${tr(UNITS[locked].label)} is not unlocked yet`;
-    const missing = designRequires(d).find((b) => !hasBuilding(s, b));
-    if (missing) return tr`Needs a ${tr(BUILDINGS[missing].label)} in ${tr(s.name)}`;
+    const short = missing(d, s);
+    if (short.length) return tr`Needs a ${short.map((b) => tr(BUILDINGS[b].label)).join(tr(' and a '))} in ${tr(s.name)}`;
   } else if (p.locked.units.includes(PARTIES[d].unit)) return tr('Not unlocked yet');
   if (p.companyCount >= p.companyCap) return tr('Company limit reached');
   if (p.gold < (typeof d === 'string' ? PARTIES[d].cost : designCost(d))) return tr('Not enough gold');

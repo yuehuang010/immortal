@@ -1,4 +1,4 @@
-import { TOWN_ART, heraldry, ink, load, loadTowns, townSize, towns as townArt, units as unitArt } from '../render/art';
+import { type Sheet, TOWN_ART, heraldry, ink, load, loadTowns, townSize, towns as townArt, units as unitArt } from '../render/art';
 import { elites } from '../render/icons';
 import { WheelReader, loadScrollMode } from '../game/wheel';
 import { LEVELS, UNITS } from '../sim/data';
@@ -34,8 +34,9 @@ const HANDLE = 9;
 
 interface Art { land: HTMLImageElement; host: HTMLCanvasElement[]; town: HTMLCanvasElement[]; elites: HTMLCanvasElement[] }
 let art: Art | null = null, waiting: Promise<void> | null = null;
-const loadArt = () => (waiting ??= Promise.all([loadTowns(), ...['land', 'host', 'elites'].map(load)] as const).then(([town, land, host, elites]) => {
-  art = { land, host: [0, 1, 2].map((i) => heraldry(host, i)), town: [0, 1, 2].map((i) => heraldry(town, i)), elites: [0, 1, 2].map((i) => heraldry(elites, i)) };
+const loadArt = () => (waiting ??= Promise.all([loadTowns(), ...['land', 'host', 'elites'].map(load)] as const).then(async ([town, land, host, elites]) => {
+  const sides = (img: Sheet) => Promise.all([0, 1, 2].map((i) => heraldry(img, i)));
+  art = { land, host: await sides(host), town: await sides(town), elites: await sides(elites) };
 }));
 
 /** The map in the middle of the level editor: draws the level and turns presses into edits. Plain drawing, meant for work rather than beauty. */

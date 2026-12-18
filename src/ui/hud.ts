@@ -1,5 +1,5 @@
 import type { Game, Speed } from '../game/game';
-import { companyName, choose, listed, tr } from '../i18n';
+import { companyName, choose, tr } from '../i18n';
 import { icon } from '../render/icons';
 import './level.css';
 import { Talk } from './talk';
@@ -8,14 +8,16 @@ import { Designer } from './designer';
 import type { Saved, Slot } from '../game/save';
 import { SaveDesk } from './saves';
 import { esc } from './text';
-import { METALWORK, difficultyPicker, languagePicker, showTips } from './fittings';
+import { sound } from '../sound';
+import { METALWORK, difficultyPicker, guide, languagePicker, scrollPicker, showTips, volumeDials } from './fittings';
+import { describe, faces, needing } from './describe';
 import type { Difficulty } from '../sim/ai';
 import {
-  BUILDINGS, FORMATIONS, ENGINEER_COST, LEVELS, MAX_COMPANIES, OUTPOST_COST, SETTLER_COST, UNITS, designCost, designSeconds, designUpkeep,
+  BUILDINGS, FORMATIONS, ENGINEER_COST, LEVELS, MAX_COMPANIES, OUTPOST_COST, SETTLER_COST, SHORTFALL_PRICE, UNITS, designCost, designSeconds, designUpkeep,
   SUPPLY_BACK_AT,
 } from '../sim/data';
 import { isRecovering } from '../sim/economy';
-import { inCombat, type Party, whyNotBuild, whyNotRecruit, whyNotUpgrade } from '../sim/commands';
+import { inCombat, type Party, whyNotBuild, whyNotFound, whyNotRecruit, whyNotUpgrade } from '../sim/commands';
 import { lockedIn, purseless } from '../sim/locks';
 import { militiaSize } from '../sim/world';
 import { TICKS_PER_SECOND, type BuildingType, type Company, type CompanyDesign, type Formation, type GameEvent, type Kit, type Rates, type Settlement, type SiteKind, type SoldierType } from '../sim/types';
@@ -24,17 +26,24 @@ const tip = (s: string) => ` data-tip="${esc(s)}"`;
 const LOCKED = 'In combat: withdraw or rout only';
 const RES: SiteKind[] = ['gold', 'stone', 'wood', 'iron', 'mana'];
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
-const upkeepText = (u: Partial<Rates>) => Object.entries(u).filter(([, v]) => v).map(([k, v]) => `${+v!.toFixed(2)} ${tr(k)}`).join(tr(', ')) || tr('none');
+const perMinute = (u: Partial<Rates>) => { const all = Object.entries(u).filter(([, v]) => v).map(([k, v]) => `${+v!.toFixed(2)} ${tr(k)}`).join(tr(', ')); return all ? tr`${all} per minute` : tr('none'); };
+/** What growing a settlement brings, in numbers. */
+const growth = (level: 1 | 2) => { const a = LEVELS[level], b = LEVELS[(level + 1) as 2 | 3]; return [tr`Building slots: ${a.slots} → ${b.slots}`, tr`Companies: +${b.cap - a.cap}`, tr`Gold: +${b.gold - a.gold} per minute`, tr('Wider supply'), '', tr`Upkeep: ${perMinute(b.upkeep)}`, tr`Takes ${a.upgradeSeconds}s`].join('\n'); };
+/** Where goods come from, and what their shortfall costs in gold each minute. */
+const MAKERS = { stone: 'quarry', wood: 'sawmill', iron: 'forge', mana: 'shrine' } as const;
+const bill = (net: number) => Math.max(1, Math.round(-net * SHORTFALL_PRICE));
 
 export interface HudHooks {
   restart(): void;
+  /** A match on a new map. */
+  another(): void;
   menu(): void;
   save(): string;
   /** The player chose another difficulty. */
   difficulty(d: Difficulty): void;
   load(s: Saved, from: Slot | 'file'): void;
   /** Set when this match is a battle for a region: its name, and the way back to the world map. Leaving early gives the battle up. */
-  battle: { place: string; /** What winning it unlocks. */ unlocks: string[]; leave(): void } | null;
+  battle: { place: string; /** What winning it unlocks, by picture and name. */ unlocks: { icon: string; name: string }[]; leave(): void } | null;
   /** Where something locked can be unlocked, in a few words. */
   earned(kind: keyof Kit, item: string): string;
   /** Set when a level is being tried out from the editor. Nothing is saved then. */
@@ -49,11 +58,13 @@ export class Hud {
   private zones = new Map<string, { el: HTMLElement; html: string }>();
   private designer: Designer | null = null;
   private help = false;
+  private told = false;
   /** Set while the game menu is open: the speed to go back to. */
   private menu: { speed: Speed } | null = null;
   private readonly desk: SaveDesk;
   private tab: 'build' | 'muster' = 'build';
   private scriptOpen = true;
+  private goalsOpen = true;
   private ended = false;
   private abort = new AbortController();
   private minimap!: HTMLCanvasElement;
@@ -77,7 +88,7 @@ export class Hud {
       <div data-zone="selection"></div>
       <div data-zone="commands"></div>
       <div data-zone="settlement"></div>
-      <div data-zone="paused"></div>
+      <div class="strips" data-zone="strips"></div>
       <div data-zone="modal"></div>`;
     for (const el of root.querySelectorAll<HTMLElement>('[data-zone]')) this.zones.set(el.dataset.zone!, { el, html: '' });
     this.minimap = root.querySelector('canvas')!;
@@ -89,7 +100,7 @@ export class Hud {
     showTips(root, this.abort.signal);
     this.bindMinimap(opt);
     g.onEvents = (ev) => this.events(ev);
-    g.onRefusal = (r) => this.alert(r, 'bad');
+    g.onRefusal = (r) => { sound.play('refuse'); this.alert(r, 'bad'); };
     this.refresh();
   }
 
@@ -100,6 +111,7 @@ export class Hud {
     // A line keeps its time while the match is paused, a dialog covers it, or the pointer rests on it.
     if (g.world.winner === null && this.talk.update(dt, g.words(), !g.speed || this.modalOpen())) g.heard();
     if (g.world.winner !== null) this.talk.update(dt, null, false);
+    this.makeRoom(dt);
     this.timer += dt;
     if (this.timer < 0.12) return;
     this.timer = 0;
@@ -111,6 +123,23 @@ export class Hud {
       this.g.renderer.drawMinimap(this.minimap, this.g.world, this.g.view);
     }
   }
+
+  /** Slide the map when a settlement that was just opened lies under its own panel. */
+  private makeRoom(dt: number): void {
+    const { g } = this, s = g.settlement(), { camera, width } = g.view;
+    if (!s || s.id !== this.opened) {
+      this.opened = s?.id ?? null; this.slide = 0;
+      const panel = s && this.root.querySelector('.settlement-panel');
+      if (panel) this.slide = Math.max(0, width / 2 + (s.x - camera.x) * camera.zoom - (panel.getBoundingClientRect().left - 110)) / camera.zoom;
+      else if (s) this.opened = null;
+    }
+    if (!this.slide) return;
+    const step = this.slide < 0.05 || matchMedia('(prefers-reduced-motion: reduce)').matches ? this.slide : this.slide * Math.min(1, dt * 9);
+    camera.x += step; this.slide -= step;
+    g.clampCamera();
+  }
+  private opened: number | null = null;
+  private slide = 0;
 
   private set(zone: string, html: string): void {
     const z = this.zones.get(zone)!;
@@ -151,24 +180,34 @@ export class Hud {
     if (g.world.winner !== null) this.ended = true;
     this.set('goals', this.goalsHtml());
     this.set('script', this.scriptHtml());
-    this.set('paused', this.pausedHtml());
+    this.set('strips', this.stripHtml());
     this.set('modal', this.modalHtml());
   }
 
-  /** The field stays open to looks and orders while the match waits, so this covers only a little of it. */
-  private pausedHtml(): string {
-    if (this.g.speed || this.g.world.winner !== null || this.modalOpen()) return '';
-    return `<div class="paused panel" role="dialog" aria-label="${tr('Paused')}"><div class="panel-title">${tr('Paused')}</div><p>${tr('You can still look around and give orders.')}</p>
-      <button class="btn primary" data-act="resume">${icon('play')} ${tr('Resume')} <span class="key">${tr('Space')}</span></button></div>`;
+  /** What the match is waiting for, in a slim strip under the top bar: it must not cover what the player is looking at or aiming for. */
+  private stripHtml(): string {
+    const { g } = this;
+    if (g.world.winner !== null || this.modalOpen()) return '';
+    const lacking = LEVELS[0].upkeep.stone! - Math.max(0, g.world.players[g.me].net.stone);
+    const place = g.view.placement, no = place && whyNotFound(g.world, g.me, place.x, place.y, place.outpost);
+    const aim = g.mode === 'normal' ? '' : `<div class="strip aim panel" role="status">${icon(g.mode === 'found' ? (g.builder()?.design.front === 'engineer' ? 'outpost' : 'found') : g.mode)}<b>${tr(
+      { march: 'Choose where to march', withdraw: 'Choose where to withdraw to', found: g.builder()?.design.front === 'engineer' ? 'Choose where the outpost will stand' : 'Choose where the village will stand' }[g.mode])}</b>
+      ${place?.outpost ? `<span class="cost${g.world.players[g.me].gold < OUTPOST_COST ? ' bad' : ''}">${icon('gold')}${OUTPOST_COST}</span>${lacking > 0 ? `<span class="bad"${tip(tr('An outpost uses stone. You do not have enough, so gold is paid instead.'))}>${tr`Upkeep: ${perMinute({ gold: bill(-lacking) })}`}</span>` : `<span>${tr`Upkeep: ${perMinute(LEVELS[0].upkeep)}`}</span>`}` : ''}${no ? `<span class="bad">${esc(no)}</span>` : ''}
+      <button class="btn" data-act="mode:normal">${tr('Cancel')} <span class="key">Esc</span></button></div>`;
+    const paused = g.speed ? '' : `<div class="strip paused panel" role="dialog" aria-label="${tr('Paused')}">${icon('pause')}<b>${tr('Paused')}</b><button class="btn primary" data-act="resume">${icon('play')} ${tr('Resume')} <span class="key">${tr('Space')}</span></button></div>`;
+    return aim + paused;
   }
 
   private goalsHtml(): string {
-    const list = this.g.world.script?.goals.filter((q) => q.state !== 'hidden') ?? [];
-    if (!list.length) return '';
+    const { script } = this.g.world, list = script?.goals.filter((q) => q.state !== 'hidden') ?? [];
+    // A match without a story is won the plain way, and says so.
+    if (!script) list.push({ id: '', text: 'Take every Crimson settlement', optional: false, state: this.g.world.winner === null ? 'open' : this.g.world.winner === this.g.me ? 'done' : 'failed' } as (typeof list)[number]);
+    // One voice at a time: what to do comes once the first words have been heard.
+    if (!list.length || (!this.told && !(this.told = !this.g.words() && (!script || this.g.world.tick > 10)))) return '';
     const places = goalPlaces(this.g.world);
     const goal = (q: { id: string; text: string }) => { const at = places.find((p) => p.id === q.id); return at ? `<button class="goal-go" data-act="goto:${at.x}:${at.y}"${tip(tr('Show it on the map'))}>${esc(tr(q.text))}</button>` : esc(tr(q.text)); };
     const mark = { open: '', done: 'done', failed: 'failed', hidden: '' };
-    return `<div class="goals panel"><h2>${tr('Objectives')}</h2><ul>${list.map((q) => `<li class="${mark[q.state]}"><span class="goal-mark" aria-hidden="true">${q.state === 'done' ? '✓' : q.state === 'failed' ? '✕' : ''}</span><span>${goal(q)}${q.optional ? ` <small>${tr('Optional')}</small>` : ''}${q.state === 'open' ? '' : `<span class="sr"> (${tr(q.state)})</span>`}</span></li>`).join('')}</ul></div>`;
+    return `<div class="goals panel"><h2><button data-act="goals" aria-expanded="${this.goalsOpen}"${tip(this.goalsOpen ? tr('Hide the objectives') : tr('Show the objectives'))}>${tr('Objectives')}<i aria-hidden="true">${this.goalsOpen ? '−' : '+'}</i></button></h2>${this.goalsOpen ? `<ul>${list.map((q) => `<li class="${mark[q.state]}"><span class="goal-mark" aria-hidden="true">${q.state === 'done' ? '✓' : q.state === 'failed' ? '✕' : ''}</span><span>${goal(q)}${q.optional ? ` <small>${tr('Optional')}</small>` : ''}${q.state === 'open' ? '' : `<span class="sr"> (${tr(q.state)})</span>`}</span></li>`).join('')}</ul>` : ''}</div>`;
   }
 
   /** While a level is tried out: what each trigger is doing, and a way to set it off by hand. */
@@ -190,8 +229,10 @@ export class Hud {
     const res = poor ? '' : RES.map((k) => {
       const net = k === 'gold' ? Math.round(p.net.gold) : +p.net[k].toFixed(1);
       const t = k === 'gold' ? tr`Gold: ${Math.round(p.production.gold)} earned per minute, ${(net >= 0 ? '+' : '') + net} after upkeep`
-        : tr`${cap(tr(k))}: ${p.production[k]} produced, ${+p.upkeep[k].toFixed(2)} used. ${net < 0 ? tr('The shortfall is bought with gold.') : tr('Spare capacity for more companies.')}`;
-      return `<div class="res" data-kind="${k}"${tip(t)}><span class="res-icon">${icon(k)}</span><span class="res-value"${k === 'gold' ? ' data-live="res:gold"' : ''}>${k === 'gold' ? '' : +p.production[k].toFixed(1)}</span><span class="res-rate${net < 0 ? ' neg' : ''}">${net >= 0 ? '+' : ''}${net}</span></div>`;
+        : !p.production[k] && !p.upkeep[k] ? tr`${cap(tr(k))}: none made and none needed yet. A ${tr(BUILDINGS[MAKERS[k]].label)} makes it.`
+        : `${tr`${cap(tr(k))}: ${p.production[k]} produced and ${+p.upkeep[k].toFixed(2)} used per minute.`}${tr(' ')}${net < 0 ? tr`What is missing costs ${bill(net)} gold per minute. A ${tr(BUILDINGS[MAKERS[k]].label)} makes more.` : net > 0 ? tr('Spare capacity for more companies.') : tr('All of it is in use.')}`;
+      const short = net < 0 && k !== 'gold', rate = short ? `<span class="res-short">${icon('gold')}−${bill(net)}</span>` : net ? `<span class="res-rate${net < 0 ? ' neg' : ''}">${net > 0 ? '+' : '−'}${Math.abs(net)}</span>` : '';
+      return `<div class="res${k !== 'gold' && !p.production[k] && !p.upkeep[k] ? ' unused' : ''}" data-kind="${k}"${tip(t)}><span class="res-icon">${icon(k)}</span><span class="res-value"${k === 'gold' ? ' data-live="res:gold"' : ''}>${k === 'gold' ? '' : +p.production[k].toFixed(1)}</span>${rate}</div>`;
     }).join('');
     const speed = ([[0, 'pause', 'Pause (Space)'], [1, 'play', 'Normal speed'], [2, 'fast', 'Double speed'], [4, 'fast', 'Four times speed']] as const)
       .map(([v, i, t]) => `<button data-act="speed:${v}" class="${g.speed === v ? 'active' : ''}" aria-label="${tr(t)}"${tip(tr(t))}>${icon(i)}${v > 1 ? `<span>${v}×</span>` : ''}</button>`).join('');
@@ -202,7 +243,9 @@ export class Hud {
 
   private selectionHtml(list: Company[]): string {
     if (!list.length) return '';
-    return `<div class="selection panel">${list.slice(0, 12).map((c) => {
+    // Sending a company home for good is no order for the field, so it stays away from those.
+    const lone = list.length === 1 && list[0].kind !== 'militia' && !inCombat(list[0]) && !purseless(this.g.world.players[this.g.me].locked);
+    return `<div class="selection panel${list.length === 1 ? ' one' : ''}">${list.slice(0, 12).map((c) => {
       const tags: string[] = [];
       if (c.state === 'routing') tags.push(`<span class="tag bad">${tr('Routing')}</span>`);
       else if (c.state === 'fighting') tags.push(`<span class="tag">${tr('Fighting')}</span>`);
@@ -212,29 +255,28 @@ export class Hud {
       else if (c.mustering) tags.push(`<span class="tag">${tr('Recruits wait in supply')}</span>`);
       return `<button class="company-card selected ${c.state}" data-act="pick:${c.id}"${tip(tr`${companyName(c.name)}: ${describe(c.design, c.kind)}`)}>
         <span class="portrait">${icon(c.design.front)}</span><span class="card-name">${esc(companyName(c.name))}</span>
-        <span class="bar hp"><i data-live="hp:${c.id}"></i></span><span class="bar morale"><i data-live="morale:${c.id}"></i></span>
+        <span class="meter">${icon('morale')}<span class="bar hp"><i data-live="hp:${c.id}"></i></span></span><span class="meter">${icon('found')}<span class="bar morale"><i data-live="morale:${c.id}"></i></span></span>
         <span class="tags"><span class="tag">${c.soldiers.length}/${c.rosterSize}</span>${list.length <= 4 ? tags.join('') : tags[0]}</span></button>`;
-    }).join('')}${list.length > 12 ? `<span class="panel-sub">${tr`+${list.length - 12} more`}</span>` : ''}</div>`;
+    }).join('')}${list.length > 12 ? `<span class="panel-sub">${tr`+${list.length - 12} more`}</span>` : ''}${lone ? `<button class="btn dismiss" data-act="disband"${tip(tr('Dismiss this company and stop paying its upkeep.'))}>${icon('close')}${tr('Disband')}</button>` : ''}</div>`;
   }
 
   private commandsHtml(list: Company[]): string {
     if (!list.some((c) => c.kind !== 'militia')) return '';
     const { g } = this;
-    const cmd = (act: string, ic: string, label: string, key: string, t: string, active = false, off = false) =>
-      `<button class="cmd${active ? ' active' : ''}" data-act="${act}"${tip(tr(t))}${off ? ' disabled' : ''}>${icon(ic)}<span class="cmd-label">${tr(label)}</span><span class="key">${key}</span></button>`;
+    /** `able`: how many of those selected can do it, shown when that is only some of them. */
+    const cmd = (act: string, ic: string, label: string, key: string, t: string, active = false, off = false, able = list.length) =>
+      `<button class="cmd${active ? ' active' : ''}" data-act="${act}"${tip(`${tr(t)}${able && able < list.length ? ` ${tr`Only ${able} of the ${list.length} companies can do this now.`}` : ''}`)}${off ? ' disabled' : ''}>${icon(ic)}<span class="cmd-label">${tr(label)}${able && able < list.length ? ` <small>${able}/${list.length}</small>` : ''}</span><span class="key">${key}</span></button>`;
     // In a fight the only way is out: withdraw in order, or break and run.
-    const busy = list.some(inCombat), all = list.every(inCombat), army = list.some((c) => c.kind === 'army');
-    const lone = list.length === 1 && !purseless(g.world.players[g.me].locked);
+    const fighting = list.filter(inCombat).length, free = list.length - fighting, busy = fighting > 0, all = !free, army = list.some((c) => c.kind === 'army');
     const same = list.every((c) => c.formation === list[0].formation) ? list[0].formation : null;
     const keys: [Formation, string][] = [['line', '1'], ['column', '2'], ['wedge', '3'], ['shield', '4']];
     return `<div class="commands panel">
-      ${cmd('mode:march', 'march', 'March', 'E', all ? LOCKED : 'March and engage anything met on the way. Right-click does the same.', g.mode === 'march', all)}
+      ${cmd('mode:march', 'march', 'March', 'E', all ? LOCKED : 'March and engage anything met on the way. Right-click does the same.', g.mode === 'march', all, free)}
       ${cmd('mode:withdraw', 'withdraw', 'Withdraw', 'R', 'Break off and go without fighting. Takes extra damage while leaving.', g.mode === 'withdraw')}
-      ${cmd('hold', 'hold', 'Hold', 'X', all ? LOCKED : 'Stop and defend this ground.', false, all)}
+      ${cmd('hold', 'hold', 'Hold', 'X', all ? LOCKED : 'Stop and defend this ground.', false, all, free)}
       ${g.builder()?.design.front === 'engineer' ? cmd('mode:found', 'outpost', 'Outpost', 'F', tr`Choose a place for an outpost. It costs ${OUTPOST_COST} gold, then ${LEVELS[0].upkeep.stone!} stone as upkeep.`, g.mode === 'found')
         : g.builder() ? cmd('mode:found', 'found', 'Found', 'F', 'Choose a place for a new village.', g.mode === 'found') : ''}
-      ${busy || (army && !lone) ? cmd('rout', 'rout', 'Rout', 'T', busy ? 'Break ranks and run for the nearest settlement. Faster than withdrawing, but they take no orders until they rally.' : 'Only companies in combat can rout', false, !busy)
-        : lone ? cmd('disband', 'close', 'Disband', '', 'Dismiss this company and stop paying its upkeep.') : ''}
+      ${busy || army ? cmd('rout', 'rout', 'Rout', 'T', busy ? 'Break ranks and run for the nearest settlement. Faster than withdrawing, but they take no orders until they rally.' : 'Only companies in combat can rout', false, !busy, fighting) : ''}
       ${army ? keys.map(([f, k]) => { const name = tr(FORMATIONS[f].label); return `<button class="cmd ranks${same === f ? ' active' : ''}" data-act="formation:${f}" aria-label="${name}" aria-pressed="${same === f}"${tip(all ? tr`${name}. ${tr(LOCKED)}` : tr`${name}: ${tr(FORMATIONS[f].blurb)}`)}${all ? ' disabled' : ''}>${icon(`formation:${f}`)}<span class="key">${k}</span></button>`; }).join('') : ''}</div>`;
   }
 
@@ -247,49 +289,51 @@ export class Hud {
     if (s.level === 0) return this.outpostHtml(s);
     const slots = Array.from({ length: L.slots }, (_, i) => {
       const b = s.buildings[i];
-      if (!b) return `<div class="slot empty"${tip(tr('Empty building slot'))}></div>`;
+      if (!b) return `<button class="slot empty" data-act="tab:build" aria-label="${tr('Room for a building')}"${tip(tr('Room for a building. Choose one under Build.'))}></button>`;
       const d = BUILDINGS[b.type];
-      return `<button class="slot${b.progress < 1 ? ' building' : ''}" data-act="demolish:${i}" data-live="build:${i}"${tip(tr`${tr(d.label)}. ${tr(d.blurb)} Upkeep: ${upkeepText(d.upkeep)}. Click twice to demolish.`)} aria-label="${tr(d.label)}">${icon(b.type)}</button>`;
+      return `<button class="slot${b.progress < 1 ? ' building' : ''}" data-act="demolish:${i}" data-live="build:${i}"${tip(tr`${tr(d.label)}. ${tr(d.blurb)} Upkeep: ${perMinute(d.upkeep)}. Click twice to demolish.`)} aria-label="${tr(d.label)}">${icon(b.type)}</button>`;
     }).join('');
+    const lacks = (cost: number) => (g.world.players[g.me].gold < cost ? ' bad' : '');
     const free = s.buildings.length < L.slots;
     const builds = !free ? `<div class="panel-sub">${tr('Every slot is in use. Grow the settlement or demolish a building to make room.')}</div>` : `<div class="build-list">${(Object.keys(BUILDINGS) as BuildingType[]).filter((b) => b === 'market' || !s.buildings.some((x) => x.type === b)).sort((a, b) => Number(locked.buildings.includes(a)) - Number(locked.buildings.includes(b))).map((b) => {
       const shut = locked.buildings.includes(b), no = shut ? hooks.earned('buildings', b) : whyNotBuild(g.world, s, b), d = BUILDINGS[b];
-      return `<button class="build${shut ? ' unearned' : ''}" data-act="build:${b}"${no ? ' disabled' : ''}${tip(no ?? tr`Upkeep: ${upkeepText(d.upkeep)}. Takes ${d.seconds}s.`)}>${icon(b)}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${shut ? esc(no!) : tr(d.blurb)}</span><span class="cost">${icon('gold')}${d.cost}</span></button>`;
+      return `<button class="build${shut ? ' unearned' : ''}" data-act="build:${b}"${no ? ' disabled' : ''}${tip(no ?? tr`Upkeep: ${perMinute(d.upkeep)}. Takes ${d.seconds}s.`)}>${icon(b)}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${shut ? esc(no!) : tr(d.blurb)}</span><span class="cost${lacks(d.cost)}">${icon('gold')}${d.cost}</span></button>`;
     }).join('')}</div>`;
     // Designs with soldiers not unlocked yet are left out until they are.
     const recruits = g.book.designs.map((d, i) => {
       if (lockedIn(locked, d)) return '';
       const no = whyNotRecruit(g.world, s, d);
-      return `<button class="build" data-act="recruit:${i}"${no ? ' disabled' : ''}${tip(no ?? tr`${describe(d, 'army')}. Upkeep: ${upkeepText(designUpkeep(d))}. The captain appears at once; the rest join over ${designSeconds(d)}s in supply.`)}>${icon(d.front)}<span class="build-name">${esc(tr(d.name))}</span><span class="build-blurb">${no ? esc(no) : describe(d, 'army')}</span><span class="cost">${icon('gold')}${designCost(d)}</span></button>`;
+      return `<button class="build" data-act="recruit:${i}"${no ? ' disabled' : ''}${tip(no ?? tr`${describe(d, 'army')}. Upkeep: ${perMinute(designUpkeep(d))}. The captain appears at once; the rest join over ${designSeconds(d)}s in supply.`)}>${faces(d)}<span class="build-name">${esc(tr(d.name))}</span><span class="build-blurb">${describe(d, 'army')}</span>${no ? `<span class="need">${esc(needing(d, no, s))}</span>` : ''}<span class="cost${lacks(designCost(d))}">${icon('gold')}${designCost(d)}</span></button>`;
     }).join('');
     const party = (what: Party, unit: SoldierType, name: string, does: string, more: string, cost: number) => {
       if (locked.units.includes(unit)) return '';
       const no = whyNotRecruit(g.world, s, what);
-      return `<button class="build" data-act="${what}"${no ? ' disabled' : ''}${tip(no ?? tr(more))}>${icon(unit)}<span class="build-name">${tr(name)}</span><span class="build-blurb">${no ? esc(no) : tr(does)}</span><span class="cost">${icon('gold')}${cost}</span></button>`;
+      return `<button class="build" data-act="${what}"${no ? ' disabled' : ''}${tip(no ?? tr(more))}>${icon(unit)}<span class="build-name">${tr(name)}</span><span class="build-blurb">${tr(does)}</span>${no ? `<span class="need">${esc(no)}</span>` : ''}<span class="cost${lacks(cost)}">${icon('gold')}${cost}</span></button>`;
     };
     const up = whyNotUpgrade(g.world, s);
     const upgrade = s.level === 3 ? '' : s.upgrade !== null
       ? `<button class="btn" disabled>${icon('upgrade')} ${tr`Growing to ${tr(LEVELS[(s.level + 1) as 2 | 3].label)}`} <span data-live="upgrade:"></span></button>`
-      : `<button class="btn primary" data-act="upgrade"${up ? ' disabled' : ''}${tip(up ?? tr`More slots, wider supply, more companies. Takes ${L.upgradeSeconds}s.`)}>${icon('upgrade')} ${tr`Grow to ${tr(LEVELS[(s.level + 1) as 2 | 3].label)}`} <span class="cost">${icon('gold')}${L.upgradeCost}</span></button>`;
+      : `<button class="btn primary" data-act="upgrade"${up ? ' disabled' : ''}${tip(`${up ? `${up}. ` : ''}${growth(s.level as 1 | 2)}`)}>${icon('upgrade')} ${tr`Grow to ${tr(LEVELS[(s.level + 1) as 2 | 3].label)}`} <span class="cost${lacks(L.upgradeCost)}">${icon('gold')}${L.upgradeCost}</span>${lacks(L.upgradeCost) ? ` <small class="lacking">${tr`${Math.ceil(L.upgradeCost - g.world.players[g.me].gold)} more needed`}</small>` : ''}</button>`;
     const tab = (id: 'build' | 'muster', ic: string, label: string) =>
       `<button class="tab${this.tab === id ? ' active' : ''}" role="tab" aria-selected="${this.tab === id}" data-act="tab:${id}">${icon(ic)}${tr(label)}</button>`;
     const muster = `<div class="build-list">${recruits}
       ${party('engineers', 'engineer', 'Engineers', 'Build outposts.', 'Three engineers who build outposts in the field. They stay to build more.', ENGINEER_COST)}
-      ${party('settlers', 'settler', 'Settlers', 'Found a new village.', 'Four settlers who can found a new village.', SETTLER_COST)}
-      <button class="btn" data-act="design">${icon('company')} ${tr('Design companies')} <span class="key">B</span></button>`;
-    return `<div class="settlement-panel panel"><div class="ledger-head">${icon('company')}<div class="panel-title">${esc(tr(s.name))}</div><div class="panel-sub">${tr`${tr(L.label)}.`}${tr(' ')}${s.raided ? `<b>${tr`Raided: no supply until ${SUPPLY_BACK_AT * 100}% repaired.`}</b>${tr(' ')}` : ''}${this.garrisonText(s)}${tr(' ')}${tr('Right-click the map to set a rally point.')}</div></div>
-      <div class="bar hp"><i data-live="town:"></i></div><div class="slots">${slots}</div>${upgrade}
-      <div class="tabs" role="tablist">${tab('build', 'upgrade', 'Build')}${tab('muster', 'company', 'Muster')}</div>
+      ${party('settlers', 'settler', 'Settlers', 'Found a new village.', 'Four settlers who can found a new village.', SETTLER_COST)}</div>
+      <button class="btn foot" data-act="design">${icon('company')} ${tr('Design companies')} <span class="key">B</span></button>`;
+    return `<div class="settlement-panel panel"><div class="ledger-head">${icon('company')}<div class="panel-title">${esc(tr(s.name))}</div><div class="panel-sub">${tr`${tr(L.label)}.`}${tr(' ')}${s.raided ? `<b>${tr`Raided: no supply until ${SUPPLY_BACK_AT * 100}% repaired.`}</b>${tr(' ')}` : ''}${this.garrisonText(s)}</div><button class="rally" data-act="rallyhelp" aria-label="${tr('Rally point')}"${tip(tr('Rally point: right-click the map while this panel is open, and new companies go there.'))}>${icon('found')}</button></div>
+      <div class="bar hp"><i data-live="town:"></i></div><div class="slots"><span>${tr`${s.buildings.length} of ${L.slots} built`}</span>${slots}</div>${upgrade}
+      <div class="tabs" role="tablist">${tab('build', 'hammer', 'Build')}${tab('muster', 'company', 'Muster')}</div>
       ${this.tab === 'build' ? builds : muster}</div>`;
   }
 
   /** An outpost builds and musters nothing. It only needs to say how it fares, and to be given up. */
   private outpostHtml(s: Settlement): string {
+    const short = this.g.world.players[this.g.me].net.stone < 0;
     const state = s.upgrade !== null ? `${tr('Under construction.')} ${tr('Engineers must stay beside it until it stands.')}`
       : `${s.raided ? `<b>${tr`Raided: no supply until ${SUPPLY_BACK_AT * 100}% repaired.`}</b>${tr(' ')}` : ''}${this.garrisonText(s)}${tr(' ')}${tr('Supplies companies near it.')}`;
     return `<div class="settlement-panel panel"><div class="ledger-head">${icon('outpost')}<div class="panel-title">${esc(tr(s.name))}</div><div class="panel-sub">${tr`${tr(LEVELS[0].label)}.`}${tr(' ')}${state}</div></div>
-      <div class="bar hp"><i data-live="town:"></i></div><div class="panel-sub">${tr`Upkeep: ${upkeepText(LEVELS[0].upkeep)}.`}</div>
-      <button class="btn" data-act="abandon"${tip(tr('Pull it down and stop paying its upkeep.'))}>${icon('close')} ${tr('Abandon outpost')}</button></div>`;
+      <div class="bar hp"><i data-live="town:"></i></div><div class="panel-sub${short ? ' bad' : ''}">${tr`Upkeep: ${perMinute(LEVELS[0].upkeep)}.`}${short ? ` ${tr`No stone left: it costs ${bill(Math.max(this.g.world.players[this.g.me].net.stone, -LEVELS[0].upkeep.stone!))} gold per minute.`}` : ''}</div>
+      <button class="btn quiet" data-act="abandon"${tip(tr('Pull it down and stop paying its upkeep.'))}>${icon('close')} ${tr('Abandon outpost')}</button></div>`;
   }
 
   private garrisonText(s: Settlement): string {
@@ -302,14 +346,17 @@ export class Hud {
     const { g } = this;
     if (this.designer) return this.designer.html();
     if (this.menu) return `<div class="modal-back"><div class="designer game-menu panel" role="dialog" aria-label="${tr('Game menu')}"><div class="panel-title">${icon('seal')}${tr('Game menu')}</div>
-      ${this.hooks.test ? `<p>${tr('You are trying out a level. Nothing is saved.')}</p>` : this.desk.html()}${g.world.script && !g.world.script.rival ? '' : difficultyPicker(g.difficulty)}${languagePicker()}
-      <div class="designer-row"><button class="btn primary" data-act="close">${tr('Back to the field')}</button>${this.hooks.test ? `<button class="btn" data-act="testback">${tr('Back to the editor')}</button>` : ''}${this.hooks.battle ? `<button class="btn" data-act="retreat">${tr('Give up this battle')}</button>` : ''}<button class="btn" data-act="menu">${tr('Leave to the title screen')}</button></div></div></div>`;
-    if (this.help) return `<div class="modal-back"><div class="designer panel" role="dialog" aria-label="${tr('Help')}"><div class="panel-title">${icon('compass')}${tr('How to play')}</div>${help()}<div class="panel-sub">${tr('Two-finger or wheel scrolling')}</div><div class="designer-row">${([['auto', 'Automatic', 'Touchpads pan, mouse wheels zoom.'], ['pan', 'Always pan', 'Scrolling moves the map. Pinch to zoom.'], ['zoom', 'Always zoom', 'Scrolling zooms the map.']] as const).map(([m, label, t]) => `<button class="pick${g.scrollMode === m ? ' active' : ''}" aria-pressed="${g.scrollMode === m}" data-act="scroll:${m}"${tip(tr(t))}><span>${tr(label)}</span></button>`).join('')}</div><button class="btn primary" data-act="close">${tr('Back to the field')}</button></div></div>`;
+      <div class="menu-body">${this.hooks.test ? `<p>${tr('You are trying out a level. Nothing is saved.')}</p>` : this.desk.html()}<div class="prefs">${g.world.script && !g.world.script.rival ? '' : difficultyPicker(g.difficulty)}${volumeDials()}${scrollPicker(g.scrollMode)}${languagePicker()}</div></div>
+      <div class="designer-row"><button class="btn primary" data-act="close">${tr('Back to the field')} <span class="key">Esc</span></button>${this.hooks.test ? `<button class="btn" data-act="testback">${tr('Back to the editor')}</button>` : ''}${this.hooks.battle ? `<button class="btn" data-act="retreat">${tr('Give up this battle')}</button>` : ''}<button class="btn" data-act="menu">${this.hooks.test ? tr('Leave to the title screen') : tr('Save and leave to the title screen')}</button></div></div></div>`;
+    if (this.help) return `<div class="modal-back"><div class="designer guide-page panel" role="dialog" aria-label="${tr('Help')}"><div class="panel-title">${icon('compass')}${tr('How to play')}</div>${guide()}<div class="page-foot"><button class="btn primary" data-act="close">${tr('Back to the field')} <span class="key">Esc</span></button></div></div></div>`;
     if (this.ended) {
       const won = g.world.winner === g.me, battle = this.hooks.battle, { script } = g.world, title = script && esc(tr(script.title)), place = battle && esc(tr(battle.place));
-      return `<div class="modal-back"><div class="banner-end panel ${won ? 'win' : 'lose'}" role="dialog"><div class="panel-title">${won ? icon('crown') : icon('shield')}${won ? tr('Victory') : tr('Defeat')}</div>
-        <div class="panel-sub">${battle ? (won ? `${tr`${place!} is yours.`}${battle.unlocks.length ? `<br>${tr`Unlocked: ${listed(battle.unlocks)}.`}` : ''}` : tr`${place!} remains out of your hands. You can march on it again.`) : title ? (won ? tr`${title} is won.` : tr`${title} is lost.`) : won ? tr('Every Crimson settlement has fallen.') : tr('Your last settlement has fallen.')}</div>
-        <div class="designer-row">${battle ? `<button class="btn primary" data-act="leave">${tr('To the world map')}</button>` : `<button class="btn primary" data-act="restart">${tr('Play again')}</button>${this.hooks.test ? `<button class="btn" data-act="testback">${tr('Back to the editor')}</button>` : `<button class="btn" data-act="menu">${tr('New map')}</button>`}`}</div></div></div>`;
+      return `<div class="modal-back"><div class="banner-end panel ${won ? 'win' : 'lose'}" role="dialog"><div class="panel-title">${won ? icon('crown') : icon('defeat')}${won ? tr('Victory') : tr('Defeat')}</div>
+        <div class="panel-sub">${battle ? (won ? tr`${place!} is yours.` : tr`${place!} remains out of your hands. You can march on it again.`) : title ? (won ? tr`${title} is won.` : tr`${title} is lost.`) : won ? tr('Every Crimson settlement has fallen.') : tr('Your last settlement has fallen.')}</div>
+        ${won && battle?.unlocks.length ? `<section class="spoils panel"><h3>${tr('Unlocked')}</h3><ul class="wm-gain">${battle.unlocks.map((u) => `<li>${icon(u.icon)}<span>${esc(u.name)}</span></li>`).join('')}</ul></section>` : ''}
+        <div class="designer-row">${battle ? `<button class="btn primary" data-act="leave">${tr('To the world map')}</button>` : this.hooks.test ? `<button class="btn primary" data-act="restart">${tr('Play again')}</button><button class="btn" data-act="testback">${tr('Back to the editor')}</button>`
+          : won ? `<button class="btn primary" data-act="another">${tr('New map')}</button><button class="btn" data-act="restart">${tr('Same map again')}</button><button class="btn" data-act="menu">${tr('Title screen')}</button>`
+          : `<button class="btn primary" data-act="restart">${tr('Try this map again')}</button><button class="btn" data-act="another">${tr('New map')}</button><button class="btn" data-act="menu">${tr('Title screen')}</button>`}</div></div></div>`;
     }
     return '';
   }
@@ -323,7 +370,13 @@ export class Hud {
   modalOpen(): boolean { return !!this.designer || this.help || !!this.menu || this.ended; }
   /** Move on to the next line. False if nobody is speaking. */
   heard(): boolean { if (!this.g.words()) return false; this.g.heard(); this.talk.update(0, this.g.words(), false); return true; }
-  toggleHelp(): void { this.help = !this.help; this.refresh(); }
+  /** The match waits while the help is open, as it does behind the designer and the menu. */
+  toggleHelp(): void {
+    if (this.help) { this.closeModal(); return; }
+    this.help = true; this.helpSpeed = this.g.speed; this.g.setSpeed(0);
+    this.refresh();
+  }
+  private helpSpeed: Speed = 1;
 
   /** The match waits while the game menu is open. */
   toggleMenu(): void {
@@ -340,6 +393,7 @@ export class Hud {
     if (this.designer?.escape()) return true;
     const open = !!this.designer || this.help || !!this.menu;
     if (this.menu && !this.g.speed) this.g.setSpeed(this.menu.speed);
+    if (this.help && !this.g.speed) this.g.setSpeed(this.helpSpeed);
     this.menu = null;
     this.designer?.dispose();
     this.designer = null; this.help = false;
@@ -368,18 +422,21 @@ export class Hud {
       case 'resume': if (!g.speed) g.togglePause(); break;
       case 'rout': g.command({ type: 'rout', companyIds: ids }); break;
       case 'help': this.toggleHelp(); break;
+      case 'rallyhelp': this.alert(tr('Right-click the map to set a rally point.'), ''); break;
       case 'gamemenu': this.toggleMenu(); break;
       case 'leave': this.hooks.battle?.leave(); return;
       case 'heard': this.heard(); break;
       case 'difficulty': g.setDifficulty(a as Difficulty); this.hooks.difficulty(a as Difficulty); break;
       case 'language': choose(a); this.desk.reopen(); break;
       case 'testback': this.hooks.test?.back(); return;
+      case 'goals': this.goalsOpen = !this.goalsOpen; break;
       case 'scriptwatch': this.scriptOpen = !this.scriptOpen; break;
       case 'fog': g.view.revealAll = !g.view.revealAll; break;
       case 'fire': { const t = g.world.script?.triggers[+a]; if (t && this.hooks.test && g.world.winner === null) { fire(g.world, t); this.events(g.world.events.splice(0)); } break; }
       case 'retreat': if (this.confirm('retreat', tr('Click again to give up this battle and return to the world map'))) { this.hooks.battle?.leave(); return; } break;
       case 'menu': this.hooks.menu(); return;
       case 'restart': this.hooks.restart(); return;
+      case 'another': this.hooks.another(); return;
       case 'pick': { const c = g.company(+a); if (c) { g.selectCompanies([c.id], e.shiftKey); if (!e.shiftKey) g.centerOn(c.x, c.y); } break; }
       case 'mode': g.setMode(g.mode === a ? 'normal' : (a as 'march')); break;
       case 'hold': g.command({ type: 'order', companyIds: ids, order: { type: 'hold' } }); break;
@@ -461,27 +518,3 @@ export class Hud {
   }
 }
 
-function describe(d: CompanyDesign, kind: Company['kind']): string {
-  if (kind !== 'army') return tr(UNITS[d.front].label);
-  const sup = d.support.filter((t): t is SoldierType => !!t).map((t) => tr(UNITS[t].label)), front = tr`4 ${tr(UNITS[d.front].label)}`;
-  return sup.length ? `${front} + ${listed(sup)}` : front;
-}
-const HELP = [
-  '<b>Select</b> with click or drag; Shift adds. Units stay selected until you pick others, press <b>Esc</b>, or double-click open ground.',
-  '<b>Right-click</b> (two-finger click) to march or attack a settlement.',
-  '<b>In combat</b> a company takes no orders except two. <b>Withdraw</b> leaves in order but is hurt more on the way. <b>Rout</b> breaks ranks and runs home faster, and nobody listens until they rally.',
-  '<b>Move the map</b> with two fingers and pinch to zoom, or use WASD and the mouse wheel.',
-  '<b>Grow.</b> Click your settlement to build, muster companies and expand it.',
-  '<b>Muster.</b> The captain appears as soon as you pay. Soldiers then join one by one while the company stays in supply.',
-  '<b>Militia</b> stay inside your settlements and come out only when an enemy attacks.',
-  '<b>Towns and armies fight on sight.</b> A company that comes close to an enemy or free settlement attacks it, then carries on. Withdraw to call it off.',
-  '<b>Raids cut supply.</b> A settlement that is struck supplies nobody until the attack ends and it is repaired to 80%. A captured one must be repaired too.',
-  '<b>Claim sites.</b> Clear the guards, then stand a company on the site for five seconds. A site gives goods, not supply.',
-  '<b>Outposts.</b> Engineers build them in open country, to supply companies and hold ground with a few militia. Each costs stone as upkeep.',
-  '<b>Mind supply.</b> Inside your border, companies show a green <b>+</b>: recruits join, wounds heal and losses are replaced there. Hold <b>V</b> to see the border.',
-  '<b>Watch morale.</b> A company at zero runs for home. Pull it out before then, and strike enemies from behind.',
-  '<b>Saving.</b> The match saves itself every minute and when you leave. Open the menu for more saves, or to keep one as a file.',
-  '<b>Win</b> by taking every Crimson settlement.',
-  '<b>Keys:</b> Space pauses, +/− speed, 1–4 formations, E march, R withdraw, T rout, X hold, F found or build, G all armies, Tab next company, H home, B designer, M menu, Ctrl+S or ⌘S quick save.',
-];
-export const help = (): string => `<ul class="help-list">${HELP.map((line) => `<li>${tr(line)}</li>`).join('')}</ul>`;

@@ -5,17 +5,23 @@ import { Game } from './game/game';
 import { attachInput } from './game/input';
 import { type Match, type Saved, type Slot, encode, erase, setAsideAutosave, slots, write } from './game/save';
 import { levelFor } from './game/levels';
+import { type ScrollMode, loadScrollMode, saveScrollMode } from './game/wheel';
+import { dress } from './render/art';
 import type { GameRenderer } from './render/contract';
+import { icon } from './render/icons';
 import { createRenderer } from './render/renderer';
-import { DIFFICULTY, type Difficulty } from './sim/ai';
-import { TICKS_PER_SECOND } from './sim/types';
+import type { Difficulty } from './sim/ai';
+import { BUILDINGS, UNITS } from './sim/data';
+import { type Kit, TICKS_PER_SECOND } from './sim/types';
 import type { Setup } from './sim/world';
-import { languagePicker } from './ui/fittings';
-import { Hud, help } from './ui/hud';
+import { sound } from './sound';
+import { Ears } from './sound/ears';
+import { difficultyPicker, guide, languagePicker, scrollPicker, volumeDials } from './ui/fittings';
+import { Hud } from './ui/hud';
 import { SaveDesk } from './ui/saves';
 import { esc } from './ui/text';
 import { WorldMap } from './ui/worldmap';
-import { type Campaign, atOpening, conclude, labels, march, newCampaign, nextBeat, region, spoils, whereEarned } from './world/campaign';
+import { type Campaign, atOpening, conclude, march, newCampaign, nextBeat, region, spoils, whereEarned } from './world/campaign';
 import { REALM } from './world/realm';
 
 const viewport = document.getElementById('viewport')!;
@@ -23,6 +29,7 @@ const hudRoot = document.getElementById('hud')!;
 let game: Game | null = null;
 let hud: Hud | null = null;
 let renderer: GameRenderer | null = null;
+let ears: Ears | null = null;
 
 const input = attachInput(() => game, viewport, {
   toggleDesigner: () => hud?.toggleDesigner(),
@@ -36,7 +43,8 @@ const input = attachInput(() => game, viewport, {
 
 function stop(): void {
   hud?.dispose(); map?.dispose(); renderer?.destroy(); editor?.close();
-  game = null; hud = null; map = null; renderer = null;
+  game = null; hud = null; map = null; renderer = null; ears = null;
+  sound.fight(0); sound.hush(false);
   viewport.replaceChildren();
 }
 
@@ -88,12 +96,12 @@ async function start(seed: number, difficulty: Difficulty, setup: Setup = {}, ma
     const r = createRenderer(), g = new Game(r, seed, difficulty, setup, match);
     await r.init(viewport, g.world);
     r.resize(g.view.width, g.view.height);
-    renderer = r; game = g;
+    renderer = r; game = g; ears = new Ears(g);
     preparing = false;
     settled = false; savedTick = -1;
     hud = new Hud(g, hudRoot, {
-      restart: () => void start(seed, g.difficulty, setup), difficulty: (d) => { if (campaign) campaign = { ...campaign, difficulty: d }; }, menu, load: (s, from) => void load(s, from), save: () => snapshot()!,
-      battle: campaign?.battle ? { place: region(REALM, campaign.battle)!.name, unlocks: labels(spoils(REALM, campaign, campaign.battle)), leave: () => { if (!settled) settle(false); showMap(); } } : null,
+      restart: () => void start(seed, g.difficulty, setup), another: () => single(anyMap(), g.difficulty), difficulty: (d) => { if (campaign) campaign = { ...campaign, difficulty: d }; }, menu, load: (s, from) => void load(s, from), save: () => snapshot()!,
+      battle: campaign?.battle ? { place: region(REALM, campaign.battle)!.name, unlocks: won(spoils(REALM, campaign, campaign.battle)), leave: () => { if (!settled) settle(false); showMap(); } } : null,
       earned: (kind, item) => (campaign ? whereEarned(REALM, campaign, kind, item) : tr('Not available yet')),
       test: testing ? { back: edit } : null,
     });
@@ -106,6 +114,8 @@ async function start(seed: number, difficulty: Difficulty, setup: Setup = {}, ma
     hudRoot.innerHTML = `<div class="start-screen"><div class="panel"><div class="panel-title">${tr('The game could not start')}</div><p>${tr('This needs a browser with WebGL turned on. Details are in the console.')}</p><button class="btn primary" onclick="location.reload()">${tr('Reload')}</button></div></div>`;
   }
 }
+
+const won = (kit: Kit): { icon: string; name: string }[] => [...kit.units.map((t) => ({ icon: t, name: tr(UNITS[t].label) })), ...kit.buildings.map((b) => ({ icon: b, name: tr(BUILDINGS[b].label) }))];
 
 function attack(id: string): void {
   const b = march(REALM, campaign!, id, levelFor(id));
@@ -137,49 +147,50 @@ async function load(s: Saved, from: Slot | 'file'): Promise<void> {
   if (s.match) await start(s.match.world.seed, s.difficulty, {}, s.match); else showMap();
 }
 
+const anyMap = () => 1 + Math.floor(Math.random() * 9999);
 function menu(): void {
   autosave();
   stop();
   campaign = null; editing = testing = false;
-  front = { seed: 1 + Math.floor(Math.random() * 9999), opponent: 'normal' };
+  front = { seed: anyMap(), opponent: 'normal' };
   title();
 }
 /** What has been filled in on the title screen and its settings. Both are drawn again often, so it is kept here. */
 let front: { seed: number; opponent: Difficulty } = { seed: 1, opponent: 'normal' };
 function title(): void {
   const resume = slots().some((s) => s.slot === 'auto' && s.info && !s.info.broken);
-  hudRoot.innerHTML = `<div class="start-screen"><form class="panel"><h1 class="panel-title">${tr('Immortal')}</h1>
-    <p class="panel-sub">${tr('Command companies. Hold the land that feeds them.')}</p>
-    <fieldset class="designer-row"><legend>${tr('Opponent')}</legend>${(['easy', 'normal', 'hard'] as const).map((d) => `<label><input type="radio" name="difficulty" value="${d}"${d === front.opponent ? ' checked' : ''} /> ${tr(DIFFICULTY[d].label)}</label>`).join('')}</fieldset>
+  hudRoot.innerHTML = `<div class="start-screen"><div class="panel"><h1 class="panel-title">${tr('Immortal')}</h1>
+    <p class="panel-sub">${tr('Command companies.')}<br>${tr('Hold the land that feeds them.')}</p>
+    ${difficultyPicker(front.opponent)}
     <div class="start-choices">${resume ? `<button type="button" class="btn primary continue" data-act="load:auto">${tr('Continue')}</button>` : ''}
       <button type="button" class="btn${resume ? '' : ' primary'}" data-act="campaign">${tr('New campaign')}</button>
-      <button type="button" class="btn" data-act="settings">${tr('Settings')}</button></div>
-    <details><summary>${tr('How to play')}</summary>${help()}</details></form></div>`;
-  for (const el of hudRoot.querySelectorAll<HTMLInputElement>('input[name=difficulty]')) el.addEventListener('change', () => { front.opponent = el.value as Difficulty; });
+      <button type="button" class="btn" data-act="settings">${tr('Settings')}</button>
+      <button type="button" class="btn" data-act="help">${tr('How to play')}</button></div></div></div>`;
 }
+/** A page behind the title screen: all of them are as wide, and their way back is in the same place. */
+const page = (name: string, body: string, back: string, also = ''): string => `<div class="start-screen"><form class="panel wide"><h2 class="panel-title">${tr(name)}</h2>
+  ${body}<div class="page-foot"><button type="button" class="btn back" data-act="${back}">${icon('withdraw')}${tr('Back')} <span class="key">Esc</span></button>${also}</div></form></div>`;
 
 /** Everything on the title screen that is not for starting to play at once. */
 function settings(): void {
-  hudRoot.innerHTML = `<div class="start-screen"><form class="panel settings"><h2 class="panel-title">${tr('Settings')}</h2>
-    <h3>${tr('Language')}</h3>${languagePicker()}
-    <h3>${tr('Saves and levels')}</h3><div class="start-choices"><button type="button" class="btn" data-act="saves">${tr('Load a save')}</button>
-      <button type="button" class="btn" data-act="editor">${tr('Level editor')}</button></div>
-    <h3>${tr('Single match')}</h3><div class="start-single"><label>${tr('Map number')} <input name="seed" type="number" min="1" max="999999" value="${front.seed}" /></label><button class="btn" type="submit">${tr('Play')}</button></div>
-    <button type="button" class="btn back" data-act="title">${tr('Back')}</button></form></div>`;
+  hudRoot.innerHTML = page('Settings', `<div class="prefs">${languagePicker()}${volumeDials()}${scrollPicker(loadScrollMode())}
+    <div class="pref"><b>${tr('Saves and levels')}</b><div class="pref-picks"><button type="button" class="btn" data-act="saves">${tr('Load a save')}</button><button type="button" class="btn" data-act="editor">${tr('Level editor')}</button></div></div>
+    <div class="pref"><b>${tr('Single match')}</b><div class="pref-picks"><label>${tr('Map number')} <input name="seed" type="number" min="1" max="999999" value="${front.seed}" /></label><button class="btn" type="submit">${tr('Play')}</button></div>
+      <small>${tr('The same number always gives the same map.')}</small></div></div>`, 'title');
   const seed = hudRoot.querySelector<HTMLInputElement>('input[name=seed]')!;
   seed.addEventListener('input', () => { front.seed = Number(seed.value) || front.seed; });
-  hudRoot.querySelector('form')!.addEventListener('submit', (e) => {
-    e.preventDefault();
-    setAsideAutosave();
-    void start(front.seed, front.opponent);
-  });
+  hudRoot.querySelector('form')!.addEventListener('submit', (e) => { e.preventDefault(); single(front.seed, front.opponent); });
+}
+/** One match on a map of its own, with no campaign around it. */
+function single(seed: number, difficulty: Difficulty): void {
+  setAsideAutosave();
+  void start(seed, difficulty);
 }
 
 /** Saves, reached from the settings. */
 let desk: SaveDesk | null = null;
 function saves(problem = ''): void {
-  hudRoot.innerHTML = `<div class="start-screen"><div class="panel wide"><div class="panel-title">${tr('Load a save')}</div>
-    ${desk!.html()}<p class="load-error" role="alert">${esc(problem)}</p><button class="btn" data-act="settings">${tr('Back')}</button></div></div>`;
+  hudRoot.innerHTML = page('Load a save', `${desk!.html()}<p class="load-error" role="alert">${esc(problem)}</p>`, 'settings');
 }
 // Buttons on the title screens. The HUD and the world map handle their own.
 hudRoot.addEventListener('click', (e) => {
@@ -191,11 +202,15 @@ hudRoot.addEventListener('click', (e) => {
   if (verb === 'title') title();
   else if (verb === 'settings') settings();
   else if (verb === 'language') { choose(arg); settings(); }
+  else if (verb === 'scroll') { saveScrollMode(arg as ScrollMode); settings(); }
+  else if (verb === 'difficulty') { front.opponent = arg as Difficulty; title(); }
+  else if (verb === 'help') hudRoot.innerHTML = page('How to play', guide(), 'title');
   else if (verb === 'saves') { desk.reopen(); saves(); }
   else if (verb === 'editor') edit();
   else if (verb === 'campaign') { setAsideAutosave(); campaign = newCampaign(REALM, front.opponent); begin(); }
 });
 
+addEventListener('keydown', (e) => { if (e.code === 'Escape') hudRoot.querySelector<HTMLElement>('.start-screen .back')?.click(); });
 addEventListener('resize', () => {
   if (!game || !renderer) return;
   game.view.width = innerWidth; game.view.height = innerHeight;
@@ -208,16 +223,22 @@ function loop(now: number): void {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   if (game) {
-    input.update(dt); game.frame(dt); hud?.update(dt);
+    input.update(dt); game.frame(dt); hud?.update(dt); ears?.listen(dt);
     if (game.world.winner !== null && !settled) settle(game.world.winner === 0);
     else if (!settled && game.world.tick - savedTick >= 60 * TICKS_PER_SECOND) autosave();
   }
+  // The level editor is a workshop, and quiet.
+  else if (!preparing) sound.scene(editing ? null : 'realm', !!map);
+  sound.update(dt);
   requestAnimationFrame(loop);
 }
+// Browsers stay silent until the player does something.
+for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => sound.wake(), { capture: true, passive: true });
+addEventListener('click', (e) => { if ((e.target as HTMLElement).closest?.('button, summary, input[type=radio]')) sound.play('click'); }, true);
 requestAnimationFrame(loop);
 
 // ?seed=7&difficulty=hard starts straight away, which makes a map shareable.
 const q = new URLSearchParams(location.search);
 if (q.has('seed')) void start(Number(q.get('seed')) || 1, (['easy', 'normal', 'hard'].includes(q.get('difficulty') ?? '') ? q.get('difficulty') : 'normal') as Difficulty);
-else menu();
-if (import.meta.env.DEV) Object.defineProperty(window, '__game', { get: () => game });
+else { menu(); setTimeout(() => void dress().catch(() => {}), 400); }
+if (import.meta.env.DEV) { Object.defineProperty(window, '__game', { get: () => game }); Object.assign(window, { __sound: sound }); }

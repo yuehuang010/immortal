@@ -197,10 +197,18 @@ function banner(g:Brush,x:number,y:number,owner:PlayerId){
   g.save();g.translate(x-38,y-14);
   const p=pen(g);
   p('#372112',5,0,11,0,-67);p('#ffd480',2,-1,9,-1,-67);
-  const cloth=[0,-60,-19,-63,-47,-57,-37,-44,-48,-29,-19,-35,0,-32,0,-60];
-  p('#381812',6,...cloth);p(flags[owner],0,...cloth);p('#ffd883',2,...cloth);
-  p('#210f174f',0,-19,-61,-12,-59,-12,-35,-19,-36);
-  p('#ffeba8',0,-23,-58,-20,-51,-14,-49,-20,-46,-23,-39,-26,-46,-32,-49,-26,-51);
+  if(owner===0){
+    const cloth=[0,-60,-19,-63,-47,-57,-37,-44,-48,-29,-19,-35,0,-32,0,-60];
+    p('#381812',6,...cloth);p(flags[owner],0,...cloth);p('#ffd883',2,...cloth);
+    p('#210f174f',0,-19,-61,-12,-59,-12,-35,-19,-36);
+    p('#ffeba8',0,-23,-58,-20,-51,-14,-49,-20,-46,-23,-39,-26,-46,-32,-49,-26,-51);
+  }else{
+    // Land still to be fought for has a hanging shield of cloth with crossed swords, so that shape tells it apart as well as colour.
+    const cloth=[0,-62,-42,-62,-42,-34,-21,-20,0,-34,0,-62];
+    p('#381812',6,...cloth);p(flags[owner],0,...cloth);p('#ffd883',2,...cloth);
+    for(const s of [-1,1]){const at=(a:number,b:number)=>[-21+s*a,b];
+      p('#ffefc0',4,...at(-11,-56),...at(8,-35));p('#ffefc0',3,...at(1,-35),...at(9,-42));p('#ffefc0',4,...at(8,-35),...at(11,-31));}
+  }
   p('#ffcf64',0,-5,-66,0,-74,5,-66,0,-60);
   g.restore();
 }

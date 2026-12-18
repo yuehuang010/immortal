@@ -6,7 +6,7 @@ import type { CompanyDesign, SoldierType } from '../sim/types';
 const KEY = 'immortal.designs.v2', OLD_KEY = 'immortal.designs.v1';
 export const DEFAULTS: CompanyDesign[] = [
   { name: 'Levy', front: 'footman', support: [null, null] },
-  { name: 'Vanguard', front: 'footman', support: ['archer', 'archer'] },
+  { name: 'Bowguard', front: 'footman', support: ['archer', 'archer'] },
   { name: 'Spearwall', front: 'spearman', support: ['archer', 'archer'] },
   { name: 'Ironclad', front: 'shieldbearer', support: ['archer', 'priest'] },
   { name: 'Outriders', front: 'lancer', support: [null, null] },
@@ -16,11 +16,13 @@ const valid = (d: CompanyDesign) =>
   !!d && typeof d.name === 'string' && UNITS[d.front]?.role === 'front' && Array.isArray(d.support) && d.support.length === 2 &&
   d.support.every((s) => s === null || COMPANY_TYPES.includes(s));
 
+/** This one was once called as the elite footmen are. */
+const clear = (list: CompanyDesign[]) => { for (const d of list) if (d.name === 'Vanguard' && d.front === 'footman') d.name = 'Bowguard'; return list; };
 export function loadDesigns(): CompanyDesign[] {
   try {
     let list = JSON.parse(localStorage.getItem(KEY) ?? 'null');
     if (!list) { list = JSON.parse(localStorage.getItem(OLD_KEY) ?? 'null'); renamed(list); }
-    if (Array.isArray(list) && list.length && list.every(valid)) return list;
+    if (Array.isArray(list) && list.length && list.every(valid)) return clear(list);
   } catch { /* storage unavailable or corrupt: use defaults */ }
   return structuredClone(DEFAULTS);
 }

@@ -219,7 +219,7 @@
  "goals": [
   {
    "id": "march",
-   "text": "Click your company, then right-click the road ahead to march",
+   "text": "Click your company, then right-click (two-finger click) the road ahead to march",
    "optional": false,
    "hidden": false
   },

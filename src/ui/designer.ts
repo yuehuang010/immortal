@@ -1,4 +1,5 @@
 import { listed, tr } from '../i18n';
+import { PLURAL } from './describe';
 import { esc } from './text';
 import { type DesignBook, place, type SupportSlot, type Target } from '../game/designs';
 import type { Game, Speed } from '../game/game';
@@ -11,9 +12,7 @@ import { hasBuilding, slotOffset } from '../sim/world';
 interface Drag { type: SoldierType; from: SupportSlot | null; x: number; y: number; moved: boolean; over: Target | null; ghost: HTMLElement | null }
 
 const MAX_DESIGNS = 10;
-const CLASS_NAMES: Record<UnitClass, string> = { infantry: 'infantry', spear: 'spears', heavy: 'plate', cavalry: 'cavalry', ranged: 'archers', caster: 'mages', beast: 'beasts' };
-const PLURAL: Partial<Record<SoldierType, string>> = { footman: 'Footmen', spearman: 'Spearmen', shieldbearer: 'Shieldbearers', lancer: 'Lancers', archer: 'Archers', mage: 'Mages', priest: 'Priests', assassin: 'Assassins',
-  vanguard: 'Vanguards', halberdier: 'Halberdiers', ironguard: 'Ironguard', knight: 'Knights', sentinel: 'Sentinels', embermage: 'Embermages', archbishop: 'Archbishops', nightblade: 'Nightblades' };
+const CLASS_NAMES: Record<UnitClass, string> = { infantry: 'Footmen', spear: 'Spearmen', heavy: 'Shieldbearers', cavalry: 'Lancers', ranged: 'Archers', caster: 'Mages', beast: 'Beasts' };
 /** What a soldier does that its numbers do not show. */
 const TRICK: Partial<Record<SoldierType, string>> = { priest: 'Heals the company', assassin: 'Kills the weakest' };
 
@@ -279,7 +278,7 @@ export class Designer {
   // -------------------------------------------------------------- markup
 
   html(): string {
-    if (!this.recruits()) return `<div class="modal-back"><div class="panel designer" role="dialog" aria-label="${tr('Company designer')}"><div class="panel-title">${icon('seal')}${tr('Muster table')}</div>
+    if (!this.recruits()) return `<div class="modal-back"><div class="panel designer" role="dialog" aria-label="${tr('Design companies')}"><div class="panel-title">${icon('seal')}${tr('Design companies')}</div>
       <p class="muster-none">${tr('You have no soldiers to design with yet. Win your first battle to unlock some.')}</p><div class="designer-row"><button class="btn primary" data-act="close">${tr('Close')}</button></div></div></div>`;
     const { book, g } = this, d = this.drag?.moved ? this.drag : null;
     const preview = d?.over ? place(this.draft, d.type, d.over, d.from) : null;
@@ -290,6 +289,8 @@ export class Designer {
     const rank = (both: SoldierType[]) => `<div class="unit-rank">${both.map(card).join('')}</div>`;
     const ranks = (list: SoldierType[]) => list.filter((t) => !UNITS[t].eliteOf).map((t) => [t, eliteFor(t)!].filter((q) => !this.locked(q))).filter((both) => both.length);
     const fronts = ranks(FRONT_TYPES), backs = ranks(SUPPORT_TYPES), spare = 8 - fronts.length - backs.length, usable = this.usable();
+    const veterans = (list: SoldierType[][]) => (list.some((both) => both.length > 1) ? `<em data-tip="${tr('The same soldiers, better trained. They cost more.')}">${tr('Elite')} <small>${tr('stronger, costs more')}</small></em>` : '');
+    const more = [...FRONT_TYPES, ...SUPPORT_TYPES].some((t) => !UNITS[t].eliteOf && this.locked(t));
     // Rows keep their usual height however few there are.
     const rows = (n: number) => (n ? `auto repeat(${n}, minmax(0, 1fr)) ` : ''), list = `grid-template-rows:${rows(fronts.length)}${rows(backs.length)}${spare ? `minmax(0, ${spare}fr)` : ''}`;
     const card = (t: SoldierType) => {
@@ -300,7 +301,7 @@ export class Designer {
         <span class="unit-art">${icon(t)}</span><span class="unit-copy"><span class="unit-name">${tr(u.label)}</span>
         ${best ? '' : `${locked ? `<span class="unit-role">${plain}</span>` : ''}
         <span class="unit-note">${locked ? esc(locked) : plain}</span>`}</span>
-        <span class="cost">${icon('gold')}${isFront(t) ? `${u.cost * FRONT_COUNT}` : u.cost}</span></button>`;
+        ${best && locked ? `<span class="unit-note">${esc(locked)}</span>` : ''}<span class="cost">${icon('gold')}${isFront(t) ? `${u.cost * FRONT_COUNT}` : u.cost}</span></button>`;
     };
 
     // Posts use the real battle formation, turned so the enemy is at the top.
@@ -317,7 +318,7 @@ export class Designer {
         ${t && !d ? `<button class="post-clear" data-act="muster:clear:${i}" aria-label="${tr`Remove ${tr(UNITS[t].label)}`}">${icon('close')}</button>` : ''}</div>`;
     }).join('');
 
-    const hint = !d ? (this.picked ? tr('Click any soldier to put it in this post.') : tr('Drag a unit onto the field, or click it.'))
+    const hint = !d ? (this.picked ? tr('Click any soldier to put it in this post.') : backs.length ? tr('Drag a unit onto the field, or click it.') : tr`${tr(PLURAL[fronts[0][0]]!)} can stand in support too.`)
       : d.over?.kind === 'out' ? tr('Let go to dismiss this soldier.')
       : d.over?.kind === 'front' ? tr`${tr(PLURAL[d.type]!)} will fill all four front posts.`
       : isFront(d.type) ? (d.over ? tr`One ${tr(UNITS[d.type].label)} will stand in support.` : tr('Drop it on the front line, or on a support post.'))
@@ -333,13 +334,13 @@ export class Designer {
       .map(([k, v]) => `<span class="upkeep" data-tip="${tr`${+v.toFixed(2)} ${tr(k)} upkeep`}">${icon(k)}${+v.toFixed(2)}</span>`).join('') || `<span class="upkeep">${tr('None')}</span>`;
     const { at: town, why } = this.town(shown);
 
-    return `<div class="modal-back"><div class="muster panel" role="dialog" aria-label="${tr('Company designer')}">
-      <header class="muster-head"><div class="panel-title">${icon('seal')}${tr('Muster table')}</div>
+    return `<div class="modal-back"><div class="muster panel" role="dialog" aria-label="${tr('Design companies')}">
+      <header class="muster-head"><div class="panel-title">${icon('seal')}${tr('Design companies')}</div>
         <div class="muster-roster">${usable.map((i) => [book.designs[i], i] as const).map(([q, i]) => `<button class="roster${i === this.index ? ' active' : ''}" data-act="muster:open:${i}" aria-pressed="${i === this.index}">${icon(q.front)}<span>${esc(tr(q.name))}</span></button>`).join('')}</div>
         <button class="roster new" data-act="muster:new" aria-label="${tr('New company design')}">${icon('found')}<span>${tr('New')}</span></button>
         <button class="btn muster-close" data-act="close" aria-label="${tr('Close')}">${icon('close')}</button></header>
       <div class="muster-body">
-        <aside class="muster-units" aria-label="${tr('Units')}" style="${list}"><h3>${tr('Front line')} <small>${tr('four alike, or one in support')}</small></h3>${fronts.map(rank).join('')}${backs.length ? `<h3>${tr('Support')} <small>${tr('one per post')}</small></h3>${backs.map(rank).join('')}` : ''}</aside>
+        <aside class="muster-units" aria-label="${tr('Units')}" style="${list}"><h3><span>${tr('Front line')} <small>${tr('fills all four front places')}</small></span>${veterans(fronts)}</h3>${fronts.map(rank).join('')}${backs.length ? `<h3><span>${tr('Support')} <small>${tr('fills one support place')}</small></span>${veterans(backs)}</h3>${backs.map(rank).join('')}` : ''}${more ? `<p class="muster-more">${tr('More units join as you win realms.')}${!g && !this.locked('engineer') ? `${tr(' ')}${tr('Engineers are mustered in a town.')}` : ''}</p>` : ''}</aside>
         <section class="muster-field${d ? ' live' : ''}" aria-label="${tr('Formation')}">
           <span class="field-label ahead">${tr('Enemy')}</span>
           <div class="rank-rail" aria-hidden="true" style="${at(1)}"><i></i></div>${front}
@@ -357,7 +358,7 @@ export class Designer {
           <div class="muster-upkeep"><span>${tr('Upkeep')}</span>${upkeep}</div></div>
           <div class="record-actions">
           ${g ? `<button class="btn primary muster-go" data-act="muster:recruit"${town ? '' : ' disabled'}>${icon('company')}<span>${town ? tr`Muster at ${esc(tr(town.name))}` : esc(why)}</span></button>` : `<p class="muster-later">${tr('Saved. Muster it from your settlements in battle.')}</p>`}
-          <div class="muster-tools"><button class="btn" data-act="muster:undo"${this.undo.length ? '' : ' disabled'}>${tr('Undo')}</button><button class="btn" data-act="muster:copy">${tr('Copy')}</button><button class="btn${this.armed ? ' armed' : ''}" data-act="muster:delete"${usable.length > 1 ? '' : ' disabled'}>${this.armed ? tr('Confirm?') : tr('Delete')}</button></div>
+          <div class="muster-tools"><button class="btn" data-act="muster:undo"${this.undo.length ? '' : ' disabled'}>${tr('Undo')}</button><button class="btn" data-act="muster:copy">${tr('Copy')}</button><button class="btn${this.armed ? ' armed' : ''}" data-act="muster:delete"${usable.length > 1 ? '' : ` disabled data-tip="${tr('You need at least one company.')}"`}>${this.armed ? tr('Confirm?') : tr('Delete')}</button></div>
         </div></aside></div></div></div>`;
   }
 }

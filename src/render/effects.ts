@@ -47,6 +47,8 @@ export function effects() {
   const queue: { e: Event; age: number; duration: number; due: number }[] = [];
   const recoil = new Map<number, number>();
   function add(e: Event, tick = 0) {
+    // Fresh news takes the place of what was still being said about the same spot.
+    if (notices[e.type]) for (let i = queue.length - 1; i >= 0; i--) if (notices[queue[i].e.type] && Math.hypot(queue[i].e.x - e.x, queue[i].e.y - e.y) < 4) queue.splice(i, 1);
     const duration =
       e.type === 'projectile'
         ? e.ticks / TICKS_PER_SECOND

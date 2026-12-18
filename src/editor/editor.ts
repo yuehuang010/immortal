@@ -199,7 +199,7 @@ export class Editor {
         <button data-act="fillmode" ${on(t.kind === 'fill')}${tip('Fill all joined ground of one kind')}>Fill</button></div>
       <label class="ed-tick"${tip('Every stroke is repeated on the opposite side, turned half way round, for a fair field')}><input type="checkbox" data-set="!mirror" data-type="yes"${this.mirror ? ' checked' : ''}><span>Paint both sides</span></label>
       <h3>Add for</h3><div class="ed-sides">${([0, 1, 2] as PlayerId[]).map((p) => `<button data-act="side:${p}" class="owner-${p}${this.side === p ? ' chosen' : ''}" aria-pressed="${this.side === p}">${SIDES[p]}</button>`).join('')}</div>
-      <div class="ed-things"><button data-act="tool:town" ${on(t.kind === 'town')}>${icon('stable')}Settlement</button>${PLACED.map((f) => `<button data-act="company:${f}" ${on(t.kind === 'company' && t.front === f)}>${icon(f)}${f === 'footman' ? 'Company' : { wolf: 'Wolves', brigand: 'Brigands', ogre: 'Ogres', settler: 'Settlers' }[f as 'wolf']}</button>`).join('')}
+      <div class="ed-things"><button data-act="tool:town" ${on(t.kind === 'town')}>${icon('village')}Settlement</button>${PLACED.map((f) => `<button data-act="company:${f}" ${on(t.kind === 'company' && t.front === f)}>${icon(f)}${f === 'footman' ? 'Company' : { wolf: 'Wolves', brigand: 'Brigands', ogre: 'Ogres', settler: 'Settlers' }[f as 'wolf']}</button>`).join('')}
         ${(['gold', 'stone', 'wood', 'iron', 'mana'] as const).map((k) => `<button data-act="site:${k}" ${on(t.kind === 'site' && t.site === k)}>${icon(k)}${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>
       <h3>For triggers</h3><button data-act="tool:area" ${on(t.kind === 'area')}${tip('Drag out a rectangle that triggers can refer to')}>Area</button>`);
 

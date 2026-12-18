@@ -47,10 +47,18 @@ export class Game {
     this.view = {
       viewer: this.me, camera: saved?.camera ?? { x: home.x, y: home.y, zoom: Math.min(56, Math.max(34, (innerWidth / 1440) * 34)) }, width: innerWidth, height: innerHeight,
       selectedCompanies: this.selected, selectedSettlement: null, hoverCompany: null, hoverSettlement: null,
-      dragBox: null, placement: null, showSupply: false, revealAll: false,
+      dragBox: null, placement: null, aim: null, pointOut: saved ? null : companies.find((c) => mine(c) && c.kind === 'army')?.id ?? null, showSupply: false, revealAll: false,
     };
     this.view.revealAll = this.world.winner !== null;
+    if (!saved) this.uncover(home);
     this.clampCamera();
+  }
+
+  /** Open the match a little higher or lower if that brings a site near home out from under the bar along the top. */
+  private uncover(home: { x: number; y: number }): void {
+    const { camera: c, height } = this.view, bar = 72, half = height / 2 / c.zoom, reach = 1.4;
+    const hidden = this.world.sites.filter((s) => Math.abs(s.x - home.x) < innerWidth / 2 / c.zoom && s.y - reach < c.y - half + bar / c.zoom && s.y + reach > c.y - half).map((s) => c.y - half + bar / c.zoom - (s.y - reach));
+    if (hidden.length) c.y -= Math.min(3.5, Math.max(...hidden));
   }
 
   setDifficulty(d: Difficulty): void { this.difficulty = d; this.ai.setDifficulty(d); }
@@ -111,6 +119,7 @@ export class Game {
   }
 
   selectCompanies(ids: number[], add = false): void {
+    if (ids.length) this.view.pointOut = null;
     if (!add) this.selected.clear();
     for (const id of ids) if (add && ids.length === 1 && this.selected.has(id)) this.selected.delete(id); else this.selected.add(id);
     // Militia are only ever selected alone, so group orders stay clean.
@@ -138,6 +147,7 @@ export class Game {
     if (m === 'march' && this.selection().length && this.selection().every(inCombat)) { this.onRefusal(tr('In combat: withdraw or rout only')); return; }
     this.mode = m;
     if (m !== 'found') this.view.placement = null;
+    if (m !== 'march' && m !== 'withdraw') this.view.aim = null;
   }
   setSpeed(s: Speed): void {
     if (s) this.lastSpeed = s;

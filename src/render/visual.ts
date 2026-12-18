@@ -122,7 +122,7 @@ refreshVision(w);
 if (params.has('zoom')) v.camera.zoom = Number(params.get('zoom'));
 async function run() {
   await r.init(document.querySelector('#viewport')!, w);
-  const hud = scene === 'hud' ? new Hud(game, document.querySelector('#hud')!, { menu() {}, restart() {}, difficulty() {}, load() {}, save: () => "", battle: null, test: null, earned: () => 'Not available yet' }) : null;
+  const hud = scene === 'hud' ? new Hud(game, document.querySelector('#hud')!, { menu() {}, restart() {}, another() {}, difficulty() {}, load() {}, save: () => "", battle: null, test: null, earned: () => 'Not available yet' }) : null;
   if (params.has('designer')) hud?.toggleDesigner();
   function resize() {
     v.width = innerWidth;

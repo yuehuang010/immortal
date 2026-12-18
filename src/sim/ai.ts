@@ -7,9 +7,9 @@ import { companyRoster, isVisible } from './world';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export const DIFFICULTY: Record<Difficulty, { label: string; says: string }> = {
-  easy: { label: 'Easy', says: 'Crimson earns less, thinks slowly and leaves your towns alone for 11 minutes.' },
-  normal: { label: 'Normal', says: 'Crimson earns as much as you do and marches on your towns after 7 minutes.' },
-  hard: { label: 'Hard', says: 'Crimson earns a quarter more, thinks fast and marches on your towns after 4 minutes.' },
+  easy: { label: 'Easy', says: 'The enemy earns less, thinks slowly and leaves your towns alone for 11 minutes.' },
+  normal: { label: 'Normal', says: 'The enemy earns as much as you do and marches on your towns after 7 minutes.' },
+  hard: { label: 'Hard', says: 'The enemy earns a quarter more, thinks fast and marches on your towns after 4 minutes.' },
 };
 /** `truce`: minutes before it marches on enemy settlements. It still fights over sites and free villages. `DIFFICULTY` tells the player about these. */
 const TUNE = {

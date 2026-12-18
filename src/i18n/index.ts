@@ -48,7 +48,8 @@ const has = (key: string): boolean => !!words && Object.hasOwn(words, key);
 export function tr(text: string | TemplateStringsArray, ...values: (string | number)[]): string {
   const key = typeof text === 'string' ? text : text.reduce((all, part, i) => `${all}{${i - 1}}${part}`);
   const out = has(key) ? words![key] : key;
-  return typeof text === 'string' ? out : out.replace(/\{(\d+)\}/g, (_, i) => String(values[+i]));
+  // Set with a typographer's apostrophe, as in a book.
+  return (typeof text === 'string' ? out : out.replace(/\{(\d+)\}/g, (_, i) => String(values[+i]))).replace(/(\p{L})'(\p{L})/gu, '$1’$2');
 }
 
 /** Several things in a row: "Spearman, Archer". */

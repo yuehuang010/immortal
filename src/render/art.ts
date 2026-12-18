@@ -41,26 +41,24 @@ export async function loadTowns(): Promise<HTMLCanvasElement> {
 }
 
 // Isolate the blue fabric by chroma and preserve the painter's highlights.
-export function heraldry(img: Sheet, owner: number) {
-  const ctx = surface(img.width, img.height);
+export async function heraldry(img: Sheet, owner: number) {
+  const ctx = surface(img.width, img.height), { width } = img;
   ctx.drawImage(img, 0, 0);
-  const pixels = ctx.getImageData(0, 0, img.width, img.height),
-    d = pixels.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] < 35) {
-      d[i + 3] = 0;
-      continue;
+  // A strip at a time, since the soldiers' sheet alone is millions of pixels.
+  for (let y = 0; y < img.height; y += 256) {
+    const pixels = ctx.getImageData(0, y, width, Math.min(256, img.height - y)), d = pixels.data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 35) { d[i + 3] = 0; continue; }
+      const r = d[i], g = d[i + 1], b = d[i + 2], sat = Math.min(b - r, b - g);
+      if (sat < 14) continue;
+      const k = Math.min(1, (sat - 14) / 32);
+      d[i] += ((owner === 0 ? r : owner === 1 ? b * 1.16 : b) - r) * k;
+      d[i + 1] += ((owner === 0 ? g * 1.26 : owner === 1 ? r * 0.93 : b * 0.75) - g) * k;
+      d[i + 2] += ((owner === 0 ? b * 1.1 : owner === 1 ? g * 0.53 : r) - b) * k;
     }
-    const r = d[i],
-      g = d[i + 1],
-      b = d[i + 2],
-      sat = Math.min(b - r, b - g);
-    if (sat < 14) continue;
-    const k = Math.min(1, (sat - 14) / 32);
-    const rgb = owner === 0 ? [r, g * 1.26, b * 1.1] : owner === 1 ? [b * 1.16, r * 0.93, g * 0.53] : [b, b * 0.75, r];
-    for (let j = 0; j < 3; j++) d[i + j] += (rgb[j] - d[i + j]) * k;
+    ctx.putImageData(pixels, 0, y);
+    await breathe();
   }
-  ctx.putImageData(pixels, 0, 0);
   return ctx.canvas;
 }
 
@@ -75,7 +73,7 @@ export function flag(id: number) {
     [
       'M2 3H22V17L12 25 2 17Z',
       'M2 3H22V24L12 19 2 24Z',
-      'M2 4H22V20H2Z',
+      'M12 2 21 5Q21 18 12 24Q3 18 3 5Z', // nobody's: a plain shield without a sign
       'M2 23V3Q7 1 12 4T22 4V17Q17 19 12 17T4 17V23Z',
     ][id],
   );
@@ -88,7 +86,7 @@ export function flag(id: number) {
   ctx.lineWidth = 0.95;
   ctx.stroke(p);
   ctx.fillStyle = '#fffce0';
-  if (id !== 3)
+  if (id < 2)
     ctx.fill(
       new Path2D(
         [
@@ -119,6 +117,15 @@ export async function breathe() {
   sliceEnds = performance.now() + 12;
 }
 
+/** The towns at the size of an icon, in each side's colours: the painting itself flies the player's blue. Made once, in a moment. */
+export const townIcons: string[] = [];
+let painting: Promise<void> | null = null;
+export const paintTownIcons = (): Promise<void> => (painting ??= load('town').then(async (img) => {
+  const g = surface(480, 480);
+  g.drawImage(img, 0, 0, 480, 480);
+  for (let id = 0; id < 3; id++) townIcons[id] = (await heraldry(g.canvas, id)).toDataURL('image/webp', 0.9);
+}));
+
 /** The square cell of a pose, as in scripts/poses.mjs. */
 const CELL = 220;
 const HOST = 0.5, PLOT = 96, EDGE = 6;
@@ -131,18 +138,13 @@ async function dyed() {
     Array.from({ length: n * rows }, (_, i) => [((i % n) * img.width) / n, (Math.floor(i / n) * img.height) / rows, img.width / n, img.height / rows] as const);
   const rects = Object.values(places).map(([x, y, w, h]) => [x, y, w, h] as const);
   const suns: Record<string, HTMLCanvasElement> = {};
-  for (const [name, img, cells, side, strength, rim] of [
-    ['poses', poses, rects, -1, 1, 1], ['posesLeft', poses, rects, 1, 1, 1], ['host', host, grid(host, 4), -1, 1, 1], ['hostLeft', host, grid(host, 4), 1, 1, 1],
-    ['town', town, grid(town, 3, 4), -1, 0.6, 0], ['land', land, grid(land, 3), -1, 0.8, 0.4],
-  ] as const) {
-    await breathe();
-    suns[name] = sunlight(img, [...cells], side, strength, rim);
-  }
+  for (const [name, img, cells, sides, strength, rim] of [
+    ['poses', poses, rects, [-1, 1], 1, 1], ['host', host, grid(host, 4), [-1, 1], 1, 1], ['town', town, grid(town, 3, 4), [-1], 0.6, 0], ['land', land, grid(land, 3), [-1], 0.8, 0.4],
+  ] as const) [suns[name], suns[name + 'Left']] = await sunlight(img, [...cells], sides, strength, rim, breathe);
   const sides: Record<'poses' | 'posesLeft' | 'host' | 'hostLeft' | 'town', HTMLCanvasElement>[] = [];
   let shades!: Record<'poses' | 'host' | 'town' | 'land', HTMLCanvasElement>;
   for (let id = 0; id < 3; id++) {
-    const dye = async (img: Sheet) => { await breathe(); return heraldry(img, id); };
-    const sheet = { poses: await dye(poses), host: await dye(host), town: await dye(town) };
+    const sheet = { poses: await heraldry(poses, id), host: await heraldry(host, id), town: await heraldry(town, id) };
     // The first paintings are far larger than they are ever drawn, so half size is plenty.
     sides.push({
       poses: lit(sheet.poses, suns.poses), posesLeft: lit(sheet.poses, suns.posesLeft),
@@ -153,12 +155,18 @@ async function dyed() {
   return { sides, shades, land: lit(land, suns.land), grass, bridge };
 }
 let wardrobe: ReturnType<typeof dyed> | null = null;
+/** Start on the sheets before they are needed. It works in short slices, so the title screen stays quick. */
+export function dress(): ReturnType<typeof dyed> {
+  if (!wardrobe) {
+    const w = wardrobe = dyed();
+    // If it failed, the next battle tries again.
+    w.catch(() => (wardrobe = null));
+  }
+  return wardrobe;
+}
 
 export async function artwork() {
-  wardrobe ??= dyed();
-  // If it failed, the next battle tries again.
-  wardrobe.catch(() => (wardrobe = null));
-  const { sides, shades, land, grass, bridge } = await wardrobe;
+  const { sides, shades, land, grass, bridge } = await dress();
   const frames: Record<string, Texture> = {};
   /** The same names again: soldiers lit for facing left, and the outline of everything that throws a shadow. */
   const left: typeof frames = {}, shadows: typeof frames = {};

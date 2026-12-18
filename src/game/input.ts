@@ -71,6 +71,8 @@ export function attachInput(getGame: () => Game | null, host: HTMLElement, hooks
       const p = screenToWorld(g.view, mouse.x, mouse.y), x = Math.floor(p.x) + 0.5, y = Math.floor(p.y) + 0.5, outpost = g.builder()?.design.front === 'engineer';
       g.view.placement = { x, y, outpost, valid: whyNotFound(g.world, g.me, x, y, outpost) === null };
     }
+    const at = g.mode === 'march' || g.mode === 'withdraw' ? screenToWorld(g.view, mouse.x, mouse.y) : null;
+    g.view.aim = at && mouse.inside ? { ...at, kind: g.mode as 'march' } : null;
     const hostile = (c && c.owner !== g.me) || (s && s.owner !== g.me);
     host.style.cursor = g.mode !== 'normal' ? 'crosshair' : hostile && g.selected.size ? 'crosshair' : c || s ? 'pointer' : 'default';
   };

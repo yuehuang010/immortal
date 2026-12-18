@@ -24,6 +24,10 @@ export interface ViewState {
   dragBox: { x0: number; y0: number; x1: number; y1: number } | null;
   /** Ghost shown while choosing where a village, or an outpost, is to stand. */
   placement: { x: number; y: number; valid: boolean; outpost: boolean } | null;
+  /** Where the pointer is while the player chooses a place to go to. */
+  aim: { x: number; y: number; kind: 'march' | 'withdraw' } | null;
+  /** A company to point out to a player who has not chosen one yet. */
+  pointOut: number | null;
   /** Draw supply territory strongly (held key or placement); otherwise only a subtle border. */
   showSupply: boolean;
   /** Fog off, for debugging and after the match ends. */

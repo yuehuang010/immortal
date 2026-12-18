@@ -169,7 +169,7 @@
 /* A soldier with its elite form beside it. */
 .unit-rank {
   display: grid;
-  grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   gap: 5px;
   min-height: 0;
 }
@@ -505,9 +505,9 @@
   left: 83.333%;
 }
 .muster-hint {
-  bottom: 2%;
+  bottom: 5px;
   margin: 0;
-  padding: 6px 20px;
+  padding: 3px 20px;
   font-size: 1em;
   text-align: center;
   max-width: 90%;
@@ -970,3 +970,42 @@
 .unit-rank:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
 .muster .unit-card:only-child { grid-template-columns: 13.2% 1fr auto; }
 .muster-none { padding: 34px 20px; text-align: center; font-size: 18px; }
+/* Elite forms stand in a column of their own, under their own name. */
+.muster-units h3 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 5px; align-items: baseline; }
+.muster-units h3::after { content: none; }
+.muster-units h3 span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.muster-units h3 small { font-size: 0.72em; white-space: nowrap; }
+.muster-units h3:not(:has(em)) { grid-template-columns: 1fr; }
+.muster-units h3 em { font: inherit; font-size: 0.86em; border-left: 2px solid #d8a64e; padding-left: 8px; }
+.muster-more { margin: 4px 0 0; align-self: end; font-style: italic; color: #ffebc6; }
+/* What cannot be mustered yet looks it, and says why where its price would be. */
+.unit-card.locked .unit-art svg { filter: grayscale(0.85) brightness(0.78); }
+.unit-card.locked .cost { filter: grayscale(0.7); opacity: 0.85; }
+.unit-card.elite.locked .cost { display: none; }
+.unit-card.elite.locked > .unit-note { align-self: start; font-size: 12px; line-height: 1.1; }
+.muster .muster-hint { width: max-content; max-width: 94%; }
+.unit-card.elite .unit-name { font-size: clamp(11.5px, 0.86em, 16px); letter-spacing: -0.01em; }
+@media (max-height: 760px), (max-width: 1250px) {
+  .unit-card.locked .unit-role { display: none; }
+  .muster .unit-card.elite { grid-template-columns: 27% 1fr; column-gap: 6px; }
+}
+/* All six companies fit a small window without their pictures. */
+@media (max-width: 1150px) {
+  .muster-head .panel-title { font-size: 20px; }
+  .muster .roster:not(.active, .new) svg { display: none; }
+}
+.muster-units h3 em { display: grid; }
+.muster-units h3 em small { font: italic normal 0.78em var(--text); color: #ffebc6; white-space: normal; line-height: 1.1; }
+.versus { padding-left: 17px; }
+.versus b { margin-left: -17px; }
+.muster-upkeep > .upkeep { font: inherit; }
+.unit-card:not(.elite) { position: relative; }
+.unit-card:not(.elite) .cost { position: absolute; right: 8px; top: 6px; display: flex; align-items: center; gap: 4px; }
+.unit-card:not(.elite) .unit-copy { grid-column: 2 / -1; }
+.unit-card:not(.elite) .cost svg { width: 18px; height: 18px; }
+.unit-card.locked:not(.elite) .cost { top: 2px; }
+@media (max-height: 760px), (max-width: 1250px) { .unit-card.locked:not(.elite) .cost { top: 6px; } }
+@media (max-width: 1150px) {
+  .muster-body { grid-template-columns: 36.5% minmax(0, 1fr) 22%; }
+  .unit-card.elite.locked > .unit-note { letter-spacing: -0.02em; }
+}

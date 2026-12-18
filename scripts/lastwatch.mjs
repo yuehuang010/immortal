@@ -18,7 +18,7 @@ await shot('1-opening');
 const opening = []; while (await p.isVisible('.talk')) { opening.push(await heard()); await p.waitForTimeout(50); }
 ok('a new campaign opens on the road, with its four lines', opening.length === 4 && opening[0].startsWith('Maud: A rider from Westhold'), opening.join(' | '));
 ok('no gold, no companies limit', !(await p.isVisible('.res')) && !(await p.isVisible('.companies-count')));
-ok('the first objective says how to march', (await p.textContent('.goals')).includes('right-click the road'));
+ok('the first objective says how to march', (await p.textContent('.goals')).includes('right-click (two-finger click) the road'));
 await p.waitForTimeout(400);
 await shot('2-lastwatch');
 if (dev) {
@@ -44,7 +44,7 @@ if (dev) {
   await p.waitForFunction(() => { const w = window.__game.world, o = w.companies.find((c) => c.design.front === 'ogre'), c = w.companies.find((q) => q.owner === 0 && q.kind === 'army'); return !o || (c.state === 'fighting' && c.soldiers.some((s) => Math.hypot(o.soldiers[0].x - s.x, o.soldiers[0].y - s.y) < 1.6)); }, null, { timeout: 60000 });
   await p.waitForTimeout(900); await shot('7-ogre');
   await words(120000); const end = []; while (await p.isVisible('.talk')) { end.push(await heard()); await p.waitForTimeout(50); }
-  ok('the town thanks its prince', end.length === 3 && end[0].startsWith("Townsfolk: That's the king's banner"), end.join(' | '));
+  ok('the town thanks its prince', end.length === 3 && end[0].startsWith('Townsfolk: That’s the king’s banner'), end.join(' | '));
   await p.waitForSelector('.banner-end.win'); await shot('8-won');
   ok('the first unlocks are named', (await p.textContent('.banner-end')).includes('Footman'), await p.textContent('.banner-end'));
   await p.click('[data-act="leave"]');

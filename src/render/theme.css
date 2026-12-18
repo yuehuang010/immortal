@@ -1,4 +1,7 @@
 @import './muster.css';
+/* Georgia's numbers hang below the line, and a 0 there reads as an o. Its digits come from a font whose numbers stand upright. */
+@font-face { font-family: Numbers; font-weight: normal; src: local('Times New Roman'), local('TimesNewRomanPSMT'); unicode-range: U+30-39; size-adjust: 107%; }
+@font-face { font-family: Numbers; font-weight: bold; src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT'); unicode-range: U+30-39; size-adjust: 107%; }
 :root {
   --paper: #fff0ca;
   --gold: #ffd789;
@@ -7,8 +10,8 @@
   --map: clamp(196px, 16vw, 288px);
   --cmd: clamp(76px, 6vw, 96px);
   --display: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
-  --text: Georgia, 'Times New Roman', serif;
-  --oak: linear-gradient(#1b0a03a8, #130701cb), url('./assets/oak.webp') center/385px;
+  --text: Numbers, Georgia, 'Times New Roman', serif;
+  --oak: linear-gradient(#1b0a03a8, #130701cb), url('./assets/oak.webp') center/301px;
   --leather: linear-gradient(#36150780, #170904c7), url('./assets/hide.webp') center/265px;
   --leaf: linear-gradient(#fff2cb78, #ffecbe56), url('./assets/vellum.webp') center/475px;
   --metal: linear-gradient(#ffe5a6cb, #ebb04d70 60%, #ffcc749c), url('./assets/brass.webp') center/210px;
@@ -22,7 +25,7 @@
    slanted letters, and its strokes need a little more room than English at the same size. */
 :root:lang(zh) {
   --display: 'Palatino Linotype', Palatino, 'Songti SC', STSong, 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Microsoft YaHei', serif;
-  --text: Georgia, 'Songti SC', STSong, 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Microsoft YaHei', serif;
+  --text: Numbers, Georgia, 'Songti SC', STSong, 'Noto Serif SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'Microsoft YaHei', serif;
 }
 :root:lang(zh) * { font-style: normal !important; }
 :root:lang(zh) :is(p, li, .muster-hint) { text-wrap: pretty; }
@@ -287,6 +290,21 @@ input[type='radio'] {
   margin-top: 3px;
   color: #cee69a;
 }
+/* Goods short of what is used are paid for in gold: this much. */
+.res-short {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font: bold 14px 'Times New Roman', serif;
+  color: #ffc36b;
+}
+.res.unused {
+  opacity: 0.62;
+}
+.res-short svg {
+  width: 15px;
+  height: 15px;
+}
 .neg,
 .bad,
 .res-rate.neg {
@@ -295,8 +313,13 @@ input[type='radio'] {
 .good {
   color: #c7eb9c;
 }
-.clock {
+.clock:first-child {
+  border-left: 0;
+}
+.clock:not(:first-child) {
   border-left: 1px solid #bc8a55a1;
+}
+.clock {
   min-width: 72px;
   text-align: center;
 }
@@ -359,16 +382,16 @@ input[type='radio'] {
 .company-card {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);
-  grid-template-rows: auto 6px 5px auto;
+  grid-template-rows: auto auto auto auto;
   text-align: left;
   gap: 4px 8px;
   padding: 6px 8px;
   min-width: 0;
-  width: 190px;
+  width: 206px;
   background: var(--leather);
   border: 1px solid #c8924e;
 }
-.company-card:only-child {
+.selection.one .company-card {
   width: 246px;
 }
 .company-card.routing {
@@ -480,17 +503,17 @@ input[type='radio'] {
 #hud .relief .face {
   fill: url(#gilt) currentColor;
 }
-#hud :is(button.active, .primary:enabled):not(.pick) .relief .face {
+#hud :is(button.active:enabled, .primary:enabled):not(.pick) .relief .face {
   fill: url(#intaglio) currentColor;
 }
-.cmd.active svg {
+.cmd.active:enabled svg {
   filter: drop-shadow(0 1px #fff2ac);
 }
 .cmd .relief .face {
   stroke: #e7ae55;
   stroke-width: 0.25;
 }
-.cmd.active .relief .face {
+.cmd.active:enabled .relief .face {
   stroke: #582808;
 }
 .cmd .key {
@@ -504,9 +527,6 @@ input[type='radio'] {
 .key {
   font-size: 12px;
   font-weight: normal;
-}
-.cmd[data-act='disband'] svg {
-  color: #ffb47f;
 }
 .commands:has(.cmd:nth-child(7):last-child) .cmd:nth-child(3) {
   grid-column: span 2;
@@ -616,6 +636,15 @@ input[type='radio'] {
   min-height: 32px;
   font-family: var(--display);
   font-size: 16px;
+}
+.tab.active {
+  color: #502009;
+  text-shadow: 0 1px #fffae4;
+  background: linear-gradient(#fff3cdcc, #fff3cd66);
+  border: 1px solid #a8713a;
+  border-top: 3px solid #d99b3a;
+  border-bottom-color: transparent;
+  box-shadow: none;
 }
 .tab svg {
   width: 21px;

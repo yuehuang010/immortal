@@ -74,6 +74,6 @@ await shot('7-muster');
 await act('gamemenu'); await act('menu'); await p.waitForTimeout(400); await shot('8-title');
 ok('Continue has nothing else on it', (await p.textContent('[data-act="load:auto"]')) === 'Continue');
 await act('settings'); await shot('9-settings');
-ok('the rest is in Settings', await shown('[data-act="saves"]') && await shown('[data-act="editor"]') && await shown('[name=seed]') && await shown('.languages'));
+ok('the rest is in Settings', await shown('[data-act="saves"]') && await shown('[data-act="editor"]') && await shown('[name=seed]') && await shown('[data-act="language:en"]'));
 ok('no errors', errors.length === 0, errors.join('\n'));
 await b.close();

@@ -27,7 +27,7 @@ w.map.terrain.fill(0);
 w.map.blocked.fill(0);
 const view: ViewState = {
   viewer: 0, camera: { x: 48, y: 31.6, zoom: 64 }, width: 800, height: 600, selectedCompanies: new Set(), selectedSettlement: null, hoverCompany: null, hoverSettlement: null,
-  dragBox: null, placement: null, showSupply: false, revealAll: true, plain: true,
+  dragBox: null, placement: null, aim: null, pointOut: null, showSupply: false, revealAll: true, plain: true,
 };
 
 // ---------- The stage: resting, walking and falling along the top, and fighting every way below, in two rows of four.

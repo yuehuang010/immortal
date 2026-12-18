@@ -17,6 +17,9 @@ Measured on an Apple M5 Pro in Chrome at 1440 x 900. "Slowed" means Chrome's 6 t
 
 The largest AI match had 34 companies in all, so 60 to 80 is well past normal play.
 
+With eight-way attacks and sound, the same day: frames are unchanged at 120 a second. The first battle, opened at once, takes 1.2 s, or 6 s slowed. After a few
+seconds on the title screen it takes 0.4 s, or 1.6 s slowed, because the soldiers are recoloured and lit there.
+
 ## What was changed
 - The ground and the side colours are painted in short slices (`breathe` in `src/render/art.ts`). Recoloured sheets are kept between battles, which holds about 90 MB that used to be freed on the title screen and world map.
 - The world map keeps its fog and land, and repaints only the chosen region.

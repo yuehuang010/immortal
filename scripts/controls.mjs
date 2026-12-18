@@ -61,7 +61,7 @@ ok('page itself never scrolls or goes back', prevented);
 await pause(300); a = await cam(); await wheel({ deltaY: -8, ctrlKey: true }); z = await cam(); ok('pinch zooms', z.zoom > a.zoom && z.zoom < a.zoom * 1.2);
 await pause(300); a = await cam(); await wheel({ deltaY: 100, wheelDeltaY: -120 }); z = await cam(); ok('mouse wheel still zooms', z.zoom < a.zoom, JSON.stringify([a, z]));
 ok('panning and zooming keep selection', (await sel()) === id);
-await p.keyboard.press('Slash'); await pause(250); await p.click('[data-act="scroll:pan"]'); await pause(200);
+await p.keyboard.press('m'); await pause(250); await p.click('[data-act="scroll:pan"]'); await p.keyboard.press('Escape'); await pause(200); await p.keyboard.press('Slash'); await pause(250);
 await p.screenshot({ path: 'shots/controls-help.png' });
 await p.setViewportSize({ width: 1180, height: 700 }); await pause(250);
 const box = await p.locator('.designer').boundingBox(); ok('help fits 1180x700', box.y >= 0 && box.y + box.height <= 700, JSON.stringify(box));

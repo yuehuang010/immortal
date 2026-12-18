@@ -337,7 +337,7 @@ export function createWorld(seed: number, setup: Setup = {}): World {
     const { locked } = w.players[owner], archer = locked.units.includes('archer') ? null : 'archer';
     if (!locked.buildings.includes('barracks')) s.buildings.push({ type: 'barracks', progress: 1 });
     const dir = i === 0 ? 1 : -1;
-    spawnCompany(w, { owner, kind: 'army', design: { name: 'Vanguard', front: 'footman', support: [archer, archer] }, x: p.x + dir * 3, y: p.y, facing: i === 0 ? 0 : Math.PI });
+    spawnCompany(w, { owner, kind: 'army', design: { name: 'Bowguard', front: 'footman', support: [archer, archer] }, x: p.x + dir * 3, y: p.y, facing: i === 0 ? 0 : Math.PI });
   });
   for (const v of layout.villages) addSettlement(w, NEUTRAL, v.x, v.y, 1);
   for (const s of layout.sites) {

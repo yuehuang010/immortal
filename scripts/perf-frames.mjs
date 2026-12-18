@@ -94,7 +94,7 @@ if (!profile) {
   for (const n of ['first', 'second']) { const t = await began(); console.log(`battle start, slowed, ${n}: ${t.ms} ms, longest block ${t.block} ms`); await leave(); }
   await p.waitForTimeout(300); await p.evaluate(() => { __perf.long.length = 0; });
   await holding(p, 'home'); await p.waitForTimeout(1500); const opened = await p.evaluate(() => __perf.long.splice(0));
-  for (const r of ['fen', 'mid', 'green']) { await click(`[data-act="region:${r}"]`); await p.waitForTimeout(400); }
+  for (const r of ['fen', 'home', 'green']) { await click(`[data-act="region:${r}"]`); await p.waitForTimeout(400); }
   console.log(`world map, slowed: blocks on opening ${JSON.stringify(opened)}, on choosing three regions ${JSON.stringify(await p.evaluate(() => __perf.long))}`);
   // The shipped page, opened from disk.
   for (const rate of [1, slow]) {

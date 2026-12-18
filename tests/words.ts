@@ -8,7 +8,7 @@ import { COMPANY_NAMES, NAMES, OUTPOST_NAMES } from '../src/sim/world';
 import { REALM } from '../src/world/realm';
 
 /** Files whose text the player reads. The level editor is in English only, and so is the list of triggers it shows while a level is tried out. */
-const FILES = ['main.ts', 'ui/hud.ts', 'ui/designer.ts', 'ui/worldmap.ts', 'ui/saves.ts', 'ui/fittings.ts', 'ui/talk.ts', 'game/save.ts', 'game/game.ts', 'sim/commands.ts', 'world/campaign.ts', 'i18n/index.ts'];
+const FILES = ['main.ts', 'ui/hud.ts', 'ui/describe.ts', 'ui/designer.ts', 'ui/worldmap.ts', 'ui/saves.ts', 'ui/fittings.ts', 'ui/talk.ts', 'game/save.ts', 'game/game.ts', 'sim/commands.ts', 'world/campaign.ts', 'i18n/index.ts'];
 const EDITORS = new Set(['Waiting between actions', 'Off', 'Watching', 'Unnamed', 'Hide', 'Show', 'Fire', 'Set this trigger off now, whatever its conditions', 'English']);
 
 /** Where the quoted text starting at `i` ends. Code inside a template may hold more quotes. */

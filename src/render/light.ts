@@ -34,13 +34,13 @@ function smear(from: Float32Array, to: Float32Array, lines: number, length: numb
 /**
  * How the sun falls on each painting in a sheet, as grey: lighter than middle grey where it faces the sun, darker where it turns away.
  * The outline stands in for the body's roundness. `side` is where the sun is in the painting: -1 left, or 1 right for paintings that
- * are drawn mirrored. `rim` is how much the very edge catches it: none on a town, whose edge is flat ground. Those were painted lit from the left too, so they need more to turn the light round.
+ * are drawn mirrored; ask for both at once and most of the work is done only once. `pause` is awaited between paintings. `rim` is how much the very edge catches it: none on a town, whose edge is flat ground. Those were painted lit from the left too, so they need more to turn the light round.
  */
-export function sunlight(img: Picture, rects: Rect[], side: -1 | 1, strength = 1, rim = 1) {
-  const K = 2, out = blank(img.width, img.height), small = blank(Math.ceil(img.width / K), Math.ceil(img.height / K));
+export async function sunlight(img: Picture, rects: Rect[], sides: readonly (-1 | 1)[], strength = 1, rim = 1, pause: () => Promise<void> = async () => {}) {
+  const K = 2, outs = sides.map(() => blank(img.width, img.height)), small = blank(Math.ceil(img.width / K), Math.ceil(img.height / K));
   small.drawImage(img, 0, 0, small.canvas.width, small.canvas.height);
-  const power = (side > 0 ? 1.35 : 1) * strength;
   for (const [X, Y, W, H] of rects) {
+    await pause();
     const x0 = Math.floor(X / K), y0 = Math.floor(Y / K), w = Math.ceil(W / K), h = Math.ceil(H / K);
     const image = small.getImageData(x0, y0, w, h), d = image.data;
     // Room all round, so that the edge of the painting counts as an edge.
@@ -54,21 +54,24 @@ export function sunlight(img: Picture, rects: Rect[], side: -1 | 1, strength = 1
     const wide = Math.max(2, Math.round(Math.min(w, h) * 0.14)), near = Math.max(1, Math.round(Math.min(w, h) * 0.025));
     blur(broad, wide);
     blur(fine, near);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const i = (y + pad) * pw + x + pad, k = (y * w + x) * 4;
-      const slope = (f: Float32Array, r: number) => ((f[i + 1] - f[i - 1]) * -side * 0.88 + (f[i + pw] - f[i - pw]) * -0.48) * -r;
-      // Turned from the light, a body falls off faster than it brightens. The lower part also gets less sky.
-      const face = -slope(broad, wide) * 1.15 - slope(fine, near) * 0.5 * rim, low = Math.max(0, y / h - 0.55) * 0.2;
-      const v = Math.max(-0.42, Math.min(0.26, (face * (face < 0 ? 0.5 : 0.34) - low) * power));
-      d[k] = 128 + v * 127 + Math.max(0, v) * 14;
-      d[k + 1] = 128 + v * 127;
-      d[k + 2] = 128 + v * 127 - v * 22;
-      d[k + 3] = 255;
+    for (const [s, side] of sides.entries()) {
+      const power = (side > 0 ? 1.35 : 1) * strength;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (y + pad) * pw + x + pad, k = (y * w + x) * 4;
+        const slope = (f: Float32Array, r: number) => ((f[i + 1] - f[i - 1]) * -side * 0.88 + (f[i + pw] - f[i - pw]) * -0.48) * -r;
+        // Turned from the light, a body falls off faster than it brightens. The lower part also gets less sky.
+        const face = -slope(broad, wide) * 1.15 - slope(fine, near) * 0.5 * rim, low = Math.max(0, y / h - 0.55) * 0.2;
+        const v = Math.max(-0.42, Math.min(0.26, (face * (face < 0 ? 0.5 : 0.34) - low) * power));
+        d[k] = 128 + v * 127 + Math.max(0, v) * 14;
+        d[k + 1] = 128 + v * 127;
+        d[k + 2] = 128 + v * 127 - v * 22;
+        d[k + 3] = 255;
+      }
+      small.putImageData(image, x0, y0);
+      outs[s].drawImage(small.canvas, x0, y0, w, h, X, Y, W, H);
     }
-    small.putImageData(image, x0, y0);
-    out.drawImage(small.canvas, x0, y0, w, h, X, Y, W, H);
   }
-  return out.canvas;
+  return outs.map((o) => o.canvas);
 }
 
 /** The sheet with that light painted in. `scale` makes a smaller copy. */

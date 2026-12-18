@@ -28,11 +28,11 @@ async function look(name) {
 }
 await p.goto(process.env.BASE ?? 'http://localhost:5180/');
 ok('a Chinese browser starts in Chinese', (await p.textContent('h1')) === '不朽' && (await p.title()) === '不朽' && (await p.getAttribute('html', 'lang')) === 'zh-Hans');
-await p.click('summary'); await look('title');
-await p.check('input[value=hard]'); await act('settings'); await look('settings'); await p.fill('input[name=seed]', '7');
+await look('title'); await act('help'); await look('title-help'); await act('title');
+await act('difficulty:hard'); await act('settings'); await look('settings'); await p.fill('input[name=seed]', '7');
 await act('language:en');
 const seed = await p.inputValue('input[name=seed]'), head = await p.textContent('h2'); await act('title');
-ok('English is one click away, and keeps what was filled in', head === 'Settings' && seed === '7' && (await p.textContent('h1')) === 'Immortal' && await p.isChecked('input[value=hard]'));
+ok('English is one click away, and keeps what was filled in', head === 'Settings' && seed === '7' && (await p.textContent('h1')) === 'Immortal' && (await p.getAttribute('[data-act="difficulty:hard"]', 'aria-pressed')) === 'true');
 await p.reload(); ok('the choice is remembered', (await p.textContent('h1')) === 'Immortal');
 await act('settings'); await act('language:zh-Hans'); await act('saves'); await look('saves'); await act('settings'); await act('title');
 
@@ -41,9 +41,11 @@ await act('campaign'); await p.waitForFunction(() => document.querySelector('.cl
 await p.waitForSelector('.talk:not([hidden])', { timeout: 20000 }); await p.waitForTimeout(500);
 await look('opening');
 ok('the right face still speaks', (await p.textContent('.talk h3')) === '莫德' && (await p.textContent('.talk p')).includes('殿下'));
+ok('the objectives wait until she has spoken', !(await p.isVisible('.goals')));
+for (let i = 0; i < 12 && !(await p.isVisible('.goals')); i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(400); }
 await p.keyboard.press('m'); await look('battle-menu');
-await act('language:en'); ok('the language can change in a battle', (await p.textContent('.goals h2')) === 'Objectives' && (await p.textContent('.game-menu .panel-title')) === 'Game menu');
-await act('language:zh-Hans'); ok('and back', (await p.textContent('.goals h2')) === '目标');
+await act('language:en'); ok('the language can change in a battle', (await p.textContent('.goals h2')).startsWith('Objectives') && (await p.textContent('.game-menu .panel-title')) === 'Game menu');
+await act('language:zh-Hans'); ok('and back', (await p.textContent('.goals h2')).startsWith('目标'));
 await act('close'); await p.keyboard.press('Shift+Slash'); await look('help'); await act('close');
 
 // The world map.

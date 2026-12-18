@@ -1,6 +1,6 @@
 // Painted art that code refers to by name. Art used only by the stylesheets is linked from there.
 const files = import.meta.glob<string>(
-  './assets/{host,town,land,grass,poses,elites,gold,wood,stone,iron,mana,crest,seal,crown,compass,bridge,hideout,heads,outpost}.webp',
+  './assets/{host,town,land,grass,poses,elites,gold,wood,stone,iron,mana,crest,seal,crown,compass,bridge,hideout,market,stable,barracks,defeat,heads,outpost}.webp',
   { eager: true, query: '?url', import: 'default' },
 );
 

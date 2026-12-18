@@ -151,6 +151,26 @@ export function createRenderer(): GameRenderer {
     occupied.push({ x, y, half, h });
     return y;
   }
+  /** News that rises from the ground and fades. It has no plate, so it is not taken for the name of a place. */
+  function news(text: string, x: number, y: number, a = 1) {
+    const key = 'news/' + tr(text);
+    let t = art.frames[key];
+    if (!t) {
+      const c = surface(400, 48);
+      c.font = LABEL_FONT.replace('bold', 'italic bold');
+      c.canvas.width = Math.ceil(c.measureText(tr(text)).width) + 24;
+      c.textAlign = 'center';
+      c.font = LABEL_FONT.replace('bold', 'italic bold');
+      c.lineJoin = 'round';
+      c.lineWidth = 7;
+      c.strokeStyle = '#1d0f06e6';
+      c.strokeText(tr(text), c.canvas.width / 2, 33);
+      c.fillStyle = '#ffe9a6';
+      c.fillText(tr(text), c.canvas.width / 2, 33);
+      t = art.frames[key] = art.texture(c.canvas);
+    }
+    signs.draw(key, Math.round(x), Math.round(reserve(x, y, t.width / 4, 11)), t.width / 2, 24, a);
+  }
   function label(text: string, x: number, y: number, a = 1) {
     const t = prepareLabel(text), key = 'label/' + tr(text);
     y = reserve(x, y, t.width / 4, 11);
@@ -270,7 +290,9 @@ export function createRenderer(): GameRenderer {
         if (walls) scenery.draw('walls' + s.owner, x, y + size * 0.073, size * 1.28, size * 0.84);
         const top = y - size * 0.69;
         scenery.draw('flag' + s.owner, x + size * 0.37, top + 10, 26, 30);
-        label(s.name, x, top - 21, live(s.x, s.y) ? 1 : 0.65);
+        // A name must not hide the player's own people standing where it hangs.
+        const hides = w.companies.some((c) => c.owner === v.viewer && Math.abs(c.x - s.x) * z < 90 && Math.abs(T + c.y * z - (top - 21)) < 30 + z * 0.6);
+        if (!hides || v.selectedSettlement === s.id) label(s.name, x, top - 21, live(s.x, s.y) ? 1 : 0.65);
         if (sel && s.rally) {
           const rx = L + s.rally.x * z,
             ry = T + s.rally.y * z;
@@ -375,7 +397,14 @@ export function createRenderer(): GameRenderer {
           // An enemy's assassin is not there until it strikes. One's own fades while it slips through.
           const hidden = unseen(w, c, s);
           if (hidden && c.owner !== v.viewer && !v.revealAll) continue;
-          if (sel || v.hoverCompany === c.id)
+          if (c.owner !== v.viewer && v.hoverCompany === c.id) {
+            // Red and broken, so that nobody takes an enemy for a chosen company.
+            for (let k = 0; k < 6; k++) {
+              const a0 = (k * Math.PI) / 3, a1 = a0 + 0.62;
+              for (let j = 0; j <= 4; j++) { const a = a0 + ((a1 - a0) * j) / 4, ex = sx + Math.cos(a) * 0.42 * z, ey = sy + 0.06 * z + Math.sin(a) * 0.22 * z; if (j) details.lineTo(ex, ey); else details.moveTo(ex, ey); }
+            }
+            details.stroke({ width: 2, color: 0xff5a42, cap: 'round' });
+          } else if (sel || v.hoverCompany === c.id)
             details
               .ellipse(sx, sy + 0.06 * z, 0.4 * z, 0.21 * z)
               .stroke({ width: sel ? 2 : 1.4, color: sel ? 0xffec98 : 0xffffff });
@@ -429,7 +458,7 @@ export function createRenderer(): GameRenderer {
       if (++frameCount % 600 === 0) for (const [id, walk] of walks) if (frameCount - walk.seen > 600) walks.delete(id);
       troops.sort((a, b) => a.depth - b.depth);
 
-      fx.paint(marks, people.draw, shadows.draw, label, L, T, z, dt, w.tick + alpha, reduced, live);
+      fx.paint(marks, people.draw, shadows.draw, news, L, T, z, dt, w.tick + alpha, reduced, live);
       for (const row of troops) {
         paintSoldier(people.draw, shadows.draw, row.s, row.id, row.kind, row.t, row.x, row.y, z, clock, reduced, fx.recoil.get(row.s.id) ?? 0, row.opacity, row.walked, row.dir, row.way);
       }
@@ -468,6 +497,31 @@ export function createRenderer(): GameRenderer {
           marks.rect(cx - arm, cy - 1, arm * 2, 2).rect(cx - 1, cy - arm, 2, arm * 2)
             .fill(active ? 0xffffe4 : 0xddffcb);
         }
+      }
+      const shown = v.pointOut !== null && !w.script?.saying.length && v.selectedSettlement === null && !v.selectedCompanies.size ? w.companies.find((c) => c.id === v.pointOut) : null;
+      if (shown) {
+        const x = L + mix(shown.px, shown.x) * z, y = T + mix(shown.py, shown.y) * z, k = reduced ? 0.5 : (Math.sin(clock * 3) + 1) / 2;
+        // Broken, because a whole ring is what a selected company stands in.
+        const rx = (1.75 + 0.14 * k) * z, ry = (1.15 + 0.09 * k) * z;
+        for (const dark of [true, false]) for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2;
+          for (let j = 0; j <= 4; j++) { const t = a + j * 0.085; j ? front.lineTo(x + Math.cos(t) * rx, y + Math.sin(t) * ry) : front.moveTo(x + Math.cos(t) * rx, y + Math.sin(t) * ry); }
+          front.stroke(dark ? { width: 7, color: 0x2a1605, alpha: 0.6, cap: 'round' } : { width: 4, color: 0xffe07a, alpha: 0.7 + 0.3 * k, cap: 'round' });
+        }
+      }
+      if (v.aim) {
+        const ax = L + v.aim.x * z, ay = T + v.aim.y * z, color = v.aim.kind === 'march' ? 0xffde85 : 0x9fe6ff;
+        for (const dark of [true, false]) {
+          for (const c of w.companies) {
+            if (!v.selectedCompanies.has(c.id)) continue;
+            const x = L + mix(c.px, c.x) * z, y = T + mix(c.py, c.y) * z, d = Math.hypot(ax - x, ay - y);
+            for (let at = 24; at < d - 10; at += 15) front.moveTo(x + ((ax - x) * at) / d, y + ((ay - y) * at) / d).lineTo(x + ((ax - x) * Math.min(d - 10, at + 8)) / d, y + ((ay - y) * Math.min(d - 10, at + 8)) / d);
+          }
+          front.ellipse(ax, ay, 0.5 * z, 0.3 * z);
+          front.stroke(dark ? { color: 0x2a1605, width: 5, alpha: 0.6, cap: 'round' } : { color, width: 2.4, cap: 'round' });
+        }
+        front.moveTo(ax, ay).lineTo(ax, ay - 34).stroke({ width: 3, color: 0x2a1605 }).moveTo(ax, ay).lineTo(ax, ay - 34).stroke({ width: 1.6, color: 0xffe7a6 });
+        signs.draw('flag' + v.viewer, ax + 11, ay - 27, 24, 28);
       }
       if (v.placement) {
         const p = v.placement,

@@ -2,7 +2,8 @@ import './worldmap.css';
 import { levelFor } from '../game/levels';
 import type { Saved, Slot } from '../game/save';
 import { choose, tr } from '../i18n';
-import { icon } from '../render/icons';
+import { paintTownIcons } from '../render/art';
+import { icon, townPicture } from '../render/icons';
 import { paintRealm } from '../render/realm';
 import type { Biome, MapSize } from '../sim/mapgen';
 import type { PlayerId } from '../sim/types';
@@ -12,7 +13,8 @@ import type { Beat, Realm } from '../world/types';
 import type { Level } from '../sim/level';
 import { DesignBook } from '../game/designs';
 import { Designer } from './designer';
-import { METALWORK, difficultyPicker, languagePicker, showTips } from './fittings';
+import { sound } from '../sound';
+import { METALWORK, difficultyPicker, languagePicker, showTips, volumeDials } from './fittings';
 import type { Difficulty } from '../sim/ai';
 import { BUILDINGS, UNITS } from '../sim/data';
 import { SaveDesk } from './saves';
@@ -23,8 +25,10 @@ const GROUND: Record<Biome, string> = {
   vale: 'Open vale. Room to move.', forest: 'Deep forest. Slow going, good cover.',
   highland: 'High ground. Hills, passes and long sight.', marsh: 'Marsh. Open water and few dry ways.',
 };
-const HOLDER: Record<PlayerId, string> = { 0: 'Yours', 1: 'Crimson', 2: 'Unclaimed' };
-const TOWN: Record<MapSize, string> = { small: 'stable', medium: 'market', large: 'barracks' };
+/** Ctrl, or the key that does the same on a Mac. The letter alone moves the map in a battle, so it must not save here. */
+const SAVE_KEY = /Mac|iP/.test(globalThis.navigator?.platform ?? '') ? '⌘S' : 'Ctrl S';
+const HOLDER: Record<PlayerId, string> = { 0: 'Yours', 1: 'Crimson', 2: 'Contested' };
+const TOWN: Record<MapSize, string> = { small: 'village', medium: 'town', large: 'city' };
 
 export interface WorldMapHooks {
   /** The campaign changed here, because a story beat was shown. Keep it. */
@@ -67,6 +71,7 @@ export class WorldMap {
     // Offer somewhere to go at once: the weakest region in reach.
     this.chosen = realm.regions.filter((r) => whyNotAttack(realm, c, r.id) === null).sort((a, b) => a.strength - b.strength)[0]?.id ?? realm.regions[0].id;
     this.tell();
+    void paintTownIcons().then(() => { if (!this.abort.signal.aborted && !this.story) this.draw(); });
   }
   dispose(): void { clearTimeout(this.fading); this.panel.disconnect(); this.designer?.dispose(); this.abort.abort(); this.root.innerHTML = ''; }
 
@@ -111,7 +116,7 @@ export class WorldMap {
     this.root.querySelector('.wm-towns')!.innerHTML = realm.regions.filter((r) => sight.has(r.id)).map((r) => {
       const no = whyNotAttack(realm, c, r.id), who = c.owners[r.id];
       return `<button class="wm-town owner-${who}${no ? '' : ' open'}${r.id === this.chosen ? ' chosen' : ''}" style="left:${(r.x / WIDE) * 100}%; top:${(r.y / HIGH) * 100}%" data-act="region:${r.id}"
-        aria-pressed="${r.id === this.chosen}" aria-label="${tr`${esc(tr(r.name))}. ${tr(HOLDER[who])}.`}${no ? '' : tr(' Can be attacked.')}">${icon(TOWN[r.size])}<span>${esc(tr(r.name))}</span></button>`;
+        aria-pressed="${r.id === this.chosen}" aria-label="${tr`${esc(tr(r.name))}. ${tr(HOLDER[who])}.`}${no ? '' : tr(' Can be attacked.')}">${townPicture(TOWN[r.size], who)}<span>${esc(tr(r.name))}</span></button>`;
     }).join('');
     this.root.querySelector('.wm-side')!.innerHTML = this.sideHtml();
     const bar = this.root.querySelector('.wm-bar')!;
@@ -150,23 +155,24 @@ export class WorldMap {
 
   private sideHtml(): string {
     const { realm, c } = this, level = this.levelOf(this.chosen!), r = realm.regions.find((q) => q.id === this.chosen)!, who = c.owners[r.id], no = whyNotAttack(realm, c, r.id), mine = who === 0;
-    const fact = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`;
     // Before the land is won: what it would open. Afterwards: what it gave.
     const gain = mine ? { units: r.unlocks?.units ?? [], buildings: r.unlocks?.buildings ?? [] } : spoils(realm, c, r.id);
     const card = (t: string, label: string, blurb: string) => `<li data-tip="${esc(blurb)}">${icon(t)}<span>${esc(label)}</span></li>`;
     const cards = [...gain.units.map((t) => card(t, tr(UNITS[t].label), tr(UNITS[t].blurb))), ...gain.buildings.map((t) => card(t, tr(BUILDINGS[t].label), tr(BUILDINGS[t].blurb)))].join('');
     const about = tr((mine ? r.won : level?.about || r.about) ?? ''), all = tribute(realm, c);
+    const next = realm.regions.filter((q) => whyNotAttack(realm, c, q.id) === null);
+    const onward = next.length ? `<p class="wm-next">${tr('March on next:')} ${next.map((q) => `<button data-act="region:${q.id}">${esc(tr(q.name))}</button>`).join(tr(', '))}</p>` : '';
     return `<div class="wm-head"><h2 class="panel-title">${esc(tr(r.name))}</h2><span class="wm-holder owner-${who}">${tr(HOLDER[who])}</span></div>
       <section class="wm-region">${finished(realm, c) ? `<p><b>${tr('Crimson holds nothing. The realm is yours.')}</b></p>` : ''}
         ${about ? about.split('\n').map((t) => `<p class="wm-tale">${esc(t)}</p>`).join('') : ''}
-        ${mine ? '' : `<dl>${fact(tr('Ground'), tr(GROUND[r.biome]))}</dl>`}
-        ${cards ? `<h3>${mine ? tr('Reward') : tr('Unlocks')}</h3><ul class="wm-gain">${cards}</ul>` : ''}
+        ${mine ? '' : `<div class="wm-ground"><h3>${tr('Ground')}</h3><p>${tr(GROUND[r.biome])}</p></div>`}
+        ${cards ? `<h3>${mine ? tr('Unlocked') : tr('Unlocks')}</h3><ul class="wm-gain">${cards}</ul>` : ''}
         ${mine && all ? `<p class="wm-gold" data-tip="${tr('Added to your gold at the start of each battle')}">${icon('gold')}<span>${tr`<b>+${r.tribute || all}</b> battle gold`}${r.tribute === 0 ? tr(' from your other lands') : all > r.tribute ? tr`, +${all} from all your lands` : ''}</span></p>` : ''}
-        ${no === null ? `<button class="btn primary wm-march" data-act="march" aria-label="${tr`March on ${esc(tr(r.name))}`}">${icon('march')}${tr('March')}</button>` : mine ? '' : `<p class="wm-no">${tr`${esc(no)}.`}</p>`}</section>`;
+        ${no === null ? `<button class="btn primary wm-march" data-act="march" aria-label="${tr`March on ${esc(tr(r.name))}`}">${icon('march')}${tr('March')}</button>` : mine ? onward : `<p class="wm-no">${tr`${esc(no)}.`}</p>`}</section>`;
   }
 
   /** The menu along the bottom of the map. */
-  private static readonly bar = (): string => ([['design', 'company', 'Companies', 'B', 'Design the companies you muster in battle'], ['quicksave', 'save', 'Save', 'S', 'Save the campaign at once'], ['gamemenu', 'menu', 'Menu', 'M', 'Saves, difficulty and the title screen']] as const)
+  private static readonly bar = (): string => ([['design', 'company', 'Design companies', 'B', 'Design the companies you muster in battle'], ['quicksave', 'save', 'Save', SAVE_KEY, 'Save the campaign at once'], ['gamemenu', 'menu', 'Menu', 'M', 'Saves, difficulty and the title screen']] as const)
     .map(([act, ic, label, key, t]) => `<button class="cmd" data-act="${act}" data-tip="${tr(t)}">${icon(ic)}<span class="cmd-label">${tr(label)}</span><span class="key">${key}</span></button>`).join('');
 
   private modalHtml(): string {
@@ -178,8 +184,8 @@ export class WorldMap {
     }
     if (this.designer) return this.designer.html() + (this.note ? `<p class="wm-toast panel" role="status">${esc(this.note)}</p>` : '');
     if (this.menuOpen) return `<div class="modal-back"><div class="designer game-menu panel" role="dialog" aria-label="${tr('Game menu')}"><div class="panel-title">${icon('seal')}${tr('Game menu')}</div>
-      ${this.desk.html()}${difficultyPicker(this.c.difficulty)}${languagePicker()}<p class="wm-note" role="status">${esc(this.note)}</p>
-      <div class="designer-row"><button class="btn primary" data-act="close">${tr('Back to the map')}</button><button class="btn" data-act="menu">${tr('Leave to the title screen')}</button></div></div></div>`;
+      <div class="menu-body">${this.desk.html()}<div class="prefs">${difficultyPicker(this.c.difficulty)}${volumeDials()}${languagePicker()}</div></div><p class="wm-note" role="status">${esc(this.note)}</p>
+      <div class="designer-row"><button class="btn primary" data-act="close">${tr('Back to the map')} <span class="key">Esc</span></button><button class="btn" data-act="menu">${tr('Save and leave to the title screen')}</button></div></div></div>`;
     return this.note ? `<p class="wm-toast panel" role="status">${esc(this.note)}</p>` : '';
   }
 
@@ -221,14 +227,14 @@ export class WorldMap {
       // Anywhere inside a region's borders selects it.
       if (!el.closest('.wm-sheet')) return;
       const r = this.canvas.getBoundingClientRect(), { x, y, scale } = this.view, i = this.geo.at((e.clientX - r.left - x) / scale, (e.clientY - r.top - y) / scale);
-      if (i >= 0 && inSight(this.realm, this.c).has(this.realm.regions[i].id)) { this.chosen = this.realm.regions[i].id; this.draw(); }
+      if (i >= 0 && inSight(this.realm, this.c).has(this.realm.regions[i].id)) { sound.play('page'); this.chosen = this.realm.regions[i].id; this.draw(); }
       return;
     }
     const [verb, arg, more] = act.split(':');
     if (this.desk.act(verb, arg)) return;
     switch (verb) {
       case 'region': this.chosen = arg; this.draw(); break;
-      case 'march': this.march(this.chosen!); break;
+      case 'march': sound.play('rally'); this.march(this.chosen!); break;
       case 'gamemenu': this.toggleMenu(); break;
       case 'design': this.toggleDesigner(); break;
       case 'quicksave': this.quickSave(); break;
@@ -263,7 +269,6 @@ export class WorldMap {
       return;
     }
     if (e.code === 'KeyB') this.toggleDesigner();
-    else if (e.code === 'KeyS') this.quickSave();
     else if (e.code === 'KeyM' || (e.code === 'Escape' && this.menuOpen)) this.toggleMenu();
   }
 }

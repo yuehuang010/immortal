@@ -125,10 +125,10 @@ export const FRONT_COUNT = 4;
 export interface BuildingDef { label: string; blurb: string; cost: number; seconds: number; produces: Partial<Rates>; upkeep: Partial<Rates> }
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   market:   { label: 'Market', blurb: '+35 gold per minute.', cost: 110, seconds: 20, produces: { gold: 35 }, upkeep: {} },
-  quarry:   { label: 'Quarry', blurb: '+4 stone.', cost: 80, seconds: 16, produces: { stone: 4 }, upkeep: {} },
-  sawmill:  { label: 'Sawmill', blurb: '+4 wood.', cost: 80, seconds: 16, produces: { wood: 4 }, upkeep: {} },
-  forge:    { label: 'Forge', blurb: '+4 iron. Allows Shieldbearers.', cost: 110, seconds: 22, produces: { iron: 4 }, upkeep: {} },
-  shrine:   { label: 'Shrine', blurb: '+4 mana. Allows Mages and Priests.', cost: 130, seconds: 24, produces: { mana: 4 }, upkeep: { stone: 1 } },
+  quarry:   { label: 'Quarry', blurb: '+4 stone per minute.', cost: 80, seconds: 16, produces: { stone: 4 }, upkeep: {} },
+  sawmill:  { label: 'Sawmill', blurb: '+4 wood per minute.', cost: 80, seconds: 16, produces: { wood: 4 }, upkeep: {} },
+  forge:    { label: 'Forge', blurb: '+4 iron per minute. Allows Shieldbearers.', cost: 110, seconds: 22, produces: { iron: 4 }, upkeep: {} },
+  shrine:   { label: 'Shrine', blurb: '+4 mana per minute. Allows Mages and Priests.', cost: 130, seconds: 24, produces: { mana: 4 }, upkeep: { stone: 1 } },
   barracks: { label: 'Barracks', blurb: 'Allows Spearmen and Archers. +1 company.', cost: 100, seconds: 20, produces: {}, upkeep: { wood: 1 } },
   stable:   { label: 'Stable', blurb: 'Allows Lancers.', cost: 120, seconds: 22, produces: {}, upkeep: { wood: 1 } },
   hideout:  { label: 'Hideout', blurb: 'Allows Assassins.', cost: 120, seconds: 22, produces: {}, upkeep: { wood: 1 } },

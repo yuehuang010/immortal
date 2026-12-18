@@ -74,6 +74,11 @@ keeps the costume the same. A sheet whose figure comes out too tall or short nex
 head in place to within a pixel, first try, for all five characters. `scripts/heads.mjs` cuts out the mouth and eyes with soft edges and lays them over the resting
 face, so nothing else can jitter, and five faces take 220 KB. Use the widest mouth sparingly or everyone seems to shout.
 
+**Sound jobs: give both models the same seam and a meter.** Nobody can listen, Codex included. For the combat sounds (17 Dec 2026) each model wrote its own
+`src/sound/combat-<name>.ts` exporting the recipes, and `shots/sound-job/listen.ts` checked the limits, matched loudness to the old set and wrote a WAV and
+spectrogram of a melee. Both finished in about two minutes for about 1% of the 5-hour limit each, at medium effort. The user picked Astra's by ear; it was
+clearly better than Sol's and than Claude's own two tries. The brief is in `shots/sound-job`, which git ignores.
+
 ## The one-page offline build
 
 **Test the built file from disk with the network off.** The dev server hides this whole class of bug. The first one-page
@@ -168,3 +173,34 @@ waves were too weak, and Crimson's and the Wilds' troops killed each other on th
 - Mines give goods, not supply. Supply in the field comes from outposts, which cost stone.
 - Twelve companies a side at most, whatever is held. Ten was tried: two such armies by their own cities never beat each other. Settlers are a later reward, engineers come first.
 - Crimson with a full army and gold to spare gathers at one town and storms another together. An assault under way does not turn back to defend.
+
+## Sound
+
+**It was mixed by measurement, not by ear.** Claude cannot hear. Each instrument was rendered alone and its loudness compared section by section, which showed
+the lute lost under the strings and the drums nearly absent. Trust the player's ears over these numbers.
+
+**Never assume 44,100 samples a second.** Many computers run at 48,000, and an echo made for the wrong rate stops all music with an error.
+
+**A control inside a screen that is redrawn from text needs to be its own element.** The volume dials are `<volume-dials>`, so a redraw does not swap the
+dial out from under the player's hand.
+
+**Do slow preparation on the title screen, in slices.** The soldiers' sheet grew to 510 pictures with eight-way attacks, and the first battle took three times
+as long to open on a slow computer until this was moved.
+
+## Reviewing the screens
+
+**How it is done.** `node scripts/review-shots.mjs shots/ux-review/itr-N` photographs 44 screens, then a fresh agent scores them with
+`internal/skill/ux-review`. Reports are in `internal/ux-review`. Round 1 had 15 screens with a Major fault, round 2 had six, and round 3 had none and
+nothing under 9.6. The shots in `itr-4` are from after round 3's last notes and were not scored again.
+
+**Look at the whole set after every fix.** A longer sentence pushed one strip under the objectives, and a scroll bar's room made the date wrap. Tests found neither.
+
+**What the rounds taught:**
+- Name every thing that is missing, not the first one. "Needs a Forge" was false when a Shrine was needed too.
+- Every page that covers the field stops the match: designer, menu and help alike.
+- Goods that run short show their price in gold, not a debt in stone.
+- Broken ring: click me. Whole ring: selected. Red broken ring: enemy.
+- Land still to be won has a shield with crossed swords, so colour is not the only sign.
+- A fixed background repeats. Its edges must meet, or the joins show on a wide panel.
+- Georgia's numbers hang below the line, and 0 reads as o. `theme.css` takes its digits from Times New Roman.
+- Headless Chrome hides scroll bars unless `--hide-scrollbars` is taken out of its default arguments.
