@@ -3,7 +3,7 @@
 A browser RTS in TypeScript, Vite and PixiJS. It must build to a single page that runs offline, with save and load.
 
 - `src/sim`: the rules, deterministic and free of the DOM. `src/render`: PixiJS drawing. `src/ui`, `src/game`: page and input.
-- `docs/DESIGN.md` says what the game does; keep it current with the rules. `internal/` holds lessons, placeholders and art jobs.
+- `docs/DESIGN.md` says what the game does; keep it current with the rules. `internal/` holds how it is built: lessons, placeholders, art jobs, briefs, sound.
 - The wiki (`units.html`) reads only `src/wiki/facts.json`, which `npm test` regenerates from the game. Never type a rule's number into it.
 
 ## Checks

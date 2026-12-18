@@ -10,3 +10,5 @@ Notes for whoever works on this next: people, Claude or Astra. Not part of the g
 
 Add a lesson when something cost us time or tokens. Say what happened, then the rule. Delete lessons that stop being true.
 - [PERFORMANCE.md](PERFORMANCE.md): speed and memory measurements, what was fixed, and how to measure again.
+- [SOUND.md](SOUND.md): how the sound and music are made in code, file by file.
+- [briefs/](briefs/): the briefs Astra worked from: visuals, HUD, muster table, supply badge, animation.
