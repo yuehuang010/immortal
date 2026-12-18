@@ -13,6 +13,8 @@ A browser RTS in TypeScript, Vite and PixiJS. It must build to a single page tha
 ## Who does what
 
 - Codex paints figures (Sol) and draws art and makes sound in code (Astra). Jobs go in `internal/ASTRA_NEXT.md`.
+- `art/` holds the full-size painted originals. It is not in git (about 200 MB): only the small copies in
+  `src/render/assets/` are committed. Keep it backed up apart from the repository.
 - Other sessions work in this folder at the same time. Leave their files and hunks alone, and the story thread's:
   `docs/STORY.md`, `src/world/story.ts`, `src/world/realm.ts`, `src/world/levels/`.
 - Balance is on hold: change unit stats only when the user names the change.

@@ -4,3 +4,4 @@ dist
 shots/
 .DS_Store
 .claude/settings.local.json
+art/
