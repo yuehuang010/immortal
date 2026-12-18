@@ -1,6 +1,9 @@
 import { COMBAT } from './combat';
 import { HEAL } from './heal';
+import { MEN } from './men';
+import { POKES } from './speakers';
 import { type Rng, blank, dice, finish, hiss, pluck, ring, thump } from './synth';
+import { BEASTS } from './wild';
 
 /** A horn call, drawn note by note: it opens up as it is blown and closes as it ends. */
 function horn(out: Float32Array, at: number, hz: number, length: number, amp: number): void {
@@ -18,7 +21,7 @@ function horn(out: Float32Array, at: number, hz: number, length: number, amp: nu
 const bell = (hz: number, amp: number, decay: number): [number, number, number][] => ([[0.5, 0.35, 1], [1, 0.6, 0.8], [1.19, 0.4, 0.65], [1.5, 0.22, 0.5], [2, 0.5, 0.4], [2.52, 0.18, 0.25], [3.01, 0.14, 0.18], [4.1, 0.1, 0.1]] as const).map(([f, a, d]) => [hz * f, amp * a, decay * d]);
 const near = (rng: Rng, v: number, by = 0.12) => v * (1 + (rng() * 2 - 1) * by);
 
-interface Recipe { seconds: number; /** Loudness beside the others, 0 to 1. */ level: number; /** How many different ones to make. */ kinds?: number; make(out: Float32Array, rng: Rng): void }
+export interface Recipe { seconds: number; /** Which dial it obeys, if not the one for sound effects. */ dial?: 'voices'; /** Loudness beside the others, 0 to 1. */ level: number; /** How many different ones to make. */ kinds?: number; make(out: Float32Array, rng: Rng): void }
 
 /** Every sound the game makes, apart from music. */
 export const EFFECTS = {
@@ -39,6 +42,8 @@ export const EFFECTS = {
     thump(o, 0, near(r, 100), 46, 0.3, 1); hiss(o, 0, r, { hz: [1000, 300], decay: 0.3, amp: 1, low: true });
     for (let i = 0; i < 10; i++) { const t = 0.03 + r() * 0.5, f = near(r, 800, 0.6); ring(o, t, [[f, 0.16, 0.04], [f * 1.7, 0.1, 0.03]]); hiss(o, t, r, { hz: [1800, 900], decay: 0.03, amp: 0.25 }); }
   } },
+  // Soldiers who answer, shout and get hurt; faces that are clicked too often; beasts. All made by Astra: see men.ts, speakers.ts and wild.ts.
+  ...MEN, ...POKES, ...BEASTS,
   // On the march
   step: { seconds: 0.12, level: 0.085, kinds: 6, make(o, r) { thump(o, 0, near(r, 120), 70, 0.05, 0.5); hiss(o, 0, r, { hz: [near(r, 900, 0.3), 450], attack: 0.006, decay: 0.07, amp: 0.8 }); if (r() < 0.4) ring(o, 0.01, [[near(r, 3100, 0.3), 0.05, 0.04]]); } },
   hoof: { seconds: 0.2, level: 0.13, kinds: 5, make(o, r) { for (const t of [0, near(r, 0.085)]) { thump(o, t, near(r, 170), 85, 0.07, 0.8); ring(o, t, [[near(r, 560), 0.18, 0.04]]); hiss(o, t, r, { hz: [800, 400], decay: 0.04, amp: 0.4 }); } } },
@@ -77,8 +82,13 @@ export const EFFECTS = {
 } satisfies Record<string, Recipe>;
 export type Effect = keyof typeof EFFECTS;
 
-/** All the versions of one sound, ready to play. */
-export function render(name: Effect): Float32Array[] {
-  const { seconds, level, make, kinds = 1 }: Recipe = EFFECTS[name], seed = [...name].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 99991;
-  return Array.from({ length: kinds }, (_, i) => { const out = blank(seconds); make(out, dice(seed + i * 101)); return finish(out, level); });
+/** How many versions of a sound there are. */
+export const kindsOf = (name: Effect): number => (EFFECTS[name] as Recipe).kinds ?? 1;
+/** One version of a sound, ready to play. */
+export function version(name: Effect, i: number): Float32Array {
+  const { seconds, level, make }: Recipe = EFFECTS[name], seed = [...name].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 99991, out = blank(seconds);
+  make(out, dice(seed + i * 101));
+  return finish(out, level);
 }
+/** All of them. */
+export const render = (name: Effect): Float32Array[] => Array.from({ length: kindsOf(name) }, (_, i) => version(name, i));

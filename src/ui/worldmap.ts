@@ -73,7 +73,7 @@ export class WorldMap {
     this.tell();
     void paintTownIcons().then(() => { if (!this.abort.signal.aborted && !this.story) this.draw(); });
   }
-  dispose(): void { clearTimeout(this.fading); this.panel.disconnect(); this.designer?.dispose(); this.abort.abort(); this.root.innerHTML = ''; }
+  dispose(): void { sound.quiet(); clearTimeout(this.fading); this.panel.disconnect(); this.designer?.dispose(); this.abort.abort(); this.root.innerHTML = ''; }
 
   /** Show whatever story is waiting, one beat after another. */
   private tell(): void {
@@ -86,7 +86,7 @@ export class WorldMap {
   private speak(): void {
     cancelAnimationFrame(this.talking);
     const canvas = this.root.querySelector<HTMLCanvasElement>('.wm-story .talk-face'), page = this.story?.beat.pages[this.story.page];
-    if (!canvas || !page?.speaker) return;
+    if (!canvas || !page?.speaker) { sound.quiet(); return; }
     const face = new Face(canvas, faceOf(page.speaker));
     let last = performance.now();
     face.say(tr(page.text));

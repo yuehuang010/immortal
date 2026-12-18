@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { LANGUAGES, companyName, speak, tr } from '../src/i18n';
-import { speech } from '../src/ui/talk';
+import { speech } from '../src/sound/speech';
 import { allWords } from './words';
 
 const slots = (s: string) => [...new Set(s.match(/\{\d+\}/g) ?? [])].sort().join();

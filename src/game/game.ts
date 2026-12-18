@@ -35,6 +35,8 @@ export class Game {
   /** After each tick, and when an order has been taken. Both are for sound. */
   onTick: () => void = () => {};
   onOrder: (kind: OrderMarkerKind) => void = () => {};
+  /** The player picked these companies out, even if they were selected already. Also for sound. */
+  onSelect: (ids: readonly number[]) => void = () => {};
 
   constructor(readonly renderer: GameRenderer, seed: number, public difficulty: Difficulty, setup: Setup = {}, saved: Match | null = null) {
     this.world = saved?.world ?? createWorld(seed, setup);
@@ -128,6 +130,7 @@ export class Game {
     this.view.selectedSettlement = null;
     this.setAside = [];
     this.setMode('normal');
+    if (this.selected.size && ids.some((id) => this.selected.has(id))) this.onSelect(ids);
   }
   /** Companies kept under the number keys. Not saved with the match. */
   private groups: number[][] = [];

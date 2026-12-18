@@ -44,7 +44,7 @@ const input = attachInput(() => game, viewport, {
 function stop(): void {
   hud?.dispose(); map?.dispose(); renderer?.destroy(); editor?.close();
   game = null; hud = null; map = null; renderer = null; ears = null;
-  sound.fight(0); sound.hush(false);
+  sound.fight(0); sound.hush(false); sound.around({});
   viewport.replaceChildren();
 }
 

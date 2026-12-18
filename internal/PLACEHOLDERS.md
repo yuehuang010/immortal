@@ -15,7 +15,6 @@
 - **Levels.** Only the opening battle is made by hand. Every later region is a generated battlefield, to be replaced by the levels in `docs/STORY.md`.
 - **Not built:** heroes and the Undead.
 - Every battle has the same names for its settlements, whatever the region.
-- No sound or music.
 - The help text and menus are English only.
 - Saved company designs stay in the browser; a save file does not carry them.
 

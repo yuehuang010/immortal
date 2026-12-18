@@ -74,6 +74,11 @@ keeps the costume the same. A sheet whose figure comes out too tall or short nex
 head in place to within a pixel, first try, for all five characters. `scripts/heads.mjs` cuts out the mouth and eyes with soft edges and lays them over the resting
 face, so nothing else can jitter, and five faces take 220 KB. Use the widest mouth sparingly or everyone seems to shout.
 
+**Voices: check the edges of phrases.** Astra's three tries at Harl's voice (17 Dec 2026, about 3 minutes and 6% of the 5-hour limit) all
+passed the meter, and the user still heard static at the start and end of every phrase. The consonant noise was added after the mouth filter, so
+it was brighter than the voice; mid-phrase the vowels hid it. Tracing high against low energy every 10 ms found it. Measuring at phrase edges
+was what the meter lacked.
+
 **Sound jobs: give both models the same seam and a meter.** Nobody can listen, Codex included. For the combat sounds (17 Dec 2026) each model wrote its own
 `src/sound/combat-<name>.ts` exporting the recipes, and `shots/sound-job/listen.ts` checked the limits, matched loudness to the old set and wrote a WAV and
 spectrogram of a melee. Both finished in about two minutes for about 1% of the 5-hour limit each, at medium effort. The user picked Astra's by ear; it was
@@ -221,3 +226,8 @@ kept in the painting's pixels in `terrain.ts`.
 On a flat map a bridge's front face stands for the drop from deck to water, so none of it may hang over land: painted wing walls stepping into
 the bank floated over the grass until they were cut off at the end posts. What grounds it: shade on the water under the deck, a close soft
 shadow round its outline, the road bed widening into earth under its ends, and its cobbles feathered into that earth and kept off the water.
+
+**Give every voice the mouth that was approved.** Harl's was moved to `src/sound/mouth.ts` first, checked sample for sample, and Astra built the other voices on
+it. None had the static Harl started with. Three Astra jobs ran at once (speakers; soldiers; beasts and places), each with its own file and a shared meter,
+and took about five minutes together. While Codex saves files the dev server reloads the page, so wait for it to finish before any browser check. Judge a
+quiet loop by switching it off in the same view, not against another place on the map, which may have water of its own.

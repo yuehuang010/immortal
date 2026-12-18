@@ -31,7 +31,7 @@ console.log('     making the instruments on a computer 6 times slower: long task
 await slow.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 const title = await over(8);
 check('the title screen has music', title.mean > -50, JSON.stringify(title));
-check('there are two dials', await p.locator('volume-dials input').count() === 2);
+check('there are three dials', await p.locator('volume-dials input').count() === 3);
 await p.screenshot({ path: 'shots/sound-settings.png' });
 const music = p.locator('volume-dials input[name=music]');
 await music.focus(); for (let i = 0; i < 20; i++) await p.keyboard.press('ArrowLeft');

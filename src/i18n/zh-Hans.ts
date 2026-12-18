@@ -37,6 +37,7 @@ export const zhHans: Record<string, string> = {
   'Language': '语言',
   'Music': '音乐',
   'Sound effects': '音效',
+  'Voices': '语音',
   'Preparing the field…': '正在布置战场……',
   'The game could not start': '游戏无法启动',
   'This needs a browser with WebGL turned on. Details are in the console.': '需要启用了 WebGL 的浏览器。详情见控制台。',

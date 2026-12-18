@@ -53,14 +53,14 @@ const SCROLLING = [['auto', 'Automatic', 'Touchpads pan, mouse wheels zoom.'], [
 export const scrollPicker = (now: ScrollMode): string => pref(tr('Scrolling'), SCROLLING.map(([m, label]) => pick(`scroll:${m}`, tr(label), m === now)).join(''), tr(SCROLLING.find(([m]) => m === now)![2]));
 
 /**
- * How loud the music and the effects are. It is an element of its own, because the screens around it are drawn again and again from text,
+ * How loud the music, the effects and the voices are. It is an element of its own, because the screens around it are drawn again and again from text,
  * and a dial must not be swapped for a new one while it is being turned.
  */
 export const volumeDials = (): string => `<volume-dials lang="${language()}"></volume-dials>`;
 if (typeof customElements !== 'undefined' && !customElements.get('volume-dials')) customElements.define('volume-dials', class extends HTMLElement {
   connectedCallback(): void {
     const percent = (d: Dial) => Math.round(sound.volume(d) * 100);
-    this.innerHTML = ([['music', tr('Music')], ['effects', tr('Sound effects')]] as const).map(([d, label]) => `<label class="pref"><b>${label}</b><input type="range" min="0" max="100" step="5" name="${d}" value="${percent(d)}" style="--at: ${percent(d)}%" /><output>${percent(d)}</output></label>`).join('');
+    this.innerHTML = ([['music', tr('Music')], ['effects', tr('Sound effects')], ['voices', tr('Voices')]] as const).map(([d, label]) => `<label class="pref"><b>${label}</b><input type="range" min="0" max="100" step="5" name="${d}" value="${percent(d)}" style="--at: ${percent(d)}%" /><output>${percent(d)}</output></label>`).join('');
     this.oninput = (e) => {
       const el = e.target as HTMLInputElement, d = el.name as Dial;
       sound.setVolume(d, +el.value / 100);
@@ -68,7 +68,7 @@ if (typeof customElements !== 'undefined' && !customElements.get('volume-dials')
       (el.nextElementSibling as HTMLOutputElement).value = el.value;
     };
     // Let go of it, and hear how loud that is.
-    this.onchange = (e) => { if ((e.target as HTMLInputElement).name === 'effects') sound.play('clash'); };
+    this.onchange = (e) => { const d = (e.target as HTMLInputElement).name; if (d === 'effects') sound.play('clash'); else if (d === 'voices') sound.speak('harl', tr('Now we have an army, not a crowd.')); };
   }
 });
 

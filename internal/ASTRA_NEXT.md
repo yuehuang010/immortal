@@ -1,4 +1,4 @@
-# Art still to make
+# Art and sound still to make
 
 The user gave the go-ahead on 2026-12-15, for a mix: **Sol** (`gpt-6.2-sol`) paints figures and scenery, **Astra** (`gpt-6.3-astra`) makes art that is drawn in code,
 such as the world map. Both at medium effort, one fresh session per job. Check the result and run `python3 internal/codex-usage.py` after each.
