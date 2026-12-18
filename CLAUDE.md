@@ -19,5 +19,5 @@ A browser RTS in TypeScript, Vite and PixiJS. It must build to a single page tha
 
 ## Git
 
-- One linear history on `game`: every commit has a single parent. No merge commits; rebase instead.
+- One linear history on `main`: every commit has a single parent. No branches, no merge commits; rebase instead.
 - Commit only when asked, and only your own changes: stage hunks, not whole files, when another session has edited the same file.
