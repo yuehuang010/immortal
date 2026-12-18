@@ -629,7 +629,7 @@ function hurt(w: World, victim: Company, t: Soldier, dmg: number, fromX: number,
   loseMorale(w, victim, (dmg / pool) * 62 * (flanked ? BLOW.flankMorale : 1));
   if (t.hp > 0) return;
   victim.soldiers = victim.soldiers.filter((s) => s !== t);
-  w.events.push({ type: 'death', x: t.x, y: t.y, soldier: t.type, owner: victim.owner, facing: t.facing, delay });
+  w.events.push({ type: 'death', x: t.x, y: t.y, soldier: t.type, ...(rideAs(victim, t.type) !== t.type && { mounted: true }), owner: victim.owner, facing: t.facing, delay });
   loseMorale(w, victim, t.type === 'captain' ? 20 : 10);
   if (by) {
     by.morale = Math.min(100, by.morale + 3);

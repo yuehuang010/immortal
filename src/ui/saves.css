@@ -1,24 +1,110 @@
-/* Plain placeholder layout on top of the theme's own panels and buttons. Astra may restyle it. */
 .designer.game-menu { width: min(800px, 94vw); }
 .game-menu > .designer-row { flex-wrap: wrap; justify-content: center; }
-.save-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 6px; }
-.save-row { display: grid; grid-template-columns: 104px 1fr auto; align-items: center; gap: 12px; padding: 4px 10px; min-height: 34px; border: 1px solid #96794766; background: #1608034d; }
-.save-slot { font-weight: bold; }
-.save-info { display: grid; min-width: 0; text-align: left; }
-.save-info small { font-size: 13.5px; }
-.save-row.broken b { color: #ff9c80; }
+/* The level library on oak has only the description and actions. */
+.save-list { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 3px; }
+.save-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 7px;
+  border: 1px solid #b984416b;
+  background: linear-gradient(90deg, #8d511d45, #18080288 45%, #10050170);
+  box-shadow: inset 0 1px #ffc36422, 0 1px #18090055;
+  text-align: left;
+}
+.save-row:has(.save-art) { grid-template-columns: 34px minmax(104px, max-content) minmax(0, 1fr) auto; }
+.save-art { width: 34px; height: 34px; }
+.save-slot {
+  font-weight: bold;
+  color: var(--gold);
+  border-right: 1px solid #d599475e;
+  line-height: 26px;
+  white-space: nowrap;
+}
+.save-info { display: grid; min-width: 0; line-height: 17px; }
+.save-info small { font-size: 13.5px; color: #efd7af; }
+.save-row.broken b { color: #ffad8c; }
+.save-row:is(:hover, :focus-within) { border-color: #f7c675; background-color: #673312; }
+.game-menu .save-row {
+  border-color: #a0672d80;
+  background: linear-gradient(90deg, #b66e232f, #fff8d572 23%, #fff3c94a 75%, #ad622323);
+  box-shadow: inset 0 1px #fff6ce, inset 3px 0 #965323, 0 1px #fff7d592;
+}
+.game-menu .save-slot { color: #6b2a0c; border-color: #96532377; }
+.game-menu .save-info small { color: #4a2a15; }
+.game-menu .broken b { color: #921e0e; }
+.game-menu .empty {
+  background: #74441b09;
+  border-color: #8c56222e;
+  box-shadow: none;
+}
+.empty .save-art { height: 28px; opacity: .48; }
+.game-menu .empty :is(.save-slot, small) { color: #694525; }
+.game-menu .save-row:is(:hover, :focus-within) { background-color: #fff4be; border-color: #843c0c; }
 .save-acts { display: flex; gap: 6px; }
-.save-acts .btn, .save-files .btn { padding: 4px 10px; }
-.save-files { display: flex; flex-wrap: wrap; gap: 8px; }
+.save-acts .btn { padding: 4px 9px; }
+.save-acts .btn[data-act^='load'] {
+  background: var(--metal);
+  color: #301404;
+  text-shadow: 0 1px #fff1c1;
+  border-color: #824617;
+  box-shadow: inset 0 0 0 1px #fff1ab, inset 0 -3px 4px #99440777, 0 1px 2px #1a08049e;
+}
+.save-files { display: flex; flex-wrap: wrap; gap: 10px; padding-inline: 5px; }
+.save-files .btn { padding: 3px 14px; gap: 9px; border-color: #cc9449; }
+.save-files .btn svg { width: 21px; height: 21px; }
+:is(.save-acts, .save-files) .btn:hover:enabled { border-color: #fff6bf; outline: 1px solid #ac601d; }
+:is(.save-row .save-acts, .save-files) .btn:focus-visible {
+  outline: 2px solid #fff7bd;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 5px #672107 !important;
+}
+.game-menu .save-files + .prefs {
+  position: relative;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-color: #95542099;
+  box-shadow: inset 0 1px #fff6ce;
+}
+.game-menu .save-files + .prefs::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: calc(50% - 5px);
+  width: 8px;
+  height: 8px;
+  rotate: 45deg;
+  background: var(--metal);
+  border: 1px solid #814414;
+  box-shadow: inset 1px 1px #fff7c5, inset -1px -1px #a35b21;
+}
+.start-screen > .panel.wide:has(.save-list) { width: min(728px, 92vw); }
 .start-screen > .panel.wide { width: min(640px, 92vw); }
 .start-screen .load-error { color: #ffb199; text-align: center; min-height: 1.3em; margin: 6px 0; }
-@media (max-width: 560px) { .save-row { grid-template-columns: 1fr auto; } .save-slot { grid-column: 1 / -1; } }
+/* A previous match can add a seventh entry. Reclaim the extra space around the seal. */
+.game-menu:has(.save-row:nth-child(7)) > .panel-title > svg { width: 36px; height: 36px; }
+.game-menu:has(.save-row:nth-child(7)) .save-list { gap: 2px; }
+@media (min-width: 801px) {
+  .save-row:has(.save-art) .save-info > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 800px) {
+  .save-row:has(.save-art) { grid-template-columns: 34px minmax(0, 1fr) auto; }
+  .save-slot { grid-column: 2; border: none; line-height: 18px; }
+  .save-row:has(.save-art) :is(.save-art, .save-acts) { grid-row: 1 / 3; }
+  .save-row:has(.save-art) .save-acts { grid-column: 3; }
+  .save-row:has(.save-art) { row-gap: 0; }
+}
+@media (max-width: 600px) {
+  .save-row:has(.save-art) { grid-template-columns: 34px minmax(0, 1fr); }
+  .save-row:has(.save-art) .save-acts { grid-area: 3 / 1 / 4 / -1; justify-content: end; padding: 5px 0; }
+}
 /* "Click again to…" must be readable while the menu is open. */
 #hud:has(.game-menu) .alerts { z-index: 30; }
 /* The way out of the menu stays in sight in a small window, where the rest scrolls. */
 .game-menu.designer { display: flex; flex-direction: column; overflow: hidden; }
 .game-menu > * { flex: none; }
-.game-menu > .menu-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 10px -10px 0 0; padding: 4px 10px 22px 0; mask-image: linear-gradient(transparent, #000 6px calc(100% - 22px), transparent); }
+.game-menu > .menu-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 4px -10px 0 0; padding: 4px 10px 8px 0; mask-image: linear-gradient(transparent, #000 6px calc(100% - 8px), transparent); }
 .game-menu .save-list { margin-top: 2px; }
 .game-menu > .designer-row { margin: 8px 0 0 !important; justify-content: flex-end !important; }
 .start-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 14px; }

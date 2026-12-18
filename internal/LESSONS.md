@@ -231,3 +231,11 @@ shadow round its outline, the road bed widening into earth under its ends, and i
 it. None had the static Harl started with. Three Astra jobs ran at once (speakers; soldiers; beasts and places), each with its own file and a shared meter,
 and took about five minutes together. While Codex saves files the dev server reloads the page, so wait for it to finish before any browser check. Judge a
 quiet loop by switching it off in the same view, not against another place on the map, which may have water of its own.
+
+**Each kind of land has its own two pictures.** On 17 Dec 2026 three Sol jobs ran at once, one per kind (forest, highland, marsh), each painting one sheet of nine
+(three trees, three rocks, three low things) in the valley sheet's layout, and one ground tile. `scripts/land.mjs` packs them, and `LOOKS` in
+`src/render/terrain.ts` holds each kind's water, shore and hill colours. The map keeps its kind, so a loaded battle looks the same; without one it is a valley.
+A painter may save a better second try after the first file appears: compare the files again once its session has ended.
+
+**A related face needs the relative's picture.** King Rodric was painted with his son's portrait beside the brief (name `<who>-ref.png` in his line of
+`prototype/art/heads/CHARACTERS.md`) and came out as his father at the first try. For a dead man, list what must not be there: skull, horns, rot, wounds.

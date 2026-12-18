@@ -29,6 +29,7 @@ export function blankLevel(id: string, name: string, w: number, h: number): Leve
 export function generatedLevel(id: string, name: string, seed: number, biome: Biome, size: MapSize, gold: [number, number] = [450, 450]): Level {
   const w = createWorld(seed, { biome, size }), l = blankLevel(id, name, w.map.w, w.map.h), tile = Math.floor;
   l.terrain = w.map.terrain.slice();
+  l.biome = biome;
   l.seed = seed; l.gold = gold;
   w.settlements.forEach((s, i) => l.towns.push({ id: `town${i + 1}`, owner: s.owner, name: s.name, x: tile(s.x), y: tile(s.y), level: s.level, buildings: s.buildings.map((b) => b.type) }));
   w.sites.forEach((s, i) => l.sites.push({ id: `site${i + 1}`, owner: s.owner, kind: s.kind, x: tile(s.x), y: tile(s.y) }));

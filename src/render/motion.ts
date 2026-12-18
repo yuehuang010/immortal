@@ -1,8 +1,14 @@
 import type { Pose } from '../sim/pose';
 import { UNITS } from '../sim/data';
 import places from './assets/poses.json';
-import type { Soldier, SoldierType } from '../sim/types';
+import type { SoldierType } from '../sim/types';
 import type { Cast, Draw } from './effects';
+
+/** Everyone who is painted: each soldier, and the captain on horseback, who in the rules is a captain like any other. */
+export type Figure = SoldierType | 'captainRide';
+const FIGURES = [...Object.keys(UNITS), 'captainRide'] as Figure[];
+/** Elites move as the soldiers they come from, and a mounted captain as a rider. */
+const tradeOf = (type: Figure): SoldierType => (type === 'captainRide' ? 'lancer' : UNITS[type].eliteOf ?? type);
 
 // Frames are named for what they show: 'footmanUp' is the wind-up, Out the blow, Back the recovery, Look a moment of idleness.
 // Those listed in poses.json are painted in a wide cell, with room to reach. The others are the first paintings, from host.webp.
@@ -16,7 +22,7 @@ export const isWide = (frame: string) => wide.has(frame);
 const base: Record<string, string[]> = {}, up: typeof base = {}, out: typeof base = {}, back: typeof base = {}, look: typeof base = {};
 /** Four pictures of a stride, then a body falling and one lying, for those who have them painted. */
 const stride: Record<string, string[][]> = {}, falling: typeof base = {}, fallen: typeof base = {};
-for (const type of Object.keys(UNITS)) {
+for (const type of FIGURES) {
   names[type] = [type + 0, type + 1, type + 2];
   base[type] = names[type + 'Guard'] ?? names[type + 'Rest'] ?? names[type];
   up[type] = names[type + 'Up'];
@@ -40,7 +46,7 @@ export function wayOf(facing: number, before: Way | null): Way {
   return (((Math.round(at) % 8) + 8) % 8) as Way;
 }
 const turned: Record<string, Record<'guard' | 'up' | 'out', string[]>> = {};
-for (const type of Object.keys(UNITS)) for (const view of ['S', 'SE', 'N', 'NE']) if (names[type + 'Guard' + view]) {
+for (const type of FIGURES) for (const view of ['S', 'SE', 'N', 'NE']) if (names[type + 'Guard' + view]) {
   turned[type + view] = { guard: names[type + 'Guard' + view], up: names[type + 'Up' + view], out: names[type + 'Out' + view] };
 }
 
@@ -48,40 +54,39 @@ for (const type of Object.keys(UNITS)) for (const view of ['S', 'SE', 'N', 'NE']
 up.archer = names.archer;
 base.lancer = names.lancer;
 
-export function ground(type: SoldierType) {
+export function ground(type: Figure) {
   return type === 'wolf' ? 0.85 : type === 'militia' || type === 'settler' ? 0.93 : 0.96;
 }
 
-export function restingFrame(type: SoldierType, owner: number) {
+export function restingFrame(type: Figure, owner: number) {
   return base[type][owner];
 }
 
-export function bodySize(type: SoldierType) {
-  return type === 'troll' ? 2.05 : type === 'ogre' ? 1.63 : type === 'lancer' ? 1.34 : type === 'knight' ? 1.4 : type === 'captain' || UNITS[type].eliteOf ? 1.02 : 0.97;
+export function bodySize(type: Figure) {
+  return type === 'troll' ? 2.05 : type === 'ogre' ? 1.63 : type === 'lancer' ? 1.34 : type === 'knight' || type === 'captainRide' ? 1.4 : type === 'captain' || UNITS[type].eliteOf ? 1.02 : 0.97;
 }
 
 /** Tiles covered in one full stride, left foot and right, so that the feet keep pace with the ground. */
-function strideLength(type: SoldierType) {
-  return type === 'wolf' ? 1.9 : type === 'lancer' || type === 'knight' ? 2.4 : bodySize(type) * 1.15;
+function strideLength(type: Figure) {
+  return type === 'wolf' ? 1.9 : tradeOf(type) === 'lancer' ? 2.4 : bodySize(type) * 1.15;
 }
 /** The step a soldier is on after walking this far. Nobody marches in lockstep. */
-function stepOf(s: Soldier, walked: number) {
+function stepOf(s: { id: number; type: Figure }, walked: number) {
   const steps = stride[s.type];
   return steps && steps[Math.floor((walked / strideLength(s.type) + s.id * 0.382) * steps.length) % steps.length];
 }
 /** The picture of someone killed this many seconds ago, or null where only a standing one is painted. */
-export function deadFrame(type: SoldierType, owner: number, since: number, reduced: boolean) {
+export function deadFrame(type: Figure, owner: number, since: number, reduced: boolean) {
   if (!fallen[type]) return null;
   return (since < 0.2 && !reduced ? falling[type] : fallen[type])[owner];
 }
 
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
-export function paintSoldier(draw: Draw, cast: Cast, s: Soldier, owner: number, kind: Pose['kind'], t: number,
+export function paintSoldier(draw: Draw, cast: Cast, s: { id: number; type: Figure }, owner: number, kind: Pose['kind'], t: number,
   x: number, y: number,
   z: number, clock: number, reduced: boolean, recoil: number, opacity = 1, walked = 0, dir: 1 | -1 = 1, way: Way = 0) {
-  // Elites move as the soldiers they come from.
-  const type = s.type, trade = UNITS[type].eliteOf ?? type, size = bodySize(type) * z;
+  const type = s.type, trade = tradeOf(type), size = bodySize(type) * z;
   const wolf = type === 'wolf', horse = trade === 'lancer', ogre = type === 'ogre', giant = ogre || type === 'troll';
   const healer = trade === 'priest', caster = healer || trade === 'mage', bow = trade === 'archer', knives = trade === 'assassin';
   const heavy = giant || trade === 'shieldbearer';
@@ -154,7 +159,7 @@ export function paintSoldier(draw: Draw, cast: Cast, s: Soldier, owner: number, 
     draw('glow', footX + ux * ahead, footY + uy * ahead - size * (charge ? 1.07 : healer ? 0.62 : 0.5),
       r, r, charge || flash, 0, healer ? 0xaaff64 : 0xffb32a);
   } else if (flash > 0 && !wolf) {
-    const cut = giant || knives || type === 'captain' || type === 'brigand';
+    const cut = giant || knives || type === 'captain' || type === 'captainRide' || type === 'brigand';
     const reach = horse ? 0.78 : trade === 'shieldbearer' ? 0.58 : 0.73;
     // Both are painted pointing right: turn them the way of the blow, from the mirrored picture for those who look left.
     const tilt = Math.atan2(uy * dir, ux * dir);

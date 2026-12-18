@@ -8,10 +8,9 @@ import { effects, notices, type Cast, type Draw } from './effects';
 import { isRecovering } from '../sim/economy';
 import { LEVELS, SUPPLY_BACK_AT, rideAs } from '../sim/data';
 import { SHADE, SHADOW } from './light';
-import { type Way, paintSoldier, wayOf } from './motion';
+import { type Figure, type Way, paintSoldier, wayOf } from './motion';
 import { unseen } from '../sim/world';
 import { poseOf, type Pose } from '../sim/pose';
-import type { Soldier } from '../sim/types';
 
 /** Chinese is drawn in the first of these fonts the computer has. */
 const LABEL_FONT = 'bold 28px Georgia, "Songti SC", "Noto Serif SC", "Microsoft YaHei", serif';
@@ -105,7 +104,7 @@ export function createRenderer(): GameRenderer {
   let scenery: ReturnType<typeof pool>, people: typeof scenery, signs: typeof scenery, shadows: ReturnType<typeof shadowPool>;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let clock = 0;
-  const troops: { s: Soldier; x: number; y: number; id: number; depth: number; kind: Pose['kind']; t: number; opacity: number; walked: number; dir: 1 | -1; way: Way }[] = [];
+  const troops: { s: { id: number; type: Figure }; x: number; y: number; id: number; depth: number; kind: Pose['kind']; t: number; opacity: number; walked: number; dir: 1 | -1; way: Way }[] = [];
   /** How far each soldier has walked, in tiles, where and when they last did, and whether they are drawn facing right (1) or left (-1), and which way they turn in a fight. */
   const walks = new Map<number, { x: number; y: number; far: number; seen: number; last: number; dir: 1 | -1; way: Way }>();
   let frameCount = 0;
@@ -201,7 +200,7 @@ export function createRenderer(): GameRenderer {
   return {
     async init(host, world) {
       [art] = await Promise.all([
-        artwork(),
+        artwork(world.map.biome),
         app.init({
           preference: 'webgl',
           autoStart: false,
@@ -325,12 +324,9 @@ export function createRenderer(): GameRenderer {
           const long = Math.max(44, size * 0.64);
           bar(details, x, top - 6, long, hp, hp < 0.38 ? 0xf35330 : 0x8cdb7e);
           if (s.raided && !building) {
-            // Plain stand-in for Astra: a mark where supply returns, and a struck-out plus, the opposite of a company's supply badge.
-            const bx = x - long / 2 + long * SUPPLY_BACK_AT, cx = x - long / 2 - 12, cy = top - 6;
-            details.rect(bx - 1, cy - 5, 2, 10).fill(0xfff1c4);
-            details.circle(cx, cy, 9).fill(0x2b0f0a).circle(cx, cy, 8).fill(0xa3392a);
-            details.rect(cx - 5, cy - 1, 10, 2).rect(cx - 1, cy - 5, 2, 10).fill(0xffe3c9);
-            details.moveTo(cx - 6, cy + 6).lineTo(cx + 6, cy - 6).stroke({ width: 4, color: 0x2b0f0a }).moveTo(cx - 6, cy + 6).lineTo(cx + 6, cy - 6).stroke({ width: 2, color: 0xffd35c });
+            // Its supply is cut, and the pin on the bar shows where it comes back.
+            signs.draw('raided', x - long / 2 - 13, top - 4, 20, 20);
+            signs.draw('repairedTo', x - long / 2 + long * SUPPLY_BACK_AT, top - 4, 6.4, 16);
           }
           for (let j = 0; j < (1 - hp) * 14; j++) {
             const p = (clock * 0.48 + j * 0.31) % 1;
@@ -451,8 +447,8 @@ export function createRenderer(): GameRenderer {
           if (pose.kind === 'walk') walk.last = now;
           row.dir = walk.dir;
           row.way = walk.way = wayOf(s.facing, walk.way);
-          // A captain of riders rides too. Stand-in until he has a horse of his own: he is drawn as one of his riders.
-          row.s = s.type === 'captain' && rideAs(c, 'captain') !== 'captain' ? { ...s, type: rideAs(c, 'captain') } : s;
+          // A captain of riders rides too.
+          row.s = s.type === 'captain' && rideAs(c, 'captain') !== 'captain' ? { id: s.id, type: 'captainRide' } : s;
           row.x = sx;
           row.y = sy;
           row.id = c.owner;

@@ -2,14 +2,24 @@ import { Sprite, Container } from 'pixi.js';
 import { breathe, surface, type Art } from './art';
 import { SHADE, SHADOW } from './light';
 import type { GameMap } from '../sim/types';
+import type { Biome } from '../sim/mapgen';
 
 const density = 40,
   span = 16,
   band = 64;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
+type Colour = readonly [r: number, g: number, b: number];
+/** What the code paints between the painted pieces: the bank, the water by it and how much darker it is further out, and the light on a hill. */
+const LOOKS: Record<Biome, { shore: Colour; water: Colour; deep: Colour; hill: string; wood: string }> = {
+  vale: { shore: [177, 161, 113], water: [105, 179, 166], deep: [72, 71, 39], hill: '#eac3624a', wood: '#16312570' },
+  forest: { shore: [138, 128, 88], water: [92, 160, 140], deep: [66, 70, 44], hill: '#c9c4703a', wood: '#12291f7c' },
+  highland: { shore: [168, 162, 146], water: [112, 172, 178], deep: [74, 70, 44], hill: '#e2c48a42', wood: '#1d2f2a66' },
+  marsh: { shore: [112, 99, 68], water: [104, 142, 110], deep: [58, 60, 34], hill: '#d2c07a36', wood: '#1c2a1c70' },
+};
+
 /** Sun, grain, roads, shores and water for a band of rows starting at `top`. Returns the random seed to go on with. */
-function tint(b: Uint8ClampedArray, m: Uint8ClampedArray, waves: number[], W: number, top: number, seed: number) {
+function tint(b: Uint8ClampedArray, m: Uint8ClampedArray, waves: number[], W: number, top: number, seed: number, { shore: bank, water, deep: gloom }: (typeof LOOKS)[Biome]) {
   for (let y = top, i = 0; i < b.length; y++)
     for (let x = 0; x < W; x++, i += 4) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -32,12 +42,12 @@ function tint(b: Uint8ClampedArray, m: Uint8ClampedArray, waves: number[], W: nu
           river = clamp((f - 0.45) * 21),
           deep = clamp((f - 0.48) * 2.2) * (1 - ford * 0.88);
         const foam = clamp(1 - Math.abs(f - 0.54) * 28) * 90;
-        r += (177 + noise * 70 - r) * shore;
-        g += (161 + noise * 53 - g) * shore;
-        l += (113 + noise * 45 - l) * shore;
-        r += (105 - deep * 72 + noise * 36 + foam - r) * river;
-        g += (179 - deep * 71 + noise * 43 + foam - g) * river;
-        l += (166 - deep * 39 + noise * 48 + foam - l) * river;
+        r += (bank[0] + noise * 70 - r) * shore;
+        g += (bank[1] + noise * 53 - g) * shore;
+        l += (bank[2] + noise * 45 - l) * shore;
+        r += (water[0] - deep * gloom[0] + noise * 36 + foam - r) * river;
+        g += (water[1] - deep * gloom[1] + noise * 43 + foam - g) * river;
+        l += (water[2] - deep * gloom[2] + noise * 48 + foam - l) * river;
       }
       b[i] = r + grain;
       b[i + 1] = g + grain;
@@ -70,6 +80,7 @@ export async function landscape(map: GameMap, art: Art, stage: Container) {
   const { w, h, variant: v } = map,
     spans = bridges(map),
     d = density,
+    look = LOOKS[map.biome ?? 'vale'],
     W = w * d,
     H = h * d;
   // A road may turn and run north or south over the water, from one crossing to another. Such a run has a painting of its own, seen from above,
@@ -169,7 +180,7 @@ export async function landscape(map: GameMap, art: Art, stage: Container) {
     await breathe();
     const rows = Math.min(band, H - y),
       pixels = c.getImageData(0, y, W, rows);
-    seed = tint(pixels.data, guide.getImageData(0, y, W, rows).data, waves, W, y, seed);
+    seed = tint(pixels.data, guide.getImageData(0, y, W, rows).data, waves, W, y, seed, look);
     c.putImageData(pixels, 0, y);
   }
   guide.canvas.width = 0;
@@ -186,8 +197,8 @@ export async function landscape(map: GameMap, art: Art, stage: Container) {
     const k = t[i],
       x = (i % w) + 0.5,
       y = Math.floor(i / w) + 0.5;
-    if (k === 1 || k === 4) shade(x, y, 0.95, k === 1 ? '#16312570' : '#41332980');
-    if (k === 2) shade(x, y, 1.5, '#eac3624a');
+    if (k === 1 || k === 4) shade(x, y, 0.95, k === 1 ? look.wood : '#41332980');
+    if (k === 2) shade(x, y, 1.5, look.hill);
     if (k === 6 || k === 5) {
       for (let j = 0; j < (k === 6 ? 10 : 5); j++) {
         const u = x + rand() - 0.5,

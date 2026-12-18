@@ -294,7 +294,7 @@ export function spawnTroops(w: World, o: { owner: PlayerId; front: SoldierType; 
 const BANDS = { wolf: 'Wolf Pack', brigand: 'Brigands', ogre: 'Ogres', troll: 'Troll', settler: 'Settlers', engineer: 'Engineers' };
 
 function levelWorld(l: Level, seed: number, setup: Setup): World {
-  const w = emptyWorld(seed, groundOf(l), { gold: setup.gold ?? l.gold, locked: setup.locked ?? l.locked });
+  const w = emptyWorld(seed, { ...groundOf(l), ...(setup.biome && { biome: setup.biome }) }, { gold: setup.gold ?? l.gold, locked: setup.locked ?? l.locked });
   const places: { key: string; id: number }[] = [], groups: { name: string; ids: number[] }[] = [], held: { id: number; order: { type: 'hold' } }[] = [];
   for (const t of l.towns) {
     const s = addSettlement(w, t.owner, t.x + 0.5, t.y + 0.5, t.level);

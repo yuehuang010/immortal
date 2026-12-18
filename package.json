@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run tests",
     "battle": "vite-node scripts/battle.ts",
     "wiki": "vite-node scripts/wiki-facts.ts"
   },

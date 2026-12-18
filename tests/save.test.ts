@@ -46,6 +46,14 @@ describe('saving', () => {
     expect(decode(pack(w, ai)).match!.world).toEqual({ ...w, events: [] });
   });
 
+  it('keeps the kind of land a battle is fought on, and takes older saves without one for a valley', () => {
+    const w = createWorld(5, { biome: 'marsh' }), ai = new RivalAI(1, 'normal', 5);
+    expect(decode(pack(w, ai)).match!.world.map.biome).toBe('marsh');
+    const { biome: _, ...before } = w.map;
+    expect(decode(pack({ ...w, map: before }, ai)).match!.world.map.biome).toBe(undefined);
+    expect(() => decode(pack({ ...w, map: { ...w.map, biome: 'lava' as never } }, ai))).toThrow(SaveError);
+  });
+
   it('refuses damaged, foreign and tampered files with a readable reason', () => {
     const w = createWorld(5), good = pack(w, new RivalAI(1, 'normal', 5));
     const bend = (f: (m: any) => void) => { const m = JSON.parse(good); f(m); return JSON.stringify(m); };

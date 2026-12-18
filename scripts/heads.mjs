@@ -10,6 +10,7 @@ const heads = {
   maud: { crop: [50, 0, 440], mouth: [322, 278, 72, 60], eyes: [320, 178, 88, 50] },
   prince: { crop: [60, 0, 440], mouth: [325, 275, 80, 66], eyes: [325, 180, 92, 48] },
   townsfolk: { crop: [40, 0, 440], mouth: [318, 285, 84, 68], eyes: [315, 172, 94, 48] },
+  rodric: { crop: [50, 0, 440], mouth: [336, 264, 80, 72], eyes: [326, 163, 92, 48] },
   soldier: { crop: [64, 0, 440], mouth: [332, 262, 74, 58], eyes: [328, 178, 78, 36] },
 };
 const FRAMES = ['base', 'eh', 'ah', 'oh', 'blink', 'brows'];

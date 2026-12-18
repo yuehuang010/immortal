@@ -2,6 +2,7 @@ import './saves.css';
 import { type Rows, type Saved, type Slot, type SlotInfo, decode, download, erase, read, slotName, slots, write } from '../game/save';
 import { language, tr } from '../i18n';
 import { icon } from '../render/icons';
+import { saveArt } from './saveart';
 import { esc } from './text';
 
 const when = (t: number) => new Date(t).toLocaleString(language() === 'en' ? [] : language(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -27,7 +28,7 @@ export class SaveDesk {
       const own = slot === 'auto' || slot === 'last', name = slotName(slot);
       if (!info && (!saving || own)) return '';
       const btn = (act: string, label: string) => `<button type="button" class="btn" data-act="${act}:${slot}" aria-label="${tr(label)} ${name}">${tr(label)}</button>`;
-      return `<li class="save-row${info ? '' : ' empty'}${info?.broken ? ' broken' : ''}"><span class="save-slot">${name}</span>
+      return `<li class="save-row${info ? '' : ' empty'}${info?.broken ? ' broken' : ''}">${saveArt(!info ? 'empty' : info.broken ? 'broken' : info.battle ? 'battle' : 'map')}<span class="save-slot">${name}</span>
         <span class="save-info">${info ? `<b>${esc(info.title)}</b><small>${esc(info.detail)}${info.savedAt ? tr`. ${when(info.savedAt)}` : ''}</small>` : `<small><i>${tr('Empty')}</i></small>`}</span>
         <span class="save-acts">${info && !info.broken ? btn('load', 'Load') : ''}${saving && !own ? btn('save', info ? 'Replace' : 'Save') : ''}${info ? btn('erase', 'Delete') : ''}</span></li>`;
     };

@@ -10,6 +10,8 @@ await Promise.all(names.map(async (n) => {
   if (!line) throw new Error(`No line for ${n} in CHARACTERS.md`);
   const dir = mkdtempSync('/tmp/head-');
   await sharp('src/render/assets/host.webp').extract({ left: 2, top: 1, width: 309, height: 310 }).resize(618).png().toFile(`${dir}/style-ref.png`);
+  // Anyone the line names as `<name>-ref.png` is shown to the painter too, as they look at rest.
+  for (const [, other] of line.matchAll(/`(\w+)-ref\.png`/g)) await sharp(`prototype/art/heads/${other}.png`).resize(1536, 1024, { fit: 'fill' }).extract({ left: 0, top: 0, width: 512, height: 512 }).png().toFile(`${dir}/${other}-ref.png`);
   writeFileSync(`${dir}/BRIEF.md`, `${brief}${line}\n${again ? `\n## This is a second try\n${again}\n` : ''}`);
   const log = openSync(`${dir}/log.txt`, 'w');
   // Codex exits 0 even when the usage limit stops it, so what counts is the picture.

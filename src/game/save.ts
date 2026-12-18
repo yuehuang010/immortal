@@ -5,6 +5,7 @@ import { QUEUE } from '../sim/commands';
 import { BUILDINGS, FORMATIONS, UNITS } from '../sim/data';
 import { checkScript, renamed } from '../sim/level';
 import { checkKit, noLocks, withEngineers } from '../sim/locks';
+import { BIOMES } from '../sim/mapgen';
 import { TICKS_PER_SECOND, type World } from '../sim/types';
 import { type Campaign, held, refit, region } from '../world/campaign';
 import { REALM } from '../world/realm';
@@ -62,7 +63,7 @@ function checkMatch(m: Match): void {
     ai: shape({ rng: whole(), missions: each((v, at) => { if (!Array.isArray(v) || v.length !== 2) return fail(at); id(v[0], at); text(v[1], at); }) }),
     world: shape({
       seed: whole(), rng: whole(), tick: whole(0), nextId: id, winner: maybe(owner), script: maybe(checkScript),
-      map: shape({ terrain: bytes(n, 6), variant: bytes(n, 255), blocked: flags }),
+      map: shape({ biome: perhaps(one(...Object.keys(BIOMES))), terrain: bytes(n, 6), variant: bytes(n, 255), blocked: flags }),
       players: each(shape({
         id: owner, name: text, gold: num(), net: rates, production: rates, upkeep: rates, companyCap: num(), companyCount: num(),
         explored: flags, visible: flags, supply: flags, supplyVersion: whole(0), locked: checkKit,
@@ -195,15 +196,15 @@ function describe(s: Saved): { title: string; detail: string } {
     : { title: tr`${m.world.script ? tr(m.world.script.title) : tr`Map ${m.world.seed}`}, ${strength}, ${clock(m.world.tick)}`, detail };
 }
 
-export interface SlotInfo { title: string; detail: string; savedAt: number; broken: boolean }
+export interface SlotInfo { title: string; detail: string; savedAt: number; broken: boolean; /** Saved in the middle of a battle, not on the world map. */ battle: boolean }
 export type Rows = { slot: Slot; info: SlotInfo | null }[];
 /** Every slot in order; null where nothing is saved. Reads and checks each save, so call it when a list opens, not every frame. */
 export function slots(): Rows {
   return SLOTS.map((slot) => {
     try {
       const s = read(slot);
-      return { slot, info: s && { savedAt: s.savedAt, broken: false, ...describe(s) } };
-    } catch (e) { return { slot, info: { savedAt: 0, broken: true, title: tr('Cannot be loaded'), detail: (e as Error).message } }; }
+      return { slot, info: s && { savedAt: s.savedAt, broken: false, battle: !!s.match, ...describe(s) } };
+    } catch (e) { return { slot, info: { savedAt: 0, broken: true, battle: false, title: tr('Cannot be loaded'), detail: (e as Error).message } }; }
   });
 }
 

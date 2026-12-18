@@ -8,13 +8,13 @@ import { speech } from '../sound/speech';
 import { type Effect, type Playing, sound } from '../sound';
 
 /** Which painted face speaks for a name in a level or a story page. Anyone else is a soldier. */
-const FACES: [RegExp, Who][] = [[/\bharl\b/i, 'harl'], [/\bmaud\b/i, 'maud'], [/^you$|\bprince\b/i, 'prince'], [/town|folk|villager|\bwoman\b/i, 'townsfolk']];
+const FACES: [RegExp, Who][] = [[/\bharl\b/i, 'harl'], [/\bmaud\b/i, 'maud'], [/^you$|\bprince\b/i, 'prince'], [/town|folk|villager|\bwoman\b/i, 'townsfolk'], [/\brodric\b|^(the )?king$/i, 'rodric']];
 type Who = keyof typeof places;
 export const faceOf = (speaker: string): Who => FACES.find(([name]) => name.test(speaker))?.[1] ?? 'soldier';
 
 /** What each does when the player keeps clicking on their face: raise a brow first, then something of their own. */
 const POKED: Record<Who, (Effect | null)[]> = {
-  harl: [null, 'harlGrunt', 'harlSigh'], maud: [null, 'maudCough'], prince: [null, 'princeLaugh'], townsfolk: [null, 'townsfolkTut'], soldier: [null, 'soldierSir'],
+  harl: [null, 'harlGrunt', 'harlSigh'], maud: [null, 'maudCough'], prince: [null, 'princeLaugh'], townsfolk: [null, 'townsfolkTut'], soldier: [null, 'soldierSir'], rodric: [null],
 };
 
 let picture: HTMLImageElement | null = null;

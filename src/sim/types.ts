@@ -1,4 +1,5 @@
 import type { Script } from './level';
+import type { Biome } from './mapgen';
 
 // Shared data model. Positions are in tile units (floats); tile (3,4) has its centre at (3.5,4.5).
 
@@ -35,6 +36,8 @@ export interface GameMap {
   h: number;
   /** TerrainId per tile, row-major: terrain[y * w + x]. */
   terrain: Uint8Array;
+  /** What kind of land it is. It only decides how the ground is painted; left out, a green valley. */
+  biome?: Biome;
   /** Stable 0..255 noise per tile for choosing art variants. */
   variant: Uint8Array;
   /** 1 where a building stands: nobody walks there. See refreshFootprints. */
@@ -192,7 +195,7 @@ export type GameEvent =
   | { type: 'projectile'; kind: 'arrow' | 'ember'; x: number; y: number; tx: number; ty: number; ticks: number }
   | { type: 'hit'; x: number; y: number; soldierId: number; heavy: boolean; /** Ticks until the arrow or ember that caused it arrives; 0 in melee. */ delay: number }
   | { type: 'heal'; x: number; y: number }
-  | { type: 'death'; x: number; y: number; soldier: SoldierType; owner: PlayerId; facing: number; /** As for hit: until then the victim should still be seen standing. */ delay: number }
+  | { type: 'death'; x: number; y: number; soldier: SoldierType; /** A captain who had a horse under him. */ mounted?: boolean; owner: PlayerId; facing: number; /** As for hit: until then the victim should still be seen standing. */ delay: number }
   | { type: 'rout'; companyId: number; owner: PlayerId; x: number; y: number }
   | { type: 'rally'; companyId: number; owner: PlayerId; x: number; y: number }
   | { type: 'companyLost'; companyId: number; owner: PlayerId; name: string; x: number; y: number }

@@ -5,7 +5,7 @@ import { type DesignBook, place, type SupportSlot, type Target } from '../game/d
 import type { Game, Speed } from '../game/game';
 import { icon } from '../render/icons';
 import { whyNotRecruit } from '../sim/commands';
-import { BUILDINGS, COMPANY_TYPES, LEADERS, canLead, eliteFor, FRONT_COUNT, FRONT_TYPES, SUPPORT_TYPES, UNITS, designCost, designRequires, designSeconds, designUpkeep, rosterOf, type UnitClass } from '../sim/data';
+import { BUILDINGS, COMPANY_TYPES, LEADERS, canLead, eliteFor, FRONT_COUNT, FRONT_TYPES, SUPPORT_TYPES, UNITS, designCost, designRequires, designSeconds, designUpkeep, mounted, rosterOf, type UnitClass } from '../sim/data';
 import type { CompanyDesign, Rates, Settlement, SoldierType } from '../sim/types';
 import { hasBuilding, slotOffset } from '../sim/world';
 
@@ -344,7 +344,7 @@ export class Designer {
         <section class="muster-field${d ? ' live' : ''}" aria-label="${tr('Formation')}">
           <span class="field-label ahead">${tr('Enemy')}</span>
           <div class="rank-rail" aria-hidden="true" style="${at(1)}"><i></i></div>${front}
-          <div class="post captain" style="${at(0)}"><div class="stand" data-tip="${tr('Every company has a captain. Losing the captain shakes its morale.')}">${icon('captain')}</div><span class="post-name">${tr('Captain')}</span></div>
+          <div class="post captain" style="${at(0)}"><div class="stand" data-tip="${tr('Every company has a captain. Losing the captain shakes its morale.')}">${icon(mounted(shown) ? 'captainRide' : 'captain')}</div><span class="post-name">${tr('Captain')}</span></div>
           ${support}<p class="muster-hint">${hint}</p></section>
         <aside class="muster-info">
           <div class="record-head">${icon('crest')}

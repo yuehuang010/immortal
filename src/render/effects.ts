@@ -116,21 +116,21 @@ export function effects() {
       }
       if (!visible(e.x, e.y)) continue;
       if (e.type === 'death') {
-        const size = bodySize(e.soldier) * z, dir = Math.cos(e.facing) < 0 ? -1 : 1;
+        const who = e.mounted ? 'captainRide' : e.soldier, size = bodySize(who) * z, dir = Math.cos(e.facing) < 0 ? -1 : 1;
         const fall = age < 0 ? 0 : reduce ? 1 : Math.min(1, age / 0.26);
-        const dead = age < 0 ? null : deadFrame(e.soldier, e.owner, age, reduce);
+        const dead = age < 0 ? null : deadFrame(who, e.owner, age, reduce);
         if (dead) {
           const lies = age >= 0.2 || reduce, span = size * 2.5;
           cast(dead, x, y + size * 0.09, dir * span, span, 0.8, 0, 0, Math.min(1, a * 2));
           draw(dead, x, y + size * 0.09, dir * span, span, Math.min(1, a * 2), 0, lies ? 0xc2b3a2 : 0xffffff, 0.8);
           continue;
         }
-        const body = restingFrame(e.soldier, e.owner), large = isWide(body);
+        const body = restingFrame(who, e.owner), large = isWide(body);
         const scale = large ? 2.5 : 1;
-        if (fall < 1) cast(body, x, y + size * 0.09, dir * size * scale, size * scale, large ? 0.8 : ground(e.soldier), 0, 0, 1 - fall);
+        if (fall < 1) cast(body, x, y + size * 0.09, dir * size * scale, size * scale, large ? 0.8 : ground(who), 0, 0, 1 - fall);
         draw(body, x, y + size * 0.09,
           dir * size * scale, size * scale, Math.min(1, a * 2),
-          -dir * fall * fall * 1.55, fall === 1 ? 0x927967 : 0xffffff, large ? 0.8 : ground(e.soldier));
+          -dir * fall * fall * 1.55, fall === 1 ? 0x927967 : 0xffffff, large ? 0.8 : ground(who));
       } else if (e.type === 'hit' || e.type === 'settlementHit') {
         if (age < 0) continue;
         if (e.type === 'hit' && !reduce) {

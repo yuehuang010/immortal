@@ -964,8 +964,13 @@
   height: clamp(26px, 2vw, 34px);
 }
 
-/* Not unlocked in this campaign yet. Plain stand-in: greyed, with the words saying where to earn it. */
-.build.unearned > svg, .build.unearned > img { filter: grayscale(1); opacity: 0.55; }
+/* Not unlocked in this campaign yet: greyed under a padlock, with the words saying where to earn it. */
+.build.unearned > svg { filter: grayscale(1); opacity: 0.55; }
+.build.unearned > * { grid-column: 2; }
+.build.unearned > :is(svg, .lock) { grid-area: 1 / 1 / 3 / 2; }
+.build.unearned > .cost { grid-area: 1 / 3 / 3 / 4; }
+.lock { place-self: end; width: 21px; height: 21px; margin: 0 -3px -2px 0; }
+.lock > svg { display: block; width: 100%; height: 100%; }
 /* A soldier whose elite form is not unlocked has the row to itself. */
 .unit-rank:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
 .muster .unit-card:only-child { grid-template-columns: 13.2% 1fr auto; }

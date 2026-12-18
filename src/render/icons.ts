@@ -2,7 +2,7 @@ import { units, towns, townIcons } from './art';
 import { asset } from './assets';
 
 /** Cells of elites.webp, made by scripts/poses.mjs in the same order. */
-export const elites = 'vanguard halberdier ironguard knight sentinel embermage archbishop assassin nightblade troll engineer'.split(' ');
+export const elites = 'vanguard halberdier ironguard knight sentinel embermage archbishop assassin nightblade troll engineer captainRide'.split(' ');
 const tiles: Record<string, string> = {
   village: 'village',
   town: 'town',

@@ -27,10 +27,10 @@ const looks = { 'looks-sol': [['mageLook', 1.16], null, null, ['ogreLook', .88]]
 const units = {
   vanguard: [.98], halberdier: [1.0, [, , , .4]], ironguard: [1.0], knight: [1.06, [, , , .5]],
   sentinel: [1.08], embermage: [1.14, [.42, , , .42]], archbishop: [1.04, [.45, , .52, .5]],
-  assassin: [.78], nightblade: [.94, [, , , .42]], troll: [.98, [, , .3, ]], engineer: [.88],
+  assassin: [.78], nightblade: [.94, [, , , .42]], troll: [.98, [, , .3, ]], engineer: [.88], captainRide: [1.1],
 };
 /** In the order of the pictures in elites.webp, which icons show. Keep it the same as `elites` in src/render/icons.ts. */
-const PORTRAITS = ['vanguard', 'halberdier', 'ironguard', 'knight', 'sentinel', 'embermage', 'archbishop', 'assassin', 'nightblade', 'troll', 'engineer'];
+const PORTRAITS = ['vanguard', 'halberdier', 'ironguard', 'knight', 'sentinel', 'embermage', 'archbishop', 'assassin', 'nightblade', 'troll', 'engineer', 'captainRide'];
 const CELL = 220, UNIT = 88, GROUND = 176, WIDTH = 2048, GAP = 4;
 // One sheet per figure, prototype/art/poses/walk/<name>.png, two across and three down: four pictures of a stride, then falling, then lying dead.
 // The number is the height of the second, a step with the body upright, against the original figure's cell.
@@ -40,7 +40,7 @@ const walks = {
   militia: { tall: .84 }, settler: { tall: .88 }, engineer: { tall: .86 }, brigand: { tall: .85 },
   sentinel: { tall: .93 }, embermage: { tall: 1.13 }, archbishop: { tall: 1.04 }, assassin: { tall: .8 }, nightblade: { tall: .95 },
   vanguard: { tall: .99 }, halberdier: { tall: 1.0 }, ironguard: { tall: 1.0 },
-  ogre: { tall: .97 }, troll: { tall: .98 }, knight: { tall: 1.07, level: false },
+  ogre: { tall: .97 }, troll: { tall: .98 }, knight: { tall: 1.07, level: false }, captainRide: { tall: 1.11, level: false },
 };
 
 /** The largest painted shapes on a sheet, in reading order. */

@@ -1,6 +1,7 @@
 import { BUILDINGS, COMPANY_TYPES, LEADERS } from './data';
 import { type Check, Mismatch, bool, each, fail, maybe, num, one, perhaps, shape, text, whole, words } from './check';
 import { ALL, checkKit, noLocks, withEngineers } from './locks';
+import { BIOMES, type Biome } from './mapgen';
 import { hash2 } from './rng';
 import type { BuildingType, GameMap, Kit, Order, PlayerId, Settlement, SiteKind, SoldierType } from './types';
 
@@ -17,6 +18,8 @@ export interface Level {
   region: string | null;
   w: number;
   h: number;
+  /** How the ground is painted when no region of the world map decides it. Left out, a green valley. */
+  biome?: Biome;
   /** TerrainId per tile, row by row. */
   terrain: Uint8Array;
   /** Varies the small details of the ground, and chance during the battle. */
@@ -219,7 +222,7 @@ export function readLevel(json: string): Level {
     const owner = one(0, 1, 2), x = whole(0, l.w - 1), y = whole(0, l.h - 1);
     shape({
       id: (v, at) => { if (typeof v !== 'string' || !/^[a-z0-9][a-z0-9-]{0,59}$/.test(v)) fail(at); },
-      name: text, about: words(600), region: maybe(text), seed: whole(0, 1e9), gold: each(num(0, 99999), 2, 2), conquest: bool, rival: bool, locked: each(checkKit, 2, 2),
+      name: text, about: words(600), region: maybe(text), biome: perhaps(one(...Object.keys(BIOMES))), seed: whole(0, 1e9), gold: each(num(0, 99999), 2, 2), conquest: bool, rival: bool, locked: each(checkKit, 2, 2),
       towns: each(shape({ id: text, owner, name: text, x, y, level: one(0, 1, 2, 3), buildings: each(one(...Object.keys(BUILDINGS)), 0, 6) }), 0, 40),
       sites: each(shape({ id: text, owner, kind: one('gold', 'stone', 'wood', 'iron', 'mana'), x, y }), 0, 60),
       companies: each(shape({
@@ -241,7 +244,7 @@ export function readLevel(json: string): Level {
 
 /** The ground as the simulation wants it. */
 export const groundOf = (l: Level): GameMap => ({
-  w: l.w, h: l.h, terrain: l.terrain.slice(), blocked: new Uint8Array(l.w * l.h),
+  w: l.w, h: l.h, ...(l.biome && { biome: l.biome }), terrain: l.terrain.slice(), blocked: new Uint8Array(l.w * l.h),
   variant: Uint8Array.from({ length: l.w * l.h }, (_, i) => Math.floor(hash2(i % l.w, Math.floor(i / l.w), l.seed + 99) * 256)),
 });
 

@@ -1,6 +1,7 @@
 import type { Game, Speed } from '../game/game';
 import { companyName, choose, tr } from '../i18n';
 import { icon } from '../render/icons';
+import { LOCK } from '../render/badges';
 import './level.css';
 import { Talk } from './talk';
 import { fire, goalPlaces } from '../sim/script';
@@ -316,7 +317,7 @@ export class Hud {
     const free = s.buildings.length < L.slots;
     const builds = !free ? `<div class="panel-sub">${tr('Every slot is in use. Grow the settlement or demolish a building to make room.')}</div>` : `<div class="build-list">${(Object.keys(BUILDINGS) as BuildingType[]).filter((b) => !s.buildings.some((x) => x.type === b)).sort((a, b) => Number(locked.buildings.includes(a)) - Number(locked.buildings.includes(b))).map((b) => {
       const shut = locked.buildings.includes(b), no = shut ? hooks.earned('buildings', b) : whyNotBuild(g.world, s, b), d = BUILDINGS[b];
-      return `<button class="build${shut ? ' unearned' : ''}" data-act="build:${b}"${no ? ' disabled' : ''}${tip(no ?? tr`Upkeep: ${perMinute(d.upkeep)}. Takes ${d.seconds}s.`)}>${icon(b)}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${shut ? esc(no!) : tr(d.blurb)}</span><span class="cost${lacks(d.cost)}">${icon('gold')}${d.cost}</span></button>`;
+      return `<button class="build${shut ? ' unearned' : ''}" data-act="build:${b}"${no ? ' disabled' : ''}${tip(no ?? tr`Upkeep: ${perMinute(d.upkeep)}. Takes ${d.seconds}s.`)}>${icon(b)}${shut ? `<span class="lock" aria-hidden="true">${LOCK}</span>` : ''}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${shut ? esc(no!) : tr(d.blurb)}</span><span class="cost${lacks(d.cost)}">${icon('gold')}${d.cost}</span></button>`;
     }).join('')}</div>`;
     // Designs with soldiers not unlocked yet are left out until they are.
     const recruits = g.book.designs.map((d, i) => {

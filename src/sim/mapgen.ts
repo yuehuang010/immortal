@@ -198,7 +198,7 @@ export function generateMap(seed: number, biome: Biome = 'vale', size: MapSize =
 
   const c = (p: { x: number; y: number }) => ({ x: p.x + 0.5, y: p.y + 0.5 });
   return {
-    map: { w, h, terrain, variant, blocked: new Uint8Array(w * h) },
+    map: { w, h, biome, terrain, variant, blocked: new Uint8Array(w * h) },
     starts: [c(start), c(twin(start))],
     villages: half.flatMap((p) => [c(p), c(twin(p))]),
     sites: sites.flatMap((s) => [{ ...s, ...c(s) }, { ...s, ...c(twin(s)) }]),

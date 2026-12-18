@@ -52,6 +52,7 @@ every company already has (`SoldierType 'captain'`).
   Sentinel sees into and through the trees. Shooting or striking from the trees gives a
   soldier away for three seconds. Hills are slow, see further and favour whoever holds them.
   Water and mountains block; fords cross water at half speed. Paths weigh all of this.
+  Valley, forest, highland and marsh regions each have trees, rocks, ground and water of their own look; the rules of the terrain are the same on all.
 - **Sites.** Gold, stone, wood, iron and mana sites are guarded by neutral warbands. Clear the
   guards, then stand a company on the site to claim it; it takes five seconds with no enemy near. A claim
   left half done falls back, within a second once the owner stands on the site. A held site gives its goods, not supply: hold distant ones with an outpost.

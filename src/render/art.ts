@@ -2,7 +2,9 @@ import { Texture, Rectangle } from 'pixi.js';
 
 import { asset } from './assets';
 import { lit, outlines, softOutlines, sunlight } from './light';
+import { RAIDED, REPAIRED_TO } from './badges';
 import places from './assets/poses.json';
+import type { Biome } from '../sim/mapgen';
 
 export const colors = [0x3f8fe0, 0xd8433b, 0xb39a5b];
 export const ink = ['#3f8fe0', '#d8433b', '#b39a5b'];
@@ -142,24 +144,52 @@ export const paintTownIcons = (): Promise<void> => (painting ??= load('town').th
   for (let id = 0; id < 3; id++) townIcons[id] = (await heraldry(g.canvas, id)).toDataURL('image/webp', 0.9);
 }));
 
+/** An emblem drawn in code, as a picture of this size. */
+async function emblem(svg: string, w: number, h: number) {
+  const img = new Image(), g = surface(w, h);
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg', `<svg width="${w}" height="${h}"`));
+  await img.decode();
+  g.drawImage(img, 0, 0, w, h);
+  return g.canvas;
+}
+
 /** The square cell of a pose, as in scripts/poses.mjs. */
 const CELL = 220;
 const HOST = 0.5, PLOT = 96, EDGE = 6;
 
+/** The cells of a sheet of n across. */
+const grid = (img: Sheet, n: number, rows = n) =>
+  Array.from({ length: n * rows }, (_, i) => [((i % n) * img.width) / n, (Math.floor(i / n) * img.height) / rows, img.width / n, img.height / rows] as const);
+
+/** The trees and rocks of one kind of land, with the sunlight painted in, and its bare ground. scripts/land.mjs packs all but the valley's. */
+async function scenery(biome: Biome) {
+  const [land, grass] = await Promise.all((biome === 'vale' ? ['land', 'grass'] : ['land-' + biome, 'grass-' + biome]).map(load));
+  const [sun] = await sunlight(land, grid(land, 3), [-1], 0.8, 0.4, breathe);
+  return { land: lit(land, sun), landShade: outlines(land, 312 / land.width), grass };
+}
+const lands = new Map<Biome, ReturnType<typeof scenery>>();
+/** Made when a battle first needs it, and kept. */
+function sceneryOf(biome: Biome) {
+  let made = lands.get(biome);
+  if (!made) {
+    lands.set(biome, (made = scenery(biome)));
+    made.catch(() => lands.delete(biome));
+  }
+  return made;
+}
+
 /** The sheets in each side's colours, with the sunlight painted in. Kept between battles, since they are always the same. */
 async function dyed() {
-  const [town, ...sheets] = await Promise.all([loadTowns(), ...['host', 'land', 'grass', 'poses', 'bridge-ew', 'bridge-ns', 'bridge-ew-west', 'bridge-ew-east', 'bridge-ns-north', 'bridge-ns-south'].map(load)]);
-  const [host, land, grass, poses, across, upright, west, east, north, south] = sheets;
+  const [town, ...sheets] = await Promise.all([loadTowns(), ...['host', 'poses', 'bridge-ew', 'bridge-ns', 'bridge-ew-west', 'bridge-ew-east', 'bridge-ns-north', 'bridge-ns-south'].map(load)]);
+  const [host, poses, across, upright, west, east, north, south] = sheets;
   // Soldiers are painted facing right. Those who face left are the same paintings mirrored, so they get their own light.
-  const grid = (img: Sheet, n: number, rows = n) =>
-    Array.from({ length: n * rows }, (_, i) => [((i % n) * img.width) / n, (Math.floor(i / n) * img.height) / rows, img.width / n, img.height / rows] as const);
   const rects = Object.values(places).map(([x, y, w, h]) => [x, y, w, h] as const);
   const suns: Record<string, HTMLCanvasElement> = {};
   for (const [name, img, cells, sides, strength, rim] of [
-    ['poses', poses, rects, [-1, 1], 1, 1], ['host', host, grid(host, 4), [-1, 1], 1, 1], ['town', town, grid(town, 3, 4), [-1], 0.6, 0], ['land', land, grid(land, 3), [-1], 0.8, 0.4],
+    ['poses', poses, rects, [-1, 1], 1, 1], ['host', host, grid(host, 4), [-1, 1], 1, 1], ['town', town, grid(town, 3, 4), [-1], 0.6, 0],
   ] as const) [suns[name], suns[name + 'Left']] = await sunlight(img, [...cells], sides, strength, rim, breathe);
   const sides: Record<'poses' | 'posesLeft' | 'host' | 'hostLeft' | 'town', HTMLCanvasElement>[] = [];
-  let shades!: Record<'poses' | 'host' | 'town' | 'land', HTMLCanvasElement>;
+  let shades!: Record<'poses' | 'host' | 'town', HTMLCanvasElement>;
   for (let id = 0; id < 3; id++) {
     const sheet = { poses: await heraldry(poses, id), host: await heraldry(host, id), town: await heraldry(town, id) };
     // The first paintings are far larger than they are ever drawn, so half size is plenty.
@@ -167,9 +197,9 @@ async function dyed() {
       poses: lit(sheet.poses, suns.poses), posesLeft: lit(sheet.poses, suns.posesLeft),
       host: lit(sheet.host, suns.host, HOST), hostLeft: lit(sheet.host, suns.hostLeft, HOST), town: lit(sheet.town, suns.town),
     });
-    if (!id) shades = { poses: outlines(sheet.poses, 0.5), host: outlines(sheet.host, 0.25), town: softOutlines(sheet.town, 3, 4, PLOT, EDGE), land: outlines(land, 0.25) };
+    if (!id) shades = { poses: outlines(sheet.poses, 0.5), host: outlines(sheet.host, 0.25), town: softOutlines(sheet.town, 3, 4, PLOT, EDGE) };
   }
-  return { sides, shades, land: lit(land, suns.land), grass, bridge: { across, upright, west, east, north, south } };
+  return { sides, shades, bridge: { across, upright, west, east, north, south } };
 }
 let wardrobe: ReturnType<typeof dyed> | null = null;
 /** Start on the sheets before they are needed. It works in short slices, so the title screen stays quick. */
@@ -178,12 +208,14 @@ export function dress(): ReturnType<typeof dyed> {
     const w = wardrobe = dyed();
     // If it failed, the next battle tries again.
     w.catch(() => (wardrobe = null));
+    // Most battles of a new campaign are in the valley.
+    w.then(() => sceneryOf('vale')).catch(() => {});
   }
   return wardrobe;
 }
 
-export async function artwork() {
-  const { sides, shades, land, grass, bridge } = await dress();
+export async function artwork(biome: Biome = 'vale') {
+  const [{ sides, shades, bridge }, { land, landShade, grass }] = await Promise.all([dress(), sceneryOf(biome)]);
   const frames: Record<string, Texture> = {};
   /** The same names again: soldiers lit for facing left, and the outline of everything that throws a shadow. */
   const left: typeof frames = {}, shadows: typeof frames = {};
@@ -231,6 +263,8 @@ export async function artwork() {
       });
     }
   }
+  frames.raided = texture(await emblem(RAIDED, 96, 96));
+  frames.repairedTo = texture(await emblem(REPAIRED_TO, 32, 80));
   // Bake the transient accents once so they share the soldier sprite batch.
   const glow = surface(96);
   const light = glow.createRadialGradient(48, 48, 0, 48, 48, 48);
@@ -263,6 +297,6 @@ export async function artwork() {
   });
   // An outline is the same on every side.
   for (const name of Object.keys(shadows)) for (const id of [1, 2]) shadows[name.slice(0, -1) + id] = shadows[name];
-  return { frames, left, shadows, land, landShade: shades.land, grass, bridge, texture, dispose: () => roots.forEach((t) => t.destroy(true)) };
+  return { frames, left, shadows, land, landShade, grass, bridge, texture, dispose: () => roots.forEach((t) => t.destroy(true)) };
 }
 export type Art = Awaited<ReturnType<typeof artwork>>;
