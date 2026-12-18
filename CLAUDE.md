@@ -1,0 +1,23 @@
+# Immortal
+
+A browser RTS in TypeScript, Vite and PixiJS. It must build to a single page that runs offline, with save and load.
+
+- `src/sim`: the rules, deterministic and free of the DOM. `src/render`: PixiJS drawing. `src/ui`, `src/game`: page and input.
+- `docs/DESIGN.md` says what the game does; keep it current with the rules. `internal/` holds lessons, placeholders and art jobs.
+- The wiki (`units.html`) reads only `src/wiki/facts.json`, which `npm test` regenerates from the game. Never type a rule's number into it.
+
+## Checks
+
+- `npx tsc --noEmit` and `npm test`. Test what the change touches; browser scripts in `scripts/*.mjs` need the dev server on :5180.
+
+## Who does what
+
+- Codex paints figures (Sol) and draws art and makes sound in code (Astra). Jobs go in `internal/ASTRA_NEXT.md`.
+- Other sessions work in this folder at the same time. Leave their files and hunks alone, and the story thread's:
+  `docs/STORY.md`, `src/world/story.ts`, `src/world/realm.ts`, `src/world/levels/`.
+- Balance is on hold: change unit stats only when the user names the change.
+
+## Git
+
+- One linear history on `game`: every commit has a single parent. No merge commits; rebase instead.
+- Commit only when asked, and only your own changes: stage hunks, not whole files, when another session has edited the same file.
