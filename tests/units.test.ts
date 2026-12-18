@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FORMATIONS, FRONT_TYPES, SUPPORT_TYPES, UNITS, eliteFor, formationFor, formationPace } from '../src/sim/data';
+import { FORMATIONS, FRONT_TYPES, SUPPORT_TYPES, UNITS, eliteFor, formationFor, mounted, rideAs } from '../src/sim/data';
 import { packLevel, readLevel, renamed } from '../src/sim/level';
 import { applyCommand } from '../src/sim/commands';
 import { refreshEconomy } from '../src/sim/economy';
@@ -76,21 +76,28 @@ describe('elite gifts', () => {
   it('Knights lose nothing to a formation, keep what it gives in a fight, and ride at their own pace', () => {
     for (const f of Object.keys(FORMATIONS) as (keyof typeof FORMATIONS)[]) {
       const k = formationFor(f, 'knight'), d = FORMATIONS[f];
-      expect([k.atk, k.armor], f).toEqual([Math.max(1, d.atk), Math.max(0, d.armor)]);
+      expect([k.speed, k.atk, k.armor], f).toEqual([1, Math.max(1, d.atk), Math.max(0, d.armor)]);
       expect(formationFor(f, 'lancer'), f).toEqual(d);
-      expect(formationPace(f, 'knight'), f).toBe(1);
-      expect(formationPace(f, 'lancer'), f).toBe(d.speed);
+      expect(formationFor(f, 'captain'), f).toEqual(d);
     }
-    // A column of Knights is no faster than a line of them, and a shield wall no slower.
-    const ride = (formation: keyof typeof FORMATIONS) => {
-      const w = field(), c = spawnCompany(w, { owner: 0, kind: 'army', design: design('knight'), x: 10.5, y: 30.5 });
+    // Each soldier keeps its own pace, and a company marches as fast as its slowest.
+    const ride = (d: CompanyDesign, formation: keyof typeof FORMATIONS) => {
+      const w = field(), c = spawnCompany(w, { owner: 0, kind: 'army', design: d, x: 10.5, y: 30.5 });
       c.formation = formation;
       applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'march', x: 60.5, y: 30.5 } });
       for (let t = 0; t < 20 * 5; t++) step(w);
-      return c.x;
+      return c.x - 10.5;
     };
-    expect(ride('column')).toBeCloseTo(ride('line'), 5);
-    expect(ride('shield')).toBeCloseTo(ride('line'), 5);
+    // All riders: the captain rides too, as a Knight, so no formation changes their pace.
+    expect(mounted(design('knight'))).toBe(true);
+    expect(ride(design('knight'), 'shield')).toBeCloseTo(ride(design('knight'), 'line'), 5);
+    expect(ride(design('knight'), 'column')).toBeCloseTo(ride(design('knight'), 'line'), 5);
+    // With archers on foot, the captain walks, and the formation slows the archers and him.
+    expect(mounted(design('knight', 'archer'))).toBe(false);
+    expect(ride(design('knight', 'archer'), 'shield') / ride(design('knight', 'archer'), 'line')).toBeCloseTo(FORMATIONS.shield.speed, 1);
+    // Lancers have a riding captain too, but feel the formation as Lancers do.
+    expect(rideAs({ kind: 'army', design: design('lancer', 'knight') }, 'captain')).toBe('lancer');
+    expect(ride(design('lancer'), 'line')).toBeGreaterThan(ride(design('footman'), 'line'));
   });
 });
 

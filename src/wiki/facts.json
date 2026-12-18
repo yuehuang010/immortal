@@ -1,0 +1,1317 @@
+{
+  "soldiers": {
+    "captain": {
+      "label": "Captain",
+      "blurb": "Leads the company.",
+      "role": "captain",
+      "cls": "infantry",
+      "hp": 130,
+      "atk": 13,
+      "heals": null,
+      "armor": 4,
+      "range": 0.9,
+      "cooldown": 1.1,
+      "perSecond": 11.818,
+      "speed": 2.2,
+      "cost": 50,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {},
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "footman": {
+      "label": "Footman",
+      "blurb": "Dependable and cheap. No weaknesses, no strengths.",
+      "role": "front",
+      "cls": "infantry",
+      "hp": 80,
+      "atk": 11,
+      "heals": null,
+      "armor": 3,
+      "range": 0.9,
+      "cooldown": 1,
+      "perSecond": 11,
+      "speed": 2,
+      "cost": 9,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": "vanguard",
+      "bonus": {
+        "spear": 1.3
+      },
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "spearman": {
+      "label": "Spearman",
+      "blurb": "Stops cavalry cold.",
+      "role": "front",
+      "cls": "spear",
+      "hp": 78,
+      "atk": 10,
+      "heals": null,
+      "armor": 3,
+      "range": 1.25,
+      "cooldown": 1.1,
+      "perSecond": 9.091,
+      "speed": 1.9,
+      "cost": 11,
+      "upkeep": {
+        "wood": 0.25
+      },
+      "needs": "Barracks",
+      "eliteOf": null,
+      "elite": "halberdier",
+      "bonus": {
+        "cavalry": 2.2,
+        "beast": 1.4
+      },
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "shieldbearer": {
+      "label": "Shieldbearer",
+      "blurb": "Slow plate infantry. Fire ignores their armour.",
+      "role": "front",
+      "cls": "heavy",
+      "hp": 105,
+      "atk": 13.5,
+      "heals": null,
+      "armor": 7,
+      "range": 0.9,
+      "cooldown": 1.3,
+      "perSecond": 10.385,
+      "speed": 1.5,
+      "cost": 23,
+      "upkeep": {
+        "iron": 0.75
+      },
+      "needs": "Forge",
+      "eliteOf": null,
+      "elite": "ironguard",
+      "bonus": {
+        "infantry": 1.25,
+        "spear": 1.25
+      },
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "lancer": {
+      "label": "Lancer",
+      "blurb": "Fast riders that run down archers and mages.",
+      "role": "front",
+      "cls": "cavalry",
+      "hp": 100,
+      "atk": 15,
+      "heals": null,
+      "armor": 4,
+      "range": 1.1,
+      "cooldown": 1.2,
+      "perSecond": 12.5,
+      "speed": 3.2,
+      "cost": 25,
+      "upkeep": {
+        "iron": 0.25,
+        "wood": 0.5
+      },
+      "needs": "Stable",
+      "eliteOf": null,
+      "elite": "knight",
+      "bonus": {
+        "ranged": 1.8,
+        "caster": 1.8,
+        "infantry": 1.1
+      },
+      "gifts": [
+        {
+          "kind": "mounted"
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "archer": {
+      "label": "Archer",
+      "blurb": "Long range. Weak against plate.",
+      "role": "support",
+      "cls": "ranged",
+      "hp": 50,
+      "atk": 11,
+      "heals": null,
+      "armor": 1,
+      "range": 5,
+      "cooldown": 1.5,
+      "perSecond": 7.333,
+      "speed": 2,
+      "cost": 22,
+      "upkeep": {
+        "wood": 0.5
+      },
+      "needs": "Barracks",
+      "eliteOf": null,
+      "elite": "sentinel",
+      "bonus": {
+        "caster": 1.3,
+        "spear": 1.2
+      },
+      "gifts": [
+        {
+          "kind": "shoots",
+          "tiles": 5
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "mage": {
+      "label": "Mage",
+      "blurb": "Fire that ignores armour.",
+      "role": "support",
+      "cls": "caster",
+      "hp": 46,
+      "atk": 17,
+      "heals": null,
+      "armor": 0,
+      "range": 4.2,
+      "cooldown": 2,
+      "perSecond": 8.5,
+      "speed": 1.9,
+      "cost": 36,
+      "upkeep": {
+        "mana": 1
+      },
+      "needs": "Shrine",
+      "eliteOf": null,
+      "elite": "embermage",
+      "bonus": {
+        "heavy": 2,
+        "beast": 1.3
+      },
+      "gifts": [
+        {
+          "kind": "shoots",
+          "tiles": 4.2
+        },
+        {
+          "kind": "fire"
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "priest": {
+      "label": "Priest",
+      "blurb": "Heals the company and steadies its nerve.",
+      "role": "support",
+      "cls": "caster",
+      "hp": 48,
+      "atk": 0,
+      "heals": 13,
+      "armor": 1,
+      "range": 4,
+      "cooldown": 1.8,
+      "perSecond": 7.222,
+      "speed": 1.9,
+      "cost": 32,
+      "upkeep": {
+        "mana": 1
+      },
+      "needs": "Shrine",
+      "eliteOf": null,
+      "elite": "archbishop",
+      "bonus": {},
+      "gifts": [
+        {
+          "kind": "heals",
+          "amount": 13,
+          "tiles": 4
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "assassin": {
+      "label": "Assassin",
+      "blurb": "Slips past the front line unseen and kills the weakest. Dies quickly once it has struck.",
+      "role": "support",
+      "cls": "infantry",
+      "hp": 46,
+      "atk": 19,
+      "heals": null,
+      "armor": 1,
+      "range": 0.9,
+      "cooldown": 1.2,
+      "perSecond": 15.833,
+      "speed": 2.5,
+      "cost": 34,
+      "upkeep": {
+        "iron": 0.5
+      },
+      "needs": "Hideout",
+      "eliteOf": null,
+      "elite": "nightblade",
+      "bonus": {
+        "ranged": 1.3,
+        "caster": 1.3
+      },
+      "gifts": [
+        {
+          "kind": "stealth",
+          "seconds": 4
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "militia": {
+      "label": "Militia",
+      "blurb": "Townsfolk with spears.",
+      "role": "other",
+      "cls": "spear",
+      "hp": 62,
+      "atk": 9,
+      "heals": null,
+      "armor": 2,
+      "range": 1.1,
+      "cooldown": 1.1,
+      "perSecond": 8.182,
+      "speed": 1.9,
+      "cost": 0,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {
+        "cavalry": 1.5
+      },
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "settler": {
+      "label": "Settler",
+      "blurb": "Founds a new village.",
+      "role": "other",
+      "cls": "infantry",
+      "hp": 45,
+      "atk": 4,
+      "heals": null,
+      "armor": 0,
+      "range": 0.9,
+      "cooldown": 1.4,
+      "perSecond": 2.857,
+      "speed": 1.7,
+      "cost": 30,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {},
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "engineer": {
+      "label": "Engineer",
+      "blurb": "Builds outposts.",
+      "role": "other",
+      "cls": "infantry",
+      "hp": 60,
+      "atk": 5,
+      "heals": null,
+      "armor": 1,
+      "range": 0.9,
+      "cooldown": 1.3,
+      "perSecond": 3.846,
+      "speed": 1.9,
+      "cost": 0,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {},
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "wolf": {
+      "label": "Dire Wolf",
+      "blurb": "Hunts in packs.",
+      "role": "other",
+      "cls": "beast",
+      "hp": 52,
+      "atk": 10,
+      "heals": null,
+      "armor": 1,
+      "range": 0.9,
+      "cooldown": 0.9,
+      "perSecond": 11.111,
+      "speed": 3,
+      "cost": 0,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {
+        "ranged": 1.4,
+        "caster": 1.4
+      },
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "brigand": {
+      "label": "Brigand",
+      "blurb": "Deserters and outlaws.",
+      "role": "other",
+      "cls": "infantry",
+      "hp": 72,
+      "atk": 10,
+      "heals": null,
+      "armor": 2,
+      "range": 0.9,
+      "cooldown": 1,
+      "perSecond": 10,
+      "speed": 2,
+      "cost": 0,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {},
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "ogre": {
+      "label": "Ogre",
+      "blurb": "Enormous and slow.",
+      "role": "other",
+      "cls": "beast",
+      "hp": 230,
+      "atk": 27,
+      "heals": null,
+      "armor": 4,
+      "range": 1.2,
+      "cooldown": 1.9,
+      "perSecond": 14.211,
+      "speed": 1.6,
+      "cost": 0,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {},
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "troll": {
+      "label": "Troll",
+      "blurb": "Strong as a mill wheel and about as clever.",
+      "role": "other",
+      "cls": "beast",
+      "hp": 440,
+      "atk": 34,
+      "heals": null,
+      "armor": 4,
+      "range": 1.3,
+      "cooldown": 2.4,
+      "perSecond": 14.167,
+      "speed": 1.35,
+      "cost": 0,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": null,
+      "elite": null,
+      "bonus": {},
+      "gifts": [],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "vanguard": {
+      "label": "Vanguard",
+      "blurb": "Sworn swords of the old army, twice as hard to kill. Still without a weakness.",
+      "role": "front",
+      "cls": "infantry",
+      "hp": 160,
+      "atk": 14,
+      "heals": null,
+      "armor": 4,
+      "range": 0.9,
+      "cooldown": 1,
+      "perSecond": 14,
+      "speed": 2,
+      "cost": 20,
+      "upkeep": {},
+      "needs": null,
+      "eliteOf": "footman",
+      "elite": null,
+      "bonus": {
+        "spear": 1.3
+      },
+      "gifts": [
+        {
+          "kind": "tough",
+          "times": 2,
+          "usual": 1.3
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "halberdier": {
+      "label": "Halberdier",
+      "blurb": "Long blades that reach over the front rank. No horse will charge them.",
+      "role": "front",
+      "cls": "spear",
+      "hp": 101,
+      "atk": 12.5,
+      "heals": null,
+      "armor": 4,
+      "range": 2,
+      "cooldown": 1.1,
+      "perSecond": 11.364,
+      "speed": 1.9,
+      "cost": 23,
+      "upkeep": {
+        "wood": 0.25
+      },
+      "needs": "Barracks",
+      "eliteOf": "spearman",
+      "elite": null,
+      "bonus": {
+        "cavalry": 2.2,
+        "beast": 1.4
+      },
+      "gifts": [
+        {
+          "kind": "reach",
+          "tiles": 2,
+          "usual": 1.25
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "ironguard": {
+      "label": "Ironguard",
+      "blurb": "Full plate from head to heel, and hard to bring down. Fire still ignores it.",
+      "role": "front",
+      "cls": "heavy",
+      "hp": 168,
+      "atk": 17,
+      "heals": null,
+      "armor": 8,
+      "range": 0.9,
+      "cooldown": 1.3,
+      "perSecond": 13.077,
+      "speed": 1.5,
+      "cost": 44,
+      "upkeep": {
+        "iron": 0.75
+      },
+      "needs": "Forge",
+      "eliteOf": "shieldbearer",
+      "elite": null,
+      "bonus": {
+        "infantry": 1.25,
+        "spear": 1.25
+      },
+      "gifts": [
+        {
+          "kind": "tough",
+          "times": 1.6,
+          "usual": 1.3
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "knight": {
+      "label": "Knight",
+      "blurb": "Armoured riders that break through to archers and mages. No formation slows them or blunts their charge.",
+      "role": "front",
+      "cls": "cavalry",
+      "hp": 130,
+      "atk": 19,
+      "heals": null,
+      "armor": 5,
+      "range": 1.1,
+      "cooldown": 1.2,
+      "perSecond": 15.833,
+      "speed": 3.2,
+      "cost": 48,
+      "upkeep": {
+        "iron": 0.25,
+        "wood": 0.5
+      },
+      "needs": "Stable",
+      "eliteOf": "lancer",
+      "elite": null,
+      "bonus": {
+        "ranged": 1.8,
+        "caster": 1.8,
+        "infantry": 1.1
+      },
+      "gifts": [
+        {
+          "kind": "steady"
+        },
+        {
+          "kind": "mounted"
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1,
+          "atk": 1.2,
+          "armor": 0
+        },
+        "shield": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 2.5
+        }
+      }
+    },
+    "sentinel": {
+      "label": "Sentinel",
+      "blurb": "Watches from afar and seldom misses. Sees through forests. Weak against plate.",
+      "role": "support",
+      "cls": "ranged",
+      "hp": 65,
+      "atk": 14,
+      "heals": null,
+      "armor": 2,
+      "range": 5,
+      "cooldown": 1.5,
+      "perSecond": 9.333,
+      "speed": 2,
+      "cost": 39,
+      "upkeep": {
+        "wood": 0.5
+      },
+      "needs": "Barracks",
+      "eliteOf": "archer",
+      "elite": null,
+      "bonus": {
+        "caster": 1.3,
+        "spear": 1.2
+      },
+      "gifts": [
+        {
+          "kind": "shoots",
+          "tiles": 5
+        },
+        {
+          "kind": "treeSight"
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "embermage": {
+      "label": "Embermage",
+      "blurb": "Hotter fire, and armour is no help against it.",
+      "role": "support",
+      "cls": "caster",
+      "hp": 60,
+      "atk": 21.5,
+      "heals": null,
+      "armor": 1,
+      "range": 4.2,
+      "cooldown": 2,
+      "perSecond": 10.75,
+      "speed": 1.9,
+      "cost": 63,
+      "upkeep": {
+        "mana": 1
+      },
+      "needs": "Shrine",
+      "eliteOf": "mage",
+      "elite": null,
+      "bonus": {
+        "heavy": 2,
+        "beast": 1.3
+      },
+      "gifts": [
+        {
+          "kind": "shoots",
+          "tiles": 4.2
+        },
+        {
+          "kind": "fire"
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "archbishop": {
+      "label": "Archbishop",
+      "blurb": "Heals the company faster and steadies its nerve.",
+      "role": "support",
+      "cls": "caster",
+      "hp": 62,
+      "atk": 0,
+      "heals": 17,
+      "armor": 2,
+      "range": 4,
+      "cooldown": 1.8,
+      "perSecond": 9.444,
+      "speed": 1.9,
+      "cost": 56,
+      "upkeep": {
+        "mana": 1
+      },
+      "needs": "Shrine",
+      "eliteOf": "priest",
+      "elite": null,
+      "bonus": {},
+      "gifts": [
+        {
+          "kind": "heals",
+          "amount": 17,
+          "tiles": 4
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    },
+    "nightblade": {
+      "label": "Nightblade",
+      "blurb": "Nobody sees the Nightblade pass the front line. The weakest soldier dies first.",
+      "role": "support",
+      "cls": "infantry",
+      "hp": 60,
+      "atk": 24,
+      "heals": null,
+      "armor": 2,
+      "range": 0.9,
+      "cooldown": 1.2,
+      "perSecond": 20,
+      "speed": 2.5,
+      "cost": 60,
+      "upkeep": {
+        "iron": 0.5
+      },
+      "needs": "Hideout",
+      "eliteOf": "assassin",
+      "elite": null,
+      "bonus": {
+        "ranged": 1.3,
+        "caster": 1.3
+      },
+      "gifts": [
+        {
+          "kind": "stealth",
+          "seconds": 4
+        }
+      ],
+      "formations": {
+        "column": {
+          "speed": 1.35,
+          "atk": 0.75,
+          "armor": -2
+        },
+        "line": {
+          "speed": 1,
+          "atk": 1,
+          "armor": 0
+        },
+        "wedge": {
+          "speed": 1.05,
+          "atk": 1.2,
+          "armor": -1.5
+        },
+        "shield": {
+          "speed": 0.7,
+          "atk": 0.85,
+          "armor": 2.5
+        }
+      }
+    }
+  },
+  "formations": {
+    "column": {
+      "label": "Column",
+      "blurb": "Marches 35% faster. Fights badly.",
+      "speed": 1.35,
+      "atk": 0.75,
+      "armor": -2
+    },
+    "line": {
+      "label": "Line",
+      "blurb": "Balanced.",
+      "speed": 1,
+      "atk": 1,
+      "armor": 0
+    },
+    "wedge": {
+      "label": "Wedge",
+      "blurb": "+20% damage, less armour.",
+      "speed": 1.05,
+      "atk": 1.2,
+      "armor": -1.5
+    },
+    "shield": {
+      "label": "Shield",
+      "blurb": "Tough but slow.",
+      "speed": 0.7,
+      "atk": 0.85,
+      "armor": 2.5
+    }
+  },
+  "terrain": [
+    {
+      "key": "Grass",
+      "label": "Grassland",
+      "speed": 1,
+      "cover": 0
+    },
+    {
+      "key": "Forest",
+      "label": "Forest",
+      "speed": 0.5,
+      "cover": 0.25
+    },
+    {
+      "key": "Hills",
+      "label": "Hills",
+      "speed": 0.7,
+      "cover": 0.15
+    },
+    {
+      "key": "Water",
+      "label": "Water",
+      "speed": 0,
+      "cover": 0
+    },
+    {
+      "key": "Mountain",
+      "label": "Mountain",
+      "speed": 0,
+      "cover": 0
+    },
+    {
+      "key": "Road",
+      "label": "Road",
+      "speed": 1.35,
+      "cover": 0
+    },
+    {
+      "key": "Ford",
+      "label": "Ford",
+      "speed": 0.5,
+      "cover": -0.15
+    }
+  ],
+  "settlements": [
+    {
+      "label": "Outpost",
+      "sight": 9
+    },
+    {
+      "label": "Village",
+      "sight": 10
+    },
+    {
+      "label": "Town",
+      "sight": 12
+    },
+    {
+      "label": "City",
+      "sight": 14
+    }
+  ],
+  "rules": {
+    "blow": {
+      "broken": 0.65,
+      "luck": 0.15,
+      "downhill": 1.15,
+      "throughArmour": 0.25,
+      "withdrawing": 1.2,
+      "flankAngle": 1.9,
+      "flank": 1.2,
+      "flankMorale": 1.6
+    },
+    "shootsFrom": 2,
+    "handToHand": {
+      "from": 0.9,
+      "to": 1.3
+    },
+    "elitePrice": 1.75,
+    "eliteToughness": 1.3,
+    "front": 4,
+    "support": 2,
+    "sight": {
+      "army": 8,
+      "settler": 7,
+      "militia": 7,
+      "monster": 5
+    },
+    "hillSight": 3,
+    "forestEdge": 1.5,
+    "forestSight": 3,
+    "givenAwaySeconds": 3,
+    "unseenAfterSeconds": 4
+  }
+}

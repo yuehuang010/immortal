@@ -3,6 +3,7 @@
 ## Visual, for Astra
 - **Battlefields** share one set of art, whatever the region's biome.
 - **Walking, resting and falling** are painted from the side only. Fighting is painted from all sides.
+- **Mounted captains** (all-rider companies) are drawn as one of their riders, in `src/render/renderer.ts`. Sol to paint.
 - **Raided settlements** show a drawn badge and a tick at 80% on the strength bar, in `src/render/renderer.ts`.
 - **Save list and game menu** use plain layout in `src/ui/saves.css` on top of the theme.
 

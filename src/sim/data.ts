@@ -31,7 +31,31 @@ export interface UnitDef {
   eliteOf?: SoldierType;
   /** Rides at its own pace in any formation, and loses nothing to it in a fight: see `formationFor`. */
   steady?: boolean;
+  /** Its company sees into, through and from inside forests: see refreshVision. */
+  treeSight?: boolean;
+  /** An elite's health against its everyday form's. */
+  toughness?: number;
 }
+
+/** How a blow is worked out: see `fight` and `hurt` in step.ts. */
+export const BLOW = {
+  /** Morale scales a blow from this, when the company is broken, up to 1 when it is steady. */
+  broken: 0.65,
+  /** Luck: a blow lands at anything from 1 - luck to 1 + luck times. */
+  luck: 0.15,
+  /** Striking down from hills at someone who is not on them. */
+  downhill: 1.15,
+  /** The share of a blow that always gets through armour. */
+  throughArmour: 0.25,
+  /** Against a company that is withdrawing. */
+  withdrawing: 1.2,
+  /** From behind: this far off the way the company faces, in radians, a blow lands harder and shakes it more. */
+  flankAngle: 1.9,
+  flank: 1.2,
+  flankMorale: 1.6,
+} as const;
+/** A soldier whose range is beyond this shoots; anyone closer fights hand to hand. */
+export const SHOOTS_FROM = 2;
 
 const COMMON: Record<Exclude<SoldierType, Elite>, UnitDef> = {
   captain:   { label: 'Captain', blurb: 'Leads the company.', cls: 'infantry', role: 'captain', hp: 130, atk: 13, armor: 4, range: 0.9, cooldown: 1.1, speed: 2.2, bonus: {}, cost: 50, upkeep: {} },
@@ -53,16 +77,18 @@ const COMMON: Record<Exclude<SoldierType, Elite>, UnitDef> = {
 };
 
 type Elite = 'vanguard' | 'halberdier' | 'ironguard' | 'knight' | 'sentinel' | 'embermage' | 'archbishop' | 'nightblade';
-/** Gold of each front line soldier's price that the captain's price carries instead. An elite costs 1.75 times the full price. */
+/** Gold of each front line soldier's price that the captain's price carries instead. */
 const LED = 5;
+/** An elite costs this many times the full price of its everyday form, and has this much of its health unless it has a gift of toughness. */
+export const ELITE_PRICE = 1.75, ELITE_TOUGHNESS = 1.3;
 /**
  * Each everyday soldier has an elite form: the same strengths and weaknesses, the same building and the same upkeep, but better at its job.
  * It costs more than its extra strength is worth, so it pays off once every company slot is in use.
  * Some have a gift of their own besides: `more` sets it, and `toughness` is its health against the everyday soldier's.
  */
-const elite = (base: keyof typeof COMMON, label: string, blurb: string, toughness = 1.3, more: Partial<UnitDef> = {}): UnitDef => {
+const elite = (base: keyof typeof COMMON, label: string, blurb: string, toughness = ELITE_TOUGHNESS, more: Partial<UnitDef> = {}): UnitDef => {
   const u = COMMON[base], led = u.role === 'front' ? LED : 0;
-  return { ...u, label, blurb, hp: Math.round(u.hp * toughness), atk: Math.round(u.atk * 2.5) / 2, armor: u.armor + 1, ...(u.heals ? { heals: Math.round(u.heals * 1.3) } : {}), cost: Math.round((u.cost + led) * 1.75) - led, eliteOf: base, ...more };
+  return { ...u, label, blurb, hp: Math.round(u.hp * toughness), atk: Math.round(u.atk * 2.5) / 2, armor: u.armor + 1, ...(u.heals ? { heals: Math.round(u.heals * 1.3) } : {}), cost: Math.round((u.cost + led) * ELITE_PRICE) - led, eliteOf: base, toughness, ...more };
 };
 export const UNITS: Record<SoldierType, UnitDef> = {
   ...COMMON,
@@ -71,7 +97,7 @@ export const UNITS: Record<SoldierType, UnitDef> = {
   halberdier: elite('spearman', 'Halberdier', 'Long blades that reach over the front rank. No horse will charge them.', 1.3, { range: 2 }),
   ironguard:  elite('shieldbearer', 'Ironguard', 'Full plate from head to heel, and hard to bring down. Fire still ignores it.', 1.6),
   knight:     elite('lancer', 'Knight', 'Armoured riders that break through to archers and mages. No formation slows them or blunts their charge.', 1.3, { steady: true }),
-  sentinel:   elite('archer', 'Sentinel', 'Watches from afar and seldom misses. Sees through forests. Weak against plate.'),
+  sentinel:   elite('archer', 'Sentinel', 'Watches from afar and seldom misses. Sees through forests. Weak against plate.', 1.3, { treeSight: true }),
   embermage:  elite('mage', 'Embermage', 'Hotter fire, and armour is no help against it.'),
   archbishop: elite('priest', 'Archbishop', 'Heals the company faster and steadies its nerve.'),
   nightblade: elite('assassin', 'Nightblade', 'Nobody sees the Nightblade pass the front line. The weakest soldier dies first.'),
@@ -144,13 +170,11 @@ export const FORMATIONS: Record<Formation, FormationDef> = {
   shield: { label: 'Shield', blurb: 'Tough but slow.', speed: 0.7, atk: 0.85, armor: 2.5 },
 };
 
-/** What a formation does for one soldier: Knights keep what it gives in a fight but nothing it takes away. */
+/** What a formation does for one soldier: Knights keep what it gives in a fight but nothing it takes away, and ride at their own pace in any of them. */
 export function formationFor(f: Formation, t: SoldierType): FormationDef {
   const d = FORMATIONS[f];
-  return UNITS[t].steady ? { ...d, atk: Math.max(1, d.atk), armor: Math.max(0, d.armor) } : d;
+  return UNITS[t].steady ? { ...d, speed: 1, atk: Math.max(1, d.atk), armor: Math.max(0, d.armor) } : d;
 }
-/** How fast a company marches in its formation. A company led by Knights rides at its own pace in any of them, faster or slower. */
-export const formationPace = (f: Formation, front: SoldierType) => (UNITS[front].steady ? 1 : FORMATIONS[f].speed);
 
 /** speed 0 = impassable; forests and fords halve it. `cover` reduces damage taken. Forests also hide what is in them: see refreshVision. */
 export const TERRAIN: Record<TerrainId, { label: string; speed: number; cover: number }> = {
@@ -169,6 +193,11 @@ export function rosterOf(d: CompanyDesign): SoldierType[] {
   for (const s of d.support) if (s) r.push(s);
   return r;
 }
+/** Every soldier in the company rides, so its captain rides too. */
+export const mounted = (d: CompanyDesign) => [d.front, ...d.support].every((t) => !t || UNITS[t].cls === 'cavalry');
+/** Whose pace a soldier keeps: a captain of riders rides as his front line does, in speed and in what a formation does to it. */
+export const rideAs = (c: { kind: string; design: CompanyDesign }, t: SoldierType): SoldierType =>
+  t === 'captain' && c.kind === 'army' && mounted(c.design) ? c.design.front : t;
 export const designCost = (d: CompanyDesign) => rosterOf(d).reduce((n, t) => n + UNITS[t].cost, 0);
 /** Seconds in supply until a new company is at full strength. Its captain is there at once. */
 export const designSeconds = (d: CompanyDesign) => Math.round(8 + designCost(d) / 12);

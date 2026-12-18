@@ -52,7 +52,7 @@ function levelDesk(): Plugin {
   };
 }
 
-// The dev server also serves visual.html and motion.html; they are workbenches and are not built.
+// The dev server also serves visual.html, motion.html and units.html; they are workbenches and are not built.
 export default defineConfig({
   base: './',
   plugins: [onePage('immortal.html'), levelDesk()],

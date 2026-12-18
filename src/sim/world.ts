@@ -59,7 +59,7 @@ export function makeSoldier(w: World, type: SoldierType, x: number, y: number, f
 }
 
 /** How long a stealthy soldier stays in plain sight after it strikes. */
-const REVEALED = TICKS_PER_SECOND * 4;
+export const REVEALED = TICKS_PER_SECOND * 4;
 /** Hidden from its enemies: an assassin that has not struck lately. It hides behind others, so once its company is gone it cannot. */
 export const unseen = (w: World, c: Company, s: Soldier): boolean =>
   !!UNITS[s.type].stealth && w.tick - s.attackTick > REVEALED && c.state !== 'routing' && c.soldiers.some((q) => !UNITS[q.type].stealth);
@@ -179,15 +179,18 @@ export function refreshSupply(w: World): void {
   }
 }
 
-const SIGHT = { army: 8, settler: 7, militia: 7, monster: 5 } as const;
+/** How far each kind of company sees, in tiles. */
+export const SIGHT = { army: 8, settler: 7, militia: 7, monster: 5 } as const;
+/** How much further a company sees from hills. */
+export const HILL_SIGHT = 3;
 /** How far a company sees while it stands among trees. */
 export const FOREST_SIGHT = 3;
 /** From outside, the trees hide all but their very edge: forest this close is still seen. */
 export const FOREST_EDGE = 1.5;
 /** A Sentinel sees through the trees: its company sees as far in a forest, and into one, as on open ground. */
-export const seesThroughTrees = (c: Company) => c.soldiers.some((s) => s.type === 'sentinel');
+export const seesThroughTrees = (c: Company) => c.soldiers.some((s) => UNITS[s.type].treeSight);
 /** Struck from among the trees within this many ticks: everyone can see where the blow came from. */
-const GIVEN_AWAY = TICKS_PER_SECOND * 3;
+export const GIVEN_AWAY = TICKS_PER_SECOND * 3;
 
 export function refreshVision(w: World): void {
   const { w: W, h: H, terrain } = w.map;
@@ -237,9 +240,9 @@ export function refreshVision(w: World): void {
     for (const s of w.sites) if (s.owner === p.id) see(s.x, s.y, 5);
     for (const c of w.companies) if (c.owner === p.id) {
       const ground = at(c.x, c.y);
-      if (seesThroughTrees(c)) { const r = SIGHT[c.kind] + (ground === Terrain.Hills ? 3 : 0); see(c.x, c.y, r, r); }
+      if (seesThroughTrees(c)) { const r = SIGHT[c.kind] + (ground === Terrain.Hills ? HILL_SIGHT : 0); see(c.x, c.y, r, r); }
       else if (ground === Terrain.Forest) see(c.x, c.y, FOREST_SIGHT, FOREST_SIGHT);
-      else see(c.x, c.y, SIGHT[c.kind] + (ground === Terrain.Hills ? 3 : 0));
+      else see(c.x, c.y, SIGHT[c.kind] + (ground === Terrain.Hills ? HILL_SIGHT : 0));
     }
     for (const i of givenAway) { p.visible[i] = 1; p.explored[i] = 1; }
     // Ground a level's script has chosen to show.

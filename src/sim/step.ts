@@ -1,4 +1,4 @@
-import { BUILDINGS, LEVELS, OUTPOST_COST, OUTPOST_SECONDS, SIEGE_OVER, SUPPLY_BACK_AT, TERRAIN, TOWN_HALF, UNITS, bodyGap, designSeconds, formationFor, formationPace, strikeReach } from './data';
+import { BLOW, BUILDINGS, LEVELS, SHOOTS_FROM, OUTPOST_COST, OUTPOST_SECONDS, SIEGE_OVER, SUPPLY_BACK_AT, TERRAIN, TOWN_HALF, UNITS, bodyGap, designSeconds, formationFor, rideAs, strikeReach } from './data';
 import { giveOrder, isHostile, scatter, whyNotFound } from './commands';
 import { isBroke, refreshEconomy, tickGold } from './economy';
 import { purseless } from './locks';
@@ -342,8 +342,9 @@ function resume(w: World, c: Company): void {
 
 function companySpeed(w: World, c: Company): number {
   let slowest = Infinity;
-  for (const s of c.soldiers) slowest = Math.min(slowest, UNITS[s.type].speed);
-  return slowest * formationPace(c.formation, c.design.front) * (speedAt(w.map, c.x, c.y) || 0.5);
+  // Each soldier's own pace in this formation; the company keeps to the slowest.
+  for (const s of c.soldiers) { const t = rideAs(c, s.type); slowest = Math.min(slowest, UNITS[t].speed * formationFor(c.formation, t).speed); }
+  return slowest * (speedAt(w.map, c.x, c.y) || 0.5);
 }
 
 function stepMarch(ctx: Ctx, c: Company): void {
@@ -423,7 +424,7 @@ function followSlots(ctx: Ctx, c: Company, speed: number): void {
     const goal = passable(map, t.x, t.y) ? t : c;
     const d = dist(s, goal);
     if (d < 0.08 && !onward) { s.anim = 'idle'; s.facing = turn(s.facing, c.facing, 6 * DT); return; }
-    const pace = Math.max(speed, UNITS[s.type].speed * 0.5) * Math.min(1.7, 0.85 + d); // close behind, so the anchor stays their true centre
+    const pace = Math.max(speed, UNITS[rideAs(c, s.type)].speed * 0.5) * Math.min(1.7, 0.85 + d); // close behind, so the anchor stays their true centre
     const facing = s.facing;
     walk(map, s, goal.x, goal.y, Math.min(d, pace * DT), d > 2.5);
     // In step with the company: keep walking and look where it is going, even when ahead of the slowest. Riders would stop and start otherwise.
@@ -540,8 +541,8 @@ function fight(ctx: Ctx, c: Company, foes: Company[]): void {
     s.targetId = t.id;
     const d = dist(s, t), reach = strikeReach(s.type, t.type);
     if (d > reach.strike) {
-      const v = u.speed * Math.max(0.5, speedAt(w.map, s.x, s.y));
-      if (u.range > 2) advance(ctx, s, t, Math.min(d - reach.stand, v * DT), t);
+      const v = UNITS[rideAs(c, s.type)].speed * Math.max(0.5, speedAt(w.map, s.x, s.y));
+      if (u.range > SHOOTS_FROM) advance(ctx, s, t, Math.min(d - reach.stand, v * DT), t);
       // Unseen, it walks between the others as if they were not there.
       else if (unseen(w, c, s)) { const to = openSide(ctx, s, t, reach.stand) ?? t; walk(w.map, s, to.x, to.y, Math.min(dist(s, to), v * DT)); }
       // Hurry straight in from afar; once near, make for a side nobody has taken, or hang back until there is one.
@@ -557,12 +558,12 @@ function fight(ctx: Ctx, c: Company, foes: Company[]): void {
     const target = t, victim = ctx.owners.get(t.id) ?? foes.find((f) => f.soldiers.includes(target));
     if (!victim) return;
     const vf = formationFor(victim.formation, t.type), vu = UNITS[t.type];
-    let dmg = u.atk * (u.bonus[vu.cls] ?? 1) * formationFor(c.formation, s.type).atk * (0.65 + (0.35 * c.morale) / 100) * (0.85 + nextRandom(w) * 0.3);
-    if (terrainAt(w.map, s.x, s.y) === Terrain.Hills && terrainAt(w.map, t.x, t.y) !== Terrain.Hills) dmg *= 1.15;
-    if (!u.ignoresArmor) dmg = Math.max(dmg * 0.25, dmg - Math.max(0, vu.armor + vf.armor));
+    let dmg = u.atk * (u.bonus[vu.cls] ?? 1) * formationFor(c.formation, s.type).atk * (BLOW.broken + ((1 - BLOW.broken) * c.morale) / 100) * (1 - BLOW.luck + nextRandom(w) * 2 * BLOW.luck);
+    if (terrainAt(w.map, s.x, s.y) === Terrain.Hills && terrainAt(w.map, t.x, t.y) !== Terrain.Hills) dmg *= BLOW.downhill;
+    if (!u.ignoresArmor) dmg = Math.max(dmg * BLOW.throughArmour, dmg - Math.max(0, vu.armor + vf.armor));
     dmg *= 1 - TERRAIN[terrainAt(w.map, t.x, t.y)].cover;
-    if (victim.state === 'withdrawing') dmg *= 1.2;
-    const flight = u.range > 2 ? Math.max(3, Math.round(d * 1.6)) : 0;
+    if (victim.state === 'withdrawing') dmg *= BLOW.withdrawing;
+    const flight = u.range > SHOOTS_FROM ? Math.max(3, Math.round(d * 1.6)) : 0;
     if (flight) w.events.push({ type: 'projectile', kind: u.cls === 'caster' ? 'ember' : 'arrow', x: s.x, y: s.y, tx: t.x, ty: t.y, ticks: flight });
     c.lastCombatTick = w.tick;
     hurt(w, victim, t, dmg, s.x, s.y, c, flight);
@@ -601,13 +602,13 @@ function mend(ctx: Ctx, c: Company, s: Soldier): void {
 function hurt(w: World, victim: Company, t: Soldier, dmg: number, fromX: number, fromY: number, by: Company | null, delay: number): void {
   if (t.hp <= 0) return;
   let off = Math.abs(((Math.atan2(fromY - t.y, fromX - t.x) - victim.facing + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-  const flanked = off > 1.9;
-  if (flanked) dmg *= 1.2;
+  const flanked = off > BLOW.flankAngle;
+  if (flanked) dmg *= BLOW.flank;
   t.hp -= dmg;
   victim.lastCombatTick = w.tick;
   w.events.push({ type: 'hit', x: t.x, y: t.y, soldierId: t.id, heavy: dmg > 18, delay });
   const pool = victim.rosterSize * 80;
-  loseMorale(w, victim, (dmg / pool) * 62 * (flanked ? 1.6 : 1));
+  loseMorale(w, victim, (dmg / pool) * 62 * (flanked ? BLOW.flankMorale : 1));
   if (t.hp > 0) return;
   victim.soldiers = victim.soldiers.filter((s) => s !== t);
   w.events.push({ type: 'death', x: t.x, y: t.y, soldier: t.type, owner: victim.owner, facing: t.facing, delay });
@@ -658,16 +659,16 @@ function besiege(ctx: Ctx, c: Company, s: Settlement): void {
     if (u.heals) { mend(ctx, c, q); continue; }
     // Hand weapons have to reach the wall, not the middle of town.
     const gap = Math.hypot(Math.max(0, Math.abs(q.x - s.x) - TOWN_HALF), Math.max(0, Math.abs(q.y - s.y) - TOWN_HALF));
-    if (u.range > 2 ? dist(q, s) > u.range : gap > 0.7) { advance(ctx, q, u.range > 2 ? s : openWall(ctx, q, s), u.speed * DT, s); continue; }
+    if (u.range > SHOOTS_FROM ? dist(q, s) > u.range : gap > 0.7) { advance(ctx, q, u.range > SHOOTS_FROM ? s : openWall(ctx, q, s), UNITS[rideAs(c, q.type)].speed * DT, s); continue; }
     q.facing = turn(q.facing, Math.atan2(s.y - q.y, s.x - q.x), 10 * DT);
     if (q.cooldown > 0) { q.aimTick = w.tick; if (q.anim === 'walk') q.anim = 'idle'; continue; }
     q.anim = 'attack'; q.attackTick = w.tick; q.cooldown = Math.round(u.cooldown * TPS);
-    if (u.range > 2) w.events.push({ type: 'projectile', kind: u.cls === 'caster' ? 'ember' : 'arrow', x: q.x, y: q.y, tx: s.x, ty: s.y - 0.4, ticks: 6 });
+    if (u.range > SHOOTS_FROM) w.events.push({ type: 'projectile', kind: u.cls === 'caster' ? 'ember' : 'arrow', x: q.x, y: q.y, tx: s.x, ty: s.y - 0.4, ticks: 6 });
     s.hp -= u.atk * SIEGE_FACTOR * formationFor(c.formation, q.type).atk;
     s.lastHitTick = w.tick;
     if (!s.raided) { s.raided = true; refreshSupply(w); }
     c.lastCombatTick = w.tick;
-    w.events.push({ type: 'settlementHit', settlementId: s.id, x: s.x, y: s.y, delay: u.range > 2 ? 6 : 0 });
+    w.events.push({ type: 'settlementHit', settlementId: s.id, x: s.x, y: s.y, delay: u.range > SHOOTS_FROM ? 6 : 0 });
     if (s.hp <= 0) { captureSettlement(w, s, c.owner); return; }
   }
   faceEnemy(c, s);

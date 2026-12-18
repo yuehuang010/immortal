@@ -27,7 +27,9 @@ every company already has (`SoldierType 'captain'`).
   - **Vanguard:** twice the Footman's health. **Ironguard:** 60% more health than the Shieldbearer.
   - **Halberdier:** reach of 2 tiles, so it strikes over the shoulders of the front rank.
   - **Knight:** no formation slows it or costs it attack or armour; it keeps a formation's gains in a fight,
-    but a Knight company always rides at its own pace (a column does not speed it up).
+    but each Knight rides at its own pace (a column does not speed it up). Formation speed is per soldier,
+    and a company marches as fast as its slowest soldier. When every soldier in a company rides, its
+    captain rides too, at the pace of its front line: so a company of Knights alone ignores formation speed.
   - **Sentinel:** sees into, through and from inside forests.
 - **Stealth.** An enemy cannot see an assassin until it strikes. You see your own, faintly.
 - **Beasts:** wolves, brigands, ogres and the bridge troll.

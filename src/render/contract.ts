@@ -28,6 +28,8 @@ export interface ViewState {
   showSupply: boolean;
   /** Fog off, for debugging and after the match ends. */
   revealAll: boolean;
+  /** Soldiers only, with no company crests over them: for the workbenches. */
+  plain?: boolean;
 }
 
 export type OrderMarkerKind = 'march' | 'withdraw' | 'attack' | 'found';

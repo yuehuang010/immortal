@@ -6,7 +6,7 @@ import { minimap, overlays, known } from './vision';
 import { tr } from '../i18n';
 import { effects, notices, type Cast, type Draw } from './effects';
 import { isRecovering } from '../sim/economy';
-import { LEVELS, SUPPLY_BACK_AT } from '../sim/data';
+import { LEVELS, SUPPLY_BACK_AT, rideAs } from '../sim/data';
 import { SHADE, SHADOW } from './light';
 import { type Way, paintSoldier, wayOf } from './motion';
 import { unseen } from '../sim/world';
@@ -395,7 +395,8 @@ export function createRenderer(): GameRenderer {
           if (pose.kind === 'walk') walk.last = now;
           row.dir = walk.dir;
           row.way = walk.way = wayOf(s.facing, walk.way);
-          row.s = s;
+          // A captain of riders rides too. Stand-in until he has a horse of his own: he is drawn as one of his riders.
+          row.s = s.type === 'captain' && rideAs(c, 'captain') !== 'captain' ? { ...s, type: rideAs(c, 'captain') } : s;
           row.x = sx;
           row.y = sy;
           row.id = c.owner;
@@ -406,7 +407,7 @@ export function createRenderer(): GameRenderer {
           row.depth = sy + (pose.kind === 'strike' ? Math.max(0, 0.5 - pose.t) * z * 0.42 : 0);
           count++;
         }
-        if (inside(x, y, 4 * z) && c.soldiers.length) {
+        if (inside(x, y, 4 * z) && c.soldiers.length && !v.plain) {
           const supplied = c.owner === v.viewer && c.supplied && c.state !== 'routing';
           const recovering = supplied && isRecovering(w, c);
           const badge = recovering || (supplied && c.kind !== 'militia');
@@ -448,14 +449,22 @@ export function createRenderer(): GameRenderer {
           const active = b.supply === 'recovering';
           const r = Math.max(6, Math.round(7 * k));
           const cx = Math.round(x + 12 * k + r), cy = Math.round(y);
+          // In supply the plus beats gently; while wounds close or recruits join it beats harder and gives off little pluses.
+          const beat = reduced ? 0 : Math.max(0, Math.sin(clock * (active ? 4.2 : 2.6) + x * 0.013)) ** 3;
+          const R = r * (1 + beat * (active ? 0.18 : 0.08));
           if (active) {
-            const pulse = reduced ? 0 : Math.sin(clock * 2.4);
-            marks.circle(cx, cy, r + 4 + pulse).fill({ color: 0x8aff99, alpha: 0.28 + pulse * 0.12 });
+            marks.circle(cx, cy, R + 4 + beat * 2).fill({ color: 0x8aff99, alpha: 0.22 + beat * 0.25 });
+            if (!reduced) for (let i = 0; i < 3; i++) {
+              const t = (clock * 0.6 + i / 3 + x * 0.0071) % 1, m = Math.max(3, 4.2 * k) * (1 - t * 0.35), h = Math.max(1.1, 1.3 * k), fade = Math.min(1, t * 6) * (1 - t);
+              const mx = cx + Math.sin((t + i) * 5.1) * 5 * k, my = cy - R - 4 - t * 24 * k;
+              marks.rect(mx - m - 1, my - h - 1, m * 2 + 2, h * 2 + 2).rect(mx - h - 1, my - m - 1, h * 2 + 2, m * 2 + 2).fill({ color: 0x0d2412, alpha: fade * 0.75 })
+                .rect(mx - m, my - h, m * 2, h * 2).rect(mx - h, my - m, h * 2, m * 2).fill({ color: 0xc4ff9c, alpha: fade });
+            }
           }
-          marks.circle(cx, cy, r + 1).fill(0x132718)
-            .circle(cx, cy, r).fill(active ? 0xd6ffac : 0xa5b772)
-            .circle(cx, cy, r - 1).fill(active ? 0x22aa56 : 0x22673f);
-          const arm = r - 2;
+          marks.circle(cx, cy, R + 1).fill(0x132718)
+            .circle(cx, cy, R).fill(active ? 0xd6ffac : 0xa5b772)
+            .circle(cx, cy, R - 1).fill(active ? 0x22aa56 : 0x22673f);
+          const arm = R - 2;
           marks.rect(cx - arm, cy - 1, arm * 2, 2).rect(cx - 1, cy - arm, 2, arm * 2)
             .fill(active ? 0xffffe4 : 0xddffcb);
         }
