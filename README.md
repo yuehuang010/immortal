@@ -9,7 +9,7 @@ land that can supply it.
 
 ![The title screen: a knight on horseback looks out over a river valley and a white castle](docs/images/title.jpg)
 
-Nothing to install. The whole game is one page of about 14 MB, so it takes a moment to load. It is made for a computer with a mouse or touchpad,
+Nothing to install. The whole game is one page of about 500 KB, which unpacks itself in a moment. It is made for a computer with a mouse or touchpad,
 and has only been tested in Chrome. Saves stay in your browser, and can be written to a file. English and 简体中文.
 
 ![Blue and red companies fighting on a road between mountains and a river](docs/images/battle.jpg)

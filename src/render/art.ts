@@ -1,6 +1,6 @@
 import { Texture, Rectangle } from 'pixi.js';
 
-import { asset } from './assets';
+import { type Sheet, load } from './assets';
 import { lit, outlines, softOutlines, sunlight } from './light';
 import { RAIDED, REPAIRED_TO } from './badges';
 import places from './assets/poses.json';
@@ -17,21 +17,13 @@ export const towns = 'village town city gold stone wood iron mana walls outpost'
 /** A settlement's picture by its level, and how many tiles wide it is drawn. */
 export const TOWN_ART = ['outpost', 'village', 'town', 'city'];
 export const townSize = (level: number) => (level ? 1.95 + 0.72 * level : 2.3);
-/** What the painters' sheets are read from. */
-export type Sheet = HTMLImageElement | HTMLCanvasElement;
+export { type Sheet, load } from './assets';
 
 export function surface(w: number, h = w) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return c.getContext('2d')!;
-}
-
-export async function load(file: string) {
-  const img = new Image();
-  img.src = asset(file);
-  await img.decode();
-  return img;
 }
 
 /** The sheet of towns, with the outpost, painted later, in a fourth row. Its cells keep their size. */

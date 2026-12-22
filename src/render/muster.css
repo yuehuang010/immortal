@@ -307,7 +307,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  border-image: url('./assets/filigree.webp') 128 / 32px round;
+  border-image: url('./assets/filigree.webp') 17.7778% / 32px round;
 }
 .muster-field::after {
   z-index: 3;

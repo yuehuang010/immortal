@@ -22,3 +22,14 @@ export function asset(name: string): string {
   if (!urls[name]) throw new Error(`No painted art called "${name}"`);
   return urls[name];
 }
+
+/** A painting to draw from, on a canvas or as a picture. The built page makes its own, which keeps it small: see squeeze/open.ts. */
+export type Sheet = HTMLImageElement | HTMLCanvasElement;
+export async function load(name: string): Promise<Sheet> {
+  const { painted } = globalThis as { painted?: (name: string) => Promise<HTMLCanvasElement> };
+  if (painted) return painted(name);
+  const img = new Image();
+  img.src = asset(name);
+  await img.decode();
+  return img;
+}

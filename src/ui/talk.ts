@@ -1,6 +1,6 @@
 import './talk.css';
 import places from '../render/assets/heads.json';
-import { asset } from '../render/assets';
+import { type Sheet, load } from '../render/assets';
 import { tr } from '../i18n';
 import { icon } from '../render/icons';
 import { esc } from './text';
@@ -17,7 +17,7 @@ const POKED: Record<Who, (Effect | null)[]> = {
   harl: [null, 'harlGrunt', 'harlSigh'], maud: [null, 'maudCough'], prince: [null, 'princeLaugh'], townsfolk: [null, 'townsfolkTut'], soldier: [null, 'soldierSir'], rodric: [null],
 };
 
-let picture: HTMLImageElement | null = null;
+let picture: Sheet | null = null, asked = false;
 /** A painted face that speaks: one picture, with the mouth and the eyes painted over it as they change. */
 export class Face {
   private said: ReturnType<typeof speech> = [];
@@ -30,7 +30,7 @@ export class Face {
   private answer: Playing | null = null;
   private readonly still = matchMedia('(prefers-reduced-motion: reduce)');
   constructor(private canvas: HTMLCanvasElement, private who: Who) {
-    if (!picture) { picture = new Image(); picture.src = asset('heads'); }
+    if (!asked) { asked = true; load('heads').then((sheet) => (picture = sheet), () => (asked = false)); }
     [canvas.width, canvas.height] = [places[who].base[2], places[who].base[3]];
     // The face is for clicking on. Anywhere else in the box goes on to the next line.
     canvas.addEventListener('click', (e) => { e.stopPropagation(); this.poke(); });
@@ -58,7 +58,7 @@ export class Face {
   }
   frame(dt: number): void { this.t += dt; this.blink -= dt; if (this.blink < -0.13) this.blink = 2 + Math.random() * 3.5; this.draw(); }
   private draw(): void {
-    if (!picture?.complete) return;
+    if (!picture) return;
     const quiet = this.still.matches, mouth = quiet ? 'shut' : this.said.find((s) => this.t < s.until)?.shape ?? 'shut';
     const eyes = quiet ? 'open' : this.blink < 0 ? 'blink' : this.raised.some(([a, b]) => this.t >= a && this.t < b) ? 'brows' : 'open';
     if (this.shown === mouth + eyes) return;

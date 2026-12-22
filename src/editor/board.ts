@@ -32,7 +32,7 @@ export const GROUND_COLOURS = ['#84945c', '#5f7a48', '#a99a68', '#3f7890', '#8a8
 const GRAIN = 20;
 const HANDLE = 9;
 
-interface Art { land: HTMLImageElement; host: HTMLCanvasElement[]; town: HTMLCanvasElement[]; elites: HTMLCanvasElement[] }
+interface Art { land: Sheet; host: HTMLCanvasElement[]; town: HTMLCanvasElement[]; elites: HTMLCanvasElement[] }
 let art: Art | null = null, waiting: Promise<void> | null = null;
 const loadArt = () => (waiting ??= Promise.all([loadTowns(), ...['land', 'host', 'elites'].map(load)] as const).then(async ([town, land, host, elites]) => {
   const sides = (img: Sheet) => Promise.all([0, 1, 2].map((i) => heraldry(img, i)));

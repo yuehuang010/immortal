@@ -5,5 +5,5 @@
     "strict": true, "noUnusedLocals": false, "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true, "noEmit": true, "isolatedModules": true, "resolveJsonModule": true
   },
-  "include": ["src", "tests", "scripts"]
+  "include": ["src", "tests", "scripts", "squeeze", "vite.config.ts"]
 }

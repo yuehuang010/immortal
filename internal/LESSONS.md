@@ -100,6 +100,23 @@ unpacks the art once and hands out short `blob:` addresses.
 
 **Art lives in `src/render/assets`, not `public`.** Vite only embeds files it can see being imported.
 
+**The page went from 14.2 MB to about 520 KB on 22 Dec 2026** (`squeeze/`). What saved the most:
+- Paintings as AVIF, at 40 to 75% of their width, with the colour spread out under the clear parts. `load` in `src/render/assets.ts` hands them out at their old size.
+- Outlines kept apart from the colour, as on or off. As ordinary AVIF transparency they cost more than the soldiers themselves.
+- Ground as a tiny painting, with its brushwork laid over it from one small repeating tile.
+- The page is UTF-16, which wastes almost nothing, where base64 wastes a third. Its byte order mark overrules the server's `charset=utf-8`.
+- Parts of PixiJS left out (`slimPixi` in `vite.config.ts`). The dev server still has them, so test the built page after using a new part of PixiJS.
+- The game's own licence as its notice and link: the full text took 5 KB.
+
+Each painting's size and quality is a line in `squeeze/art.ts`, and the build prints what each costs.
+
+**It must open in half a second.** The first try took 2.1 s. A stronger packer saved another 30 KB of code but took a second to unpack; the one used now is like LZMA
+and takes about 65 ms, on a second thread, while the first makes the pictures. Only pictures the page links to are made before the title. Battle art and faces are marked `later` and made when first asked for.
+
+Tried, and not worth it: Terser in place of Vite's minifier (1.5 KB), an alphabet of its own for the Chinese text (none), shaders without their spaces (none).
+
+**Look at the pictures, not only the tests.** One change left the talking faces in pieces while every check passed. `scripts/offline.mjs` now compares each painting with its original.
+
 ## Saving
 
 **Keep all match state in `World` and `RivalAI.memory()`.** State hidden anywhere else will not be saved. `tests/save.test.ts`

@@ -2,7 +2,8 @@
 // npm run build && node scripts/offline.mjs
 import { chromium } from 'playwright';
 import { holding } from './holding.mjs';
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { copyFileSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -25,6 +26,7 @@ const playing = () => p.waitForFunction(() => document.querySelector('.clock')?.
 const alerts = () => p.textContent('.alerts');
 
 await p.goto(url);
+await p.waitForSelector('[data-act="campaign"]'); // It unpacks itself first.
 ok('title screen, nothing to continue', await p.isVisible('[data-act="campaign"]') && !(await p.isVisible('.continue')));
 ok('settings are kept off the title screen', !(await p.isVisible('[data-act="saves"], [data-act="editor"], [name=seed], [data-act^="language"]')));
 await act('settings');
@@ -36,6 +38,15 @@ await p.screenshot({ path: 'shots/offline-play.png' });
 const colours = await p.evaluate(async () => { // Art really is painted: count colours on screen.
   const img = document.querySelector('.res image'); return { icon: img?.getAttribute('href')?.slice(0, 5), fonts: document.fonts.size };
 });
+// The page makes its own paintings from small ones. Each should be the size and, seen from afar, the look of the original.
+const art = 'src/render/assets/', afar = (x) => sharp(x).ensureAlpha().flatten({ background: '#4a6b3a' }).resize(24, 24, { fit: 'fill' }).removeAlpha().raw().toBuffer(), wrong = [];
+for (const file of readdirSync(art).filter((f) => f.endsWith('.webp'))) {
+  const made = Buffer.from((await p.evaluate(async (n) => (await window.painted(n)).toDataURL(), file.slice(0, -5))).split(',')[1], 'base64');
+  const [a, b, m, o] = await Promise.all([afar(made), afar(art + file), sharp(made).metadata(), sharp(art + file).metadata()]);
+  const off = a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+  if (m.width !== o.width || m.height !== o.height || off > 12) wrong.push(`${file} ${off.toFixed(1)}`);
+}
+ok('every painting unpacks as it was painted', !wrong.length, wrong.join(', '));
 ok('icons use short links', colours.icon === 'blob:');
 await act('speed:4');
 await p.waitForTimeout(6000);
