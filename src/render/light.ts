@@ -5,7 +5,7 @@
 export const SHADOW = { x: 0.92, y: 0.25 };
 /** How dark the ground is in shadow. Shadows that overlap are no darker than one. */
 export const SHADE = 0.5;
-const INK = '#0d1410';
+export const INK = '#0d1410';
 
 type Rect = readonly [x: number, y: number, w: number, h: number];
 type Picture = HTMLCanvasElement | HTMLImageElement;

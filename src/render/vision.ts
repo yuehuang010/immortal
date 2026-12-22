@@ -22,10 +22,13 @@ export function overlays(w: World, art: Art) {
   const fill = surface(W, H);
   const wash = bounds.addChild(new Sprite(art.texture(fill.canvas)));
   const seam = bounds.addChild(new Graphics());
-  let last = '';
+  let last = '', all = false;
+  // The least fog over each block of 16 by 16 tiles. Ground under solid fog need not be drawn at all.
+  const across = Math.ceil(W / 16), least = new Uint8Array(across * Math.ceil(H / 16));
   function update(world: World, v: ViewState) {
     const p = world.players[v.viewer];
     mist.visible = !v.revealAll;
+    all = v.revealAll;
     let dirty = false;
     if (mist.visible) {
       for (let i = 0; i < W * H; i++) {
@@ -37,6 +40,16 @@ export function overlays(w: World, art: Art) {
       if (dirty) {
         fog.putImageData(data, 0, 0);
         mist.texture.source.update();
+        least.fill(255);
+        // A tile's fog runs a little way over its neighbours, so it counts for the blocks beside it too.
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const a = data.data[4 * (y * W + x) + 3];
+          if (a === 255) continue;
+          for (const by of [y - 1, y + 1]) for (const bx of [x - 1, x + 1]) if (bx >= 0 && by >= 0 && bx < W && by < H) {
+            const b = (by >> 4) * across + (bx >> 4);
+            least[b] = Math.min(least[b], a);
+          }
+        }
       }
     }
     const strong = v.showSupply || !!v.placement;
@@ -96,7 +109,9 @@ export function overlays(w: World, art: Art) {
       );
     }
   }
-  return { mist, bounds, update };
+  /** Whether any of the ground in the block that starts at this tile can be seen. */
+  const seen = (x: number, y: number) => all || least[(y >> 4) * across + (x >> 4)] < 255;
+  return { mist, bounds, update, seen };
 }
 
 const palette = [0x84945c, 0x395735, 0xb19f6a, 0x376e85, 0x706c65, 0xccad73, 0x90b5ab];

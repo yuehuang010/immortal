@@ -5,6 +5,7 @@ import { Game } from './game/game';
 import { attachInput } from './game/input';
 import { type Match, type Saved, type Slot, encode, erase, setAsideAutosave, setAsideForLink, slots, write } from './game/save';
 import { levelFor } from './game/levels';
+import { FULL, QUIET, attention, pacer } from './game/pace';
 import { type ScrollMode, loadScrollMode, saveScrollMode } from './game/wheel';
 import { dress } from './render/art';
 import type { GameRenderer } from './render/contract';
@@ -221,8 +222,13 @@ function fit(): void {
 }
 addEventListener('resize', fit);
 
+/** Full pace in play. Slower while nothing moves that the player steers: on the title screen, paused, after the end, or with another window in front. */
+const pace = { full: FULL }, busy = attention(window), wanted = pacer();
+const still = () => !game || !game.speed || game.world.winner !== null || !document.hasFocus();
 let last = performance.now();
 function loop(now: number): void {
+  requestAnimationFrame(loop);
+  if (!wanted(now, still() && !busy() ? Math.min(QUIET, pace.full) : pace.full)) return;
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   if (game) {
@@ -233,7 +239,6 @@ function loop(now: number): void {
   // The level editor is a workshop, and quiet.
   else if (!preparing) sound.scene(editing ? null : 'realm', !!map);
   sound.update(dt);
-  requestAnimationFrame(loop);
 }
 // Browsers stay silent until the player does something.
 for (const type of ['pointerdown', 'keydown'] as const) addEventListener(type, () => sound.wake(), { capture: true, passive: true });
@@ -247,4 +252,4 @@ if (q.has('seed')) {
   setAsideForLink(seed, visit?.type === 'reload');
   void start(seed, (['easy', 'normal', 'hard'].includes(q.get('difficulty') ?? '') ? q.get('difficulty') : 'normal') as Difficulty);
 } else { menu(); setTimeout(() => void dress().catch(() => {}), 400); }
-if (import.meta.env.DEV) { Object.defineProperty(window, '__game', { get: () => game }); Object.assign(window, { __sound: sound }); }
+if (import.meta.env.DEV) { Object.defineProperty(window, '__game', { get: () => game }); Object.assign(window, { __sound: sound, __pace: pace }); }

@@ -1,4 +1,4 @@
-import { AlphaFilter, Application, Container, Graphics, Sprite } from 'pixi.js';
+import { type BLEND_MODES, Application, Container, Graphics, GraphicsContext, Sprite, Texture, type WebGLRenderer } from 'pixi.js';
 import type { GameRenderer } from './contract';
 import { TOWN_ART, artwork, colors, surface, townSize, type Art, type CrestSign } from './art';
 import { landscape } from './terrain';
@@ -7,7 +7,7 @@ import { tr } from '../i18n';
 import { effects, notices, type Cast, type Draw } from './effects';
 import { isRecovering } from '../sim/economy';
 import { LEVELS, SUPPLY_BACK_AT, rideAs } from '../sim/data';
-import { SHADE, SHADOW } from './light';
+import { INK, SHADE, SHADOW } from './light';
 import { type Figure, type Way, paintSoldier, wayOf } from './motion';
 import { unseen } from '../sim/world';
 import { poseOf, type Pose } from '../sim/pose';
@@ -46,11 +46,26 @@ function pool(parent: Container, art: Art) {
   };
 }
 
-/** Shadows lie flat on the ground, each the outline of what throws it. Drawn solid and dimmed together, so that they do not add up. */
+/**
+ * Ways of mixing that let the canvas's own alpha hold the shade while the ground is drawn: the ground leaves it alone, each shadow raises
+ * it to its own strength, and one sheet of ink then darkens the ground by that much and makes the canvas solid again.
+ * A filter would look the same, but it breaks the frame in two, and the graphics chip has to put the whole screen away and fetch it back.
+ */
+const GROUND = 'ground' as BLEND_MODES, SHADOWS = 'shadows' as BLEND_MODES, DARKEN = 'shade' as BLEND_MODES;
+function teach(renderer: WebGLRenderer) {
+  const { gl } = renderer, modes = (renderer.state as unknown as { blendModesMap: Record<string, number[]> }).blendModesMap;
+  modes[GROUND] = [gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE];
+  modes[SHADOWS] = [gl.ZERO, gl.ONE, gl.ONE, gl.ONE, gl.FUNC_ADD, gl.MAX];
+  modes[DARKEN] = [gl.DST_ALPHA, gl.ONE_MINUS_DST_ALPHA, gl.ONE, gl.ZERO];
+}
+
+/** Shadows lie flat on the ground, each the outline of what throws it. Where they overlap the darkest counts, so that they do not add up. */
 function shadowPool(parent: Container, art: Art, screen: Application['screen']) {
   const layer = parent.addChild(new Container()), sprites: Sprite[] = [];
-  layer.filters = [new AlphaFilter({ alpha: SHADE })];
-  layer.filterArea = screen;
+  layer.blendMode = SHADOWS;
+  const sheet = parent.addChild(new Sprite(Texture.WHITE));
+  sheet.tint = INK;
+  sheet.blendMode = DARKEN;
   let used = 0;
   // `ground` is how far down the picture the ground is. (x, y) is the spot on the ground, and `lift` how far above it the thing hangs.
   function next(t: Sprite['texture']) {
@@ -67,7 +82,7 @@ function shadowPool(parent: Container, art: Art, screen: Application['screen']) 
     s.position.set(x + w * 0.012, y + h * 0.018);
     s.skew.x = 0;
     s.scale.set(w / t.width, h / t.height);
-    s.alpha = 1;
+    s.alpha = SHADE;
   };
   const draw: Cast = (name, x, y, w, h, ground, lean = 0, lift = 0, alpha = 1) => {
     const t = art.shadows[name], s = next(t);
@@ -79,16 +94,36 @@ function shadowPool(parent: Container, art: Art, screen: Application['screen']) 
     // Height runs along the ground instead of up the screen.
     s.skew.x = -Math.atan2(right, up);
     s.scale.set(w / t.width, (h / t.height) * Math.hypot(right, up));
-    s.alpha = alpha;
+    s.alpha = alpha * SHADE;
   };
   return {
     draw,
     seam,
     finish() {
       for (let i = used; i < sprites.length && sprites[i].visible; i++) sprites[i].visible = false;
-      layer.visible = used > 0;
+      sheet.setSize(screen.width, screen.height);
       used = 0;
     },
+  };
+}
+
+/** The rings chosen companies stand in: one shape, made anew only when the zoom changes, and put down once for each soldier. */
+function ringPool(parent: Container, width: number, color: number) {
+  const layer = parent.addChild(new Container()), shape = new GraphicsContext(), rings: Graphics[] = [];
+  let used = 0, size = 0;
+  return {
+    draw(x: number, y: number, z: number) {
+      if (size !== z) shape.clear().ellipse(0, 0, 0.4 * z, 0.21 * z).stroke({ width, color });
+      size = z;
+      const g = (rings[used++] ??= layer.addChild(new Graphics(shape)));
+      g.visible = true;
+      g.position.set(x, y);
+    },
+    finish() {
+      for (let i = used; i < rings.length && rings[i].visible; i++) rings[i].visible = false;
+      used = 0;
+    },
+    dispose: () => shape.destroy(),
   };
 }
 
@@ -104,7 +139,7 @@ export function createRenderer(): GameRenderer {
     marks = new Graphics(),
     front = new Graphics();
   let art: Art, land: Awaited<ReturnType<typeof landscape>>, veil: ReturnType<typeof overlays>;
-  let scenery: ReturnType<typeof pool>, people: typeof scenery, signs: typeof scenery, shadows: ReturnType<typeof shadowPool>;
+  let scenery: ReturnType<typeof pool>, people: typeof scenery, signs: typeof scenery, gauges: typeof scenery, chosen: ReturnType<typeof ringPool>, pointed: typeof chosen, shadows: ReturnType<typeof shadowPool>;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let clock = 0;
   const troops: { s: { id: number; type: Figure }; x: number; y: number; id: number; depth: number; kind: Pose['kind']; t: number; opacity: number; walked: number; dir: 1 | -1; way: Way }[] = [];
@@ -200,6 +235,19 @@ export function createRenderer(): GameRenderer {
     g.rect(x - w / 2 - 1, y - 1, w + 2, h + 2).fill(0x191816);
     if (p > 0) g.rect(x - w / 2, y, w * Math.min(p, 1), h).fill(color);
   }
+  /** The same bar, and the parts of the supply sign, as tinted sprites: every company has them, and shapes would be worked out anew each frame. */
+  const box = (x: number, y: number, w: number, h: number, color: number, a = 1) => gauges.draw('white', x + w / 2, y + h / 2, w, h, a, 0, color);
+  const disc = (x: number, y: number, r: number, color: number, a = 1) => gauges.draw('disc', x, y, r * 2, r * 2, a, 0, color);
+  /** A plus in three pieces that do not overlap, so that a faint one is even. `m` is how far its arms reach and `h` half their width. */
+  function cross(x: number, y: number, m: number, h: number, color: number, a = 1) {
+    box(x - m, y - h, m * 2, h * 2, color, a);
+    box(x - h, y - m, h * 2, m - h, color, a);
+    box(x - h, y + h, h * 2, m - h, color, a);
+  }
+  function gauge(x: number, y: number, w: number, p: number, color: number, h: number) {
+    box(x - w / 2 - 1, y - 1, w + 2, h + 2, 0x191816);
+    if (p > 0) box(x - w / 2, y, w * Math.min(p, 1), h, color);
+  }
   return {
     async init(host, world) {
       [art] = await Promise.all([
@@ -207,17 +255,32 @@ export function createRenderer(): GameRenderer {
         app.init({
           preference: 'webgl',
           autoStart: false,
-          antialias: true,
+          // On a Retina screen the pixels are already too small to need it, and smoothing them costs as much time as everything else together.
+          antialias: sharpness() < 2,
           resolution: sharpness(),
           autoDensity: true,
           width: host.clientWidth || innerWidth,
           height: host.clientHeight || innerHeight,
           background: 0x090f19,
+          // Only while the ground is drawn: see GROUND.
+          backgroundAlpha: 0,
         }),
       ]);
       for (const text of Object.values(notices)) prepareLabel(text);
       for (const s of world.settlements) prepareLabel(s.name);
+      const white = surface(8), round = surface(64);
+      white.fillStyle = round.fillStyle = 'white';
+      white.fillRect(0, 0, 8, 8);
+      round.arc(32, 32, 32, 0, 7);
+      round.fill();
+      art.frames.white = art.texture(white.canvas);
+      art.frames.disc = art.texture(round.canvas);
       const stage = app.stage;
+      const gl = app.renderer as WebGLRenderer;
+      teach(gl);
+      // After a lost graphics context, as when the computer has slept, Pixi starts a fresh list.
+      gl.runners.contextChange.add({ contextChange: () => teach(gl) });
+      terrain.blendMode = GROUND;
       stage.addChild(terrain);
       land = await landscape(world.map, art, terrain);
       veil = overlays(world, art);
@@ -225,9 +288,13 @@ export function createRenderer(): GameRenderer {
       shadows = shadowPool(stage, art, app.screen);
       stage.addChild(under);
       scenery = pool(stage, art);
-      stage.addChild(details, veil.mist);
+      stage.addChild(details);
+      chosen = ringPool(stage, 2, 0xffec98);
+      pointed = ringPool(stage, 1.4, 0xffffff);
+      stage.addChild(veil.mist);
       people = pool(stage, art);
       stage.addChild(marks);
+      gauges = pool(stage, art);
       signs = pool(stage, art);
       stage.addChild(front);
       host.appendChild(app.canvas);
@@ -245,8 +312,8 @@ export function createRenderer(): GameRenderer {
       const mix = (a: number, b: number) => a + (b - a) * alpha;
       terrain.position.set(L, T);
       terrain.scale.set(z);
-      for (const s of land.chunks) s.visible = inside(L + (s.x + 8) * z, T + (s.y + 8) * z, 8.1 * z);
       veil.update(w, v);
+      for (const s of land.chunks) s.visible = inside(L + (s.x + 8) * z, T + (s.y + 8) * z, 8.1 * z) && veil.seen(s.x, s.y);
       veil.mist.position.set(L, T);
       veil.mist.scale.set(z);
       occupied.length = 0;
@@ -432,10 +499,7 @@ export function createRenderer(): GameRenderer {
               for (let j = 0; j <= 4; j++) { const a = a0 + ((a1 - a0) * j) / 4, ex = sx + Math.cos(a) * 0.42 * z, ey = sy + 0.06 * z + Math.sin(a) * 0.22 * z; if (j) details.lineTo(ex, ey); else details.moveTo(ex, ey); }
             }
             details.stroke({ width: 2, color: 0xff5a42, cap: 'round' });
-          } else if (sel || v.hoverCompany === c.id)
-            details
-              .ellipse(sx, sy + 0.06 * z, 0.4 * z, 0.21 * z)
-              .stroke({ width: sel ? 2 : 1.4, color: sel ? 0xffec98 : 0xffffff });
+          } else if (sel || v.hoverCompany === c.id) (sel ? chosen : pointed).draw(sx, sy + 0.06 * z, z);
           const pose = poseOf(w, c, s, alpha);
           const row = (troops[count] ??= { s, x: sx, y: sy, id: c.owner, depth: sy, kind: pose.kind, t: 0, opacity: 1, walked: 0, dir: 1, way: 0 });
           const wx = mix(s.px, s.x), wy = mix(s.py, s.y);
@@ -504,8 +568,8 @@ export function createRenderer(): GameRenderer {
         signs.draw('flag' + (b.rout ? 3 : id + b.sign), x, y, 23 * k, 27 * k);
         // The number key it is kept under, on a little brass disc at the crest's upper left.
         if (b.group !== undefined) signs.draw(groupDisc(b.group), Math.round(x - 13 * k), Math.round(y - 7 * k), 15 * k, 15 * k);
-        bar(marks, x, y + 14 * k, w, b.ratio, b.ratio < 0.3 ? 0xff713c : 0x93df73, 3);
-        bar(marks, x, y + 18 * k, w, b.morale, b.morale < 0.3 ? 0xff9242 : 0x76d8ff, 2.5);
+        gauge(x, y + 14 * k, w, b.ratio, b.ratio < 0.3 ? 0xff713c : 0x93df73, 3);
+        gauge(x, y + 18 * k, w, b.morale, b.morale < 0.3 ? 0xff9242 : 0x76d8ff, 2.5);
         if (b.supply) {
           const active = b.supply === 'recovering';
           const r = Math.max(6, Math.round(7 * k));
@@ -514,20 +578,18 @@ export function createRenderer(): GameRenderer {
           const beat = reduced ? 0 : Math.max(0, Math.sin(clock * (active ? 4.2 : 2.6) + x * 0.013)) ** 3;
           const R = r * (1 + beat * (active ? 0.18 : 0.08));
           if (active) {
-            marks.circle(cx, cy, R + 4 + beat * 2).fill({ color: 0x8aff99, alpha: 0.22 + beat * 0.25 });
+            disc(cx, cy, R + 4 + beat * 2, 0x8aff99, 0.22 + beat * 0.25);
             if (!reduced) for (let i = 0; i < 3; i++) {
               const t = (clock * 0.6 + i / 3 + x * 0.0071) % 1, m = Math.max(3, 4.2 * k) * (1 - t * 0.35), h = Math.max(1.1, 1.3 * k), fade = Math.min(1, t * 6) * (1 - t);
               const mx = cx + Math.sin((t + i) * 5.1) * 5 * k, my = cy - R - 4 - t * 24 * k;
-              marks.rect(mx - m - 1, my - h - 1, m * 2 + 2, h * 2 + 2).rect(mx - h - 1, my - m - 1, h * 2 + 2, m * 2 + 2).fill({ color: 0x0d2412, alpha: fade * 0.75 })
-                .rect(mx - m, my - h, m * 2, h * 2).rect(mx - h, my - m, h * 2, m * 2).fill({ color: 0xc4ff9c, alpha: fade });
+              cross(mx, my, m + 1, h + 1, 0x0d2412, fade * 0.75);
+              cross(mx, my, m, h, 0xc4ff9c, fade);
             }
           }
-          marks.circle(cx, cy, R + 1).fill(0x132718)
-            .circle(cx, cy, R).fill(active ? 0xd6ffac : 0xa5b772)
-            .circle(cx, cy, R - 1).fill(active ? 0x22aa56 : 0x22673f);
-          const arm = R - 2;
-          marks.rect(cx - arm, cy - 1, arm * 2, 2).rect(cx - 1, cy - arm, 2, arm * 2)
-            .fill(active ? 0xffffe4 : 0xddffcb);
+          disc(cx, cy, R + 1, 0x132718);
+          disc(cx, cy, R, active ? 0xd6ffac : 0xa5b772);
+          disc(cx, cy, R - 1, active ? 0x22aa56 : 0x22673f);
+          cross(cx, cy, R - 2, 1, active ? 0xffffe4 : 0xddffcb);
         }
       }
       const shown = v.pointOut !== null && !w.script?.saying.length && v.selectedSettlement === null && !v.selectedCompanies.size ? w.companies.find((c) => c.id === v.pointOut) : null;
@@ -578,6 +640,9 @@ export function createRenderer(): GameRenderer {
       scenery.finish();
       people.finish();
       signs.finish();
+      gauges.finish();
+      chosen.finish();
+      pointed.finish();
       app.render();
     },
     onTick(w, v) {
@@ -594,6 +659,8 @@ export function createRenderer(): GameRenderer {
     },
     destroy() {
       app.destroy(true, { children: true });
+      chosen.dispose();
+      pointed.dispose();
       art.dispose();
     },
   };
