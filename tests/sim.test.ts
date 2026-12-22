@@ -260,6 +260,31 @@ describe('mustering', () => {
 });
 
 describe('militia', () => {
+  it('do not stand by while an enemy waits across the town from their gate, even among trees', () => {
+    for (const wood of [false, true]) {
+      const w = field(), s = addSettlement(w, 0, 40.5, 30.5, 2);
+      if (wood) w.map.terrain.fill(Terrain.Forest);
+      const foe = spawnCompany(w, { owner: 1, kind: 'army', design: { ...foot, support: [null, null] }, x: 40.5, y: 25.4 });
+      foe.homeY = 20; // Too far from its post to start anything itself.
+      refreshVision(w);
+      run(w, 3, () => w.companies.some((c) => c.kind === 'militia' && c.state === 'fighting'));
+      expect(w.companies.find((c) => c.kind === 'militia' && c.homeId === s.id)?.state, `wood ${wood}`).toBe('fighting');
+    }
+  });
+  it.each([[0, -1], [0, 1], [1, 0], [-1, 0]])('go for whoever attacks the town, from any side (%i, %i)', (dx, dy) => {
+    for (const level of [0, 1, 2, 3] as const) for (const support of [[null, null], ['archer', 'archer']] as const) {
+      const w = field(), s = addSettlement(w, 0, 40.5, 30.5, level);
+      const foe = spawnCompany(w, { owner: 1, kind: 'army', design: { ...foot, support: [...support] }, x: 40.5 + dx * 9, y: 30.5 + dy * 9 });
+      refreshVision(w);
+      applyCommand(w, 1, { type: 'order', companyIds: [foe.id], order: { type: 'attackSettlement', settlementId: s.id } });
+      const militia = () => w.companies.find((c) => c.kind === 'militia');
+      run(w, 15, () => !!militia());
+      const out = militia()!;
+      expect(out, `level ${level}`).toBeDefined();
+      run(w, 2, () => out.state === 'fighting');
+      expect(out.state, `level ${level} ${support[0]}`).toBe('fighting');
+    }
+  });
   it('stay hidden until an enemy is close, fight, and go back in', () => {
     const w = field();
     const s = addSettlement(w, 0, 20, 20, 2);

@@ -527,7 +527,10 @@ export class Hud {
       case 'settlementFounded': if (e.owner === me) this.alert(tr`${town(e.settlementId)} founded`, 'good', e); break;
       case 'outpostBegun': if (e.owner === me) this.alert(tr`Building ${town(e.settlementId)}`, '', e); break;
       case 'outpostBuilt': if (e.owner === me) this.alert(tr`${town(e.settlementId)} stands, and supplies companies near it`, 'good', e); break;
-      case 'outpostGone': if (e.owner === me) this.alert(e.razed ? tr`${tr(e.name)} was destroyed before it was finished` : tr`${tr(e.name)} abandoned`, e.razed ? 'bad' : '', e); break;
+      case 'outpostGone':
+        if (e.owner === me) this.alert(e.by === null ? tr`${tr(e.name)} abandoned` : tr`${tr(e.name)} destroyed`, e.by === null ? '' : 'bad', e);
+        else if (e.by === me) this.alert(tr`${tr(e.name)} destroyed`, 'good', e);
+        break;
       case 'settlementUpgraded': if (e.owner === me) this.alert(tr`${town(e.settlementId)} is now a ${tr(LEVELS[at(e.settlementId).level].label).toLowerCase()}`, 'good', e); break;
       case 'buildingDone': if (e.owner === me) this.alert(tr`${tr(BUILDINGS[e.building].label)} finished in ${town(e.settlementId)}`, 'good', e); break;
       case 'siteClaimed': if (e.owner === me) this.alert(tr`${cap(tr(g.world.sites.find((s) => s.id === e.siteId)!.kind))} site claimed`, 'good', e); break;

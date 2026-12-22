@@ -144,7 +144,7 @@ export const zhHans: Record<string, string> = {
   '<b>Militia</b> stay inside your settlements and come out only when an enemy attacks.': '<b>民兵</b>驻守在定居点内，只有敌人来犯时才会出战。',
   '<b>Raids cut supply.</b> A settlement that is struck supplies nobody until the attack ends and it is repaired to 80%. A captured one must be repaired too.': '<b>袭击会切断补给。</b>定居点遭到攻击后将停止补给，直到攻击结束且修复至 80%。新占领的定居点同样需要修复。',
   '<b>Claim sites.</b> Clear the guards, then stand a company on the site for five seconds. A site gives goods, not supply.': '<b>占领资源点：</b>清除守卫，然后让部队在资源点上停留五秒。资源点只产出物资，不提供补给。',
-  '<b>Outposts.</b> Engineers build them in open country, to supply companies and hold ground with a few militia. Each costs stone as upkeep.': '<b>哨站：</b>由工兵在野外建造，为部队提供补给，并有少量民兵守卫。每座哨站需要石料作为维持费。',
+  '<b>Outposts.</b> Engineers build them in open country, to supply companies and hold ground with a few militia. Each costs stone as upkeep. An enemy destroys them and cannot take them over.': '<b>哨站：</b>由工兵在野外建造，为部队提供补给，并有少量民兵守卫。每座哨站需要石料作为维持费。敌人只能摧毁哨站，无法占领。',
   '<b>Mind supply.</b> Inside your border, companies show a green <b>+</b>: recruits join, wounds heal and losses are replaced there. Hold <b>V</b> to see the border.': '<b>注意补给：</b>在你的边界之内，部队会显示绿色的 <b>+</b>：新兵在此加入，伤员在此痊愈，损失在此补充。按住 <b>V</b> 可查看边界。',
   '<b>Watch morale.</b> A company at zero runs for home. Pull it out before then, and strike enemies from behind.': '<b>留意士气：</b>士气归零的部队会逃回家。在那之前把它撤下来，并从背后攻击敌人。',
 
@@ -216,7 +216,6 @@ export const zhHans: Record<string, string> = {
   'Choose a place for an outpost. It costs {0} gold, then {1} stone as upkeep.': '选择哨站的位置。建造需要 {0} 金币，之后每座需要 {1} 石料维持费。',
   'Upkeep: {0}.': '维持费：{0}。',
   'Building {0}': '正在建造{0}',
-  '{0} was destroyed before it was finished': '{0}尚未建成就被摧毁',
   '{0} abandoned': '已放弃{0}',
   '{0} stands, and supplies companies near it': '{0}已建成，开始为附近部队提供补给',
   'Under construction.': '建造中。',

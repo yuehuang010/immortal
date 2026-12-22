@@ -79,7 +79,8 @@ export class Ears {
       case 'bounty': if (e.owner === me) sound.play('coins'); break;
       case 'goal': sound.play(e.state === 'failed' ? 'failed' : 'chime'); break;
       case 'unlock': if (e.side === me && e.open) sound.play('chime'); break;
-      case 'rout': case 'rally': case 'companyLost': case 'companyMustered': case 'companyReady': case 'siteClaimed': case 'outpostBegun': case 'outpostBuilt': case 'outpostGone':
+      case 'outpostGone': if (e.owner === me || e.by === me) sound.play(NEWS[e.type]); break;
+      case 'rout': case 'rally': case 'companyLost': case 'companyMustered': case 'companyReady': case 'siteClaimed': case 'outpostBegun': case 'outpostBuilt':
       case 'buildingDone': case 'settlementUpgraded': case 'settlementFounded': case 'supplyRestored': if (e.owner === me) sound.play(NEWS[e.type]); break;
     }
     for (const c of g.world.companies) {

@@ -6,7 +6,7 @@ import { findPath, nearestPassable, passable, speedAt, terrainAt } from './path'
 import { nextRandom } from './rng';
 import { runScript } from './script';
 import { NEUTRAL, TICKS_PER_SECOND as TPS, Terrain, type Company, type PlayerId, type Settlement, type Soldier, type World } from './types';
-import { addSettlement, removeOutpost, companyRoster, gateOf, isVisible, unseen, makeSoldier, militiaSize, refreshSupply, refreshVision, settlementMaxHp, slotWorld, sally } from './world';
+import { WATCH, addSettlement, removeOutpost, companyRoster, gateOf, isVisible, unseen, makeSoldier, militiaSize, refreshSupply, refreshVision, settlementMaxHp, slotWorld, sally } from './world';
 
 const DT = 1 / TPS;
 const ENGAGE = 5;
@@ -29,8 +29,6 @@ const turn = (from: number, to: number, max: number) => {
   if (d < -Math.PI) d += Math.PI * 2;
   return Math.abs(d) <= max ? to : from + Math.sign(d) * max;
 };
-/** How close an enemy comes before the militia leave the town: the reach of its watchtower. */
-const SALLY_RANGE = 5.5;
 /** A warband at its lair, which leaves settlements alone. One that a level's script has sent somewhere raids like anyone else. */
 const lurks = (c: Company) => c.kind === 'monster' && c.order.type === 'hold';
 const isGuard = (c: Company) => c.kind === 'militia' || c.kind === 'monster';
@@ -88,7 +86,7 @@ function stepSettlements(w: World): void {
     const enemies = hostilesNear(w, s.owner, s.x, s.y, 8).filter((c) => !lurks(c));
     if (enemies.length && (w.tick + s.id) % Math.round(TPS * 1.4) === 0) {
       // The watchtower takes a shot.
-      let best: Soldier | null = null, bd = 5.5;
+      let best: Soldier | null = null, bd = WATCH;
       for (const c of enemies) for (const q of c.soldiers) { if (unseen(w, c, q)) continue; const d = dist(q, s); if (d < bd) { bd = d; best = q; } }
       if (best) {
         const target = best, owner = enemies.find((c) => c.soldiers.includes(target))!;
@@ -157,6 +155,9 @@ function buildOutpost(w: World, s: Settlement): void {
   refreshSupply(w); refreshEconomy(w);
 }
 
+/** Near enough to a settlement to bring its militia out. */
+const threatens = (c: Company, s: Settlement) => dist(c, s) < WATCH || c.soldiers.some((q) => dist(q, s) < WATCH);
+
 /** Militia stay inside until an enemy comes within bowshot, then return once the danger has passed. */
 function stepGarrison(w: World, s: Settlement, enemies: Company[]): void {
   const out = s.militiaId === null ? undefined : w.companies.find((c) => c.id === s.militiaId);
@@ -172,17 +173,17 @@ function stepGarrison(w: World, s: Settlement, enemies: Company[]): void {
     }
     return;
   }
-  if (s.garrison >= 0.5 && enemies.some((c) => dist(c, s) < SALLY_RANGE || c.soldiers.some((q) => dist(q, s) < SALLY_RANGE))) { sally(w, s); return; }
+  if (s.garrison >= 0.5 && enemies.some((c) => threatens(c, s))) { sally(w, s); return; }
   if (enemies.length) return;
   if (s.militiaTimer > 0) s.militiaTimer -= DT;
   else s.garrison = Math.min(militiaSize(s), s.garrison + DT / 6);
 }
 
+/** A settlement's walls are down. An outpost is destroyed; anything else changes hands and loses a size. */
 function captureSettlement(w: World, s: Settlement, to: PlayerId): void {
   const from = s.owner;
-  if (s.level === 0 && s.upgrade !== null) { removeOutpost(w, s, true); refreshEconomy(w); return; }
+  if (s.level === 0) { removeOutpost(w, s, to); refreshEconomy(w); return; }
   s.owner = to;
-  // An outpost stays one. Anything else loses a size.
   if (s.level > 1) s.level = (s.level - 1) as 1 | 2;
   s.supplyRadius = LEVELS[s.level].supply;
   s.buildings = s.buildings.filter((b) => b.progress >= 1).slice(0, LEVELS[s.level].slots);
@@ -294,10 +295,12 @@ function findFoes(w: World, c: Company): Company[] {
     ? w.settlements.find((s) => s.owner === c.owner && dist(c, s) <= POST && (s.militiaId !== null || w.tick - s.lastHitTick < TPS * SIEGE_OVER)) : undefined;
   if (c.order.type === 'hold' && !guard && !post && Math.hypot(c.x - c.homeX, c.y - c.homeY) > HOLD_LEASH) return [];
   const reach = guard && c.kind === 'militia' ? ENGAGE + 1 : ENGAGE;
+  // Whoever brought the militia out is theirs to fight, on whichever side of the town: the gate they stand at may be across it.
+  const home = c.kind === 'militia' ? w.settlements.find((s) => s.id === c.homeId) : undefined;
   return w.companies.filter((f) => {
     if (!f.soldiers.length || f.owner === c.owner) return false;
     const d = apart(c, f);
-    if (d > reach && !(post && !lurks(f) && dist(post, f) <= POST_REACH)) return false;
+    if (d > reach && !(post && !lurks(f) && dist(post, f) <= POST_REACH) && !(home && !lurks(f) && threatens(f, home))) return false;
     // Let broken or leaving enemies go once they are clear.
     if ((f.state === 'routing' || f.state === 'withdrawing') && d > 3) return false;
     return c.owner === NEUTRAL || isVisible(w, c.owner, f.x, f.y) || f.soldiers.some((s) => isVisible(w, c.owner, s.x, s.y));
@@ -334,6 +337,8 @@ function turnAside(w: World, c: Company): void {
   }
 }
 
+/** No longer there to attack: ours now, or an outpost that has been destroyed. */
+const taken = (w: World, c: Company, id: number) => { const s = w.settlements.find((q) => q.id === id); return !s || s.owner === c.owner; };
 /** The settlement it turned aside for has been taken: back to the original march or post. */
 function carryOn(w: World, c: Company): void {
   if (!c.after || !giveOrder(w, c, { type: 'march', ...c.after })) giveOrder(w, c, { type: 'hold' });
@@ -343,7 +348,7 @@ function carryOn(w: World, c: Company): void {
 function resume(w: World, c: Company): void {
   for (const s of c.soldiers) s.targetId = null;
   const { order } = c;
-  if (order.type === 'attackSettlement' && w.settlements.find((s) => s.id === order.settlementId)?.owner === c.owner) {
+  if (order.type === 'attackSettlement' && taken(w, c, order.settlementId)) {
     carryOn(w, c);
   } else if (order.type === 'hold') {
     c.state = 'idle';
@@ -407,7 +412,7 @@ function arrive(w: World, c: Company): void {
       const path = findPath(w.map, c, s);
       if (path) { c.path = path; return; }
     }
-    if (s?.owner === c.owner && c.after) { carryOn(w, c); return; }
+    if (taken(w, c, order.settlementId) && c.after) { carryOn(w, c); return; }
   }
   const { x, y } = c;
   giveOrder(w, c, { type: 'hold' });

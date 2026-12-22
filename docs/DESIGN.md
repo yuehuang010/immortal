@@ -50,20 +50,24 @@ every company already has (`SoldierType 'captain'`).
   outside nobody sees into it, past its very edge, or behind it (its near side shows under
   the grey fog so the trees are known), and from inside only three tiles. A company with a
   Sentinel sees into and through the trees. Shooting or striking from the trees gives a
-  soldier away for three seconds. Hills are slow, see further and favour whoever holds them.
+  soldier away for three seconds. In a fight, and for three seconds after, every soldier sees
+  three tiles about them, trees or not; otherwise only the company's own place counts. Whoever
+  strikes from the open is seen by any enemy company within eight tiles, even one among trees.
+  Hills are slow, see further and favour whoever holds them.
   Water and mountains block; fords cross water at half speed. Paths weigh all of this.
   Valley, forest, highland and marsh regions each have trees, rocks, ground and water of their own look; the rules of the terrain are the same on all.
 - **Sites.** Gold, stone, wood, iron and mana sites are guarded by neutral warbands. Clear the
   guards, then stand a company on the site to claim it; it takes five seconds with no enemy near. A claim
   left half done falls back, within a second once the owner stands on the site. A held site gives its goods, not supply: hold distant ones with an outpost.
 - **Settlements.** Militia wait unseen inside and come out when an enemy is within bowshot; they re-form over time. When the defenders are down,
-  attackers batter the settlement; at zero it changes hands and drops one level.
+  attackers batter the settlement; at zero it changes hands and drops one level (an outpost is destroyed).
+  Militia fight any enemy within reach of the watchtower (5.5 tiles), on every side of town, and trees that near the tower hide nobody.
 - **Mustering.** Pay the full price and the captain appears at once beside the settlement. The other soldiers join one
   by one, only while the company is in supply and out of combat. It marches to the rally point once full.
 - **Settlers** are a company that founds a new village at a valid distance from others. The campaign gives none until Elderwood is won.
 - **Engineers** (80 gold, three of them) build **outposts** for 100 gold each and are not used up. One party takes 25 seconds, and has to stay beside it.
   An outpost has 350 health, supplies 7 tiles round it, shoots, and shelters 3 militia. It costs 2 stone as upkeep, builds and musters nothing, and never grows.
-  It can stand 8 tiles from a settlement, where a village needs 13. Taken by an enemy it becomes theirs; unfinished, it is destroyed. Its owner can abandon it.
+  It can stand 8 tiles from a settlement, where a village needs 13. An enemy cannot take it over: at zero health it is destroyed. Its owner can abandon it.
   Outposts do not count for victory.
 - **Army size.** Settlements and barracks raise the limit, up to 12 companies however much is held (`MAX_COMPANIES`). Engineers and settlers count; militia do not.
 - **Fog of war.** Unexplored is black, explored is remembered, visible is live.

@@ -91,15 +91,27 @@ describe('engineers and outposts', () => {
     expect(whyNotFound(w, 0, mine.x + 10, mine.y, true)).toBeNull();
     expect(whyNotFound(w, 0, mine.x + 6, mine.y, true)).not.toBeNull();
   });
-  it('send out militia, and change hands when taken', () => {
+  it('send out militia, and are destroyed, not taken', () => {
     const { w } = field(), { post, c } = build(w);
     w.companies = w.companies.filter((q) => q !== c);
     for (const y of [28, 30.5, 33]) spawnCompany(w, { owner: 1, kind: 'army', design: { ...foot, front: 'lancer', support: ['mage', 'mage'] }, x: 40, y });
     applyCommand(w, 1, { type: 'order', companyIds: w.companies.filter((q) => q.owner === 1).map((q) => q.id), order: { type: 'attackSettlement', settlementId: post.id } });
+    const gone: World['events'] = [];
     let out = 0;
-    for (let i = 0; i < 20 * 150 && post.owner === 0; i++) { step(w); out = Math.max(out, w.companies.find((q) => q.kind === 'militia' && q.homeId === post.id)?.soldiers.length ?? 0); }
+    for (let i = 0; i < 20 * 150 && w.settlements.includes(post); i++) { step(w); gone.push(...w.events.filter((e) => e.type === 'outpostGone')); out = Math.max(out, w.companies.find((q) => q.kind === 'militia' && q.homeId === post.id)?.soldiers.length ?? 0); }
     expect(out).toBe(LEVELS[0].militia);
-    expect([post.owner, post.level]).toEqual([1, 0]);
+    expect(gone).toMatchObject([{ owner: 0, by: 1, name: post.name }]);
+    expect(w.settlements.map((s) => s.level)).toEqual([1, 1]);
+    expect([supplied(w, 34.5, 30.5, 0), supplied(w, 34.5, 30.5, 1)]).toEqual([false, false]);
+  });
+  it('do not keep a company that turned aside for one from going on with its march', () => {
+    const { w } = field(), post = addSettlement(w, 0, 40.5, 30.5, 0);
+    Object.assign(post, { hp: 20, garrison: 0, militiaTimer: 999 });
+    const foe = spawnCompany(w, { owner: 1, kind: 'army', design: foot, x: 50, y: 32 });
+    applyCommand(w, 1, { type: 'order', companyIds: [foe.id], order: { type: 'march', x: 30, y: 34 } });
+    run(w, 40);
+    expect(w.settlements.includes(post)).toBe(false);
+    expect(Math.hypot(foe.x - 30, foe.y - 34)).toBeLessThan(2);
   });
   it('do not keep a side in the war, and can be given up', () => {
     const { w, mine } = field(), { post } = build(w);

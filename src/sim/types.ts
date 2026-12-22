@@ -205,7 +205,7 @@ export type GameEvent =
   | { type: 'settlementFounded'; settlementId: number; owner: PlayerId; x: number; y: number }
   | { type: 'outpostBegun' | 'outpostBuilt'; settlementId: number; owner: PlayerId; x: number; y: number }
   /** Pulled down by its owner, or lost before it was finished. */
-  | { type: 'outpostGone'; name: string; owner: PlayerId; razed: boolean; x: number; y: number }
+  | { type: 'outpostGone'; name: string; owner: PlayerId; /** Who destroyed it, or null when its owner pulled it down. */ by: PlayerId | null; x: number; y: number }
   | { type: 'settlementUpgraded'; settlementId: number; owner: PlayerId; x: number; y: number }
   | { type: 'buildingDone'; settlementId: number; owner: PlayerId; building: BuildingType; x: number; y: number }
   | { type: 'companyMustered'; companyId: number; owner: PlayerId; x: number; y: number }

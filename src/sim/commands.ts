@@ -241,7 +241,7 @@ export function applyCommand(w: World, player: PlayerId, cmd: Command): Refusal 
       break;
     case 'abandon':
       if (s.level !== 0) return tr('Only an outpost can be abandoned');
-      removeOutpost(w, s, false);
+      removeOutpost(w, s, null);
       break;
     case 'rally':
       s.rally = onMap(w, cmd.x, cmd.y);

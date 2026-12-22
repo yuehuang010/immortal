@@ -90,6 +90,30 @@ describe('forest sight', () => {
     expect(theirs.state).toBe('fighting');
     expect(mine.state).toBe('fighting');
   });
+
+  it('lets a company among the trees see whoever strikes it from the open', () => {
+    const w = woods();
+    const mine = spawnCompany(w, { owner: 0, kind: 'army', design: { name: 'Foot', front: 'footman', support: [null, null] }, x: 32.5, y: 20.5 });
+    // A Sentinel shows them the way in, from further off than the trees let anyone see out.
+    const theirs = spawnCompany(w, { owner: 1, kind: 'army', design: rangers, x: 28, y: 20.5 });
+    refreshVision(w);
+    expect(seen(w, theirs.x, theirs.y)).toBe(false);
+    for (let i = 0; i < 20 * 6 && mine.state !== 'fighting'; i++) step(w);
+    expect(mine.state).toBe('fighting');
+  });
+
+  it('lets soldiers who have gone in among the trees see the enemy in front of them', () => {
+    const w = woods();
+    const mine = spawnCompany(w, { owner: 0, kind: 'army', design: bows, x: 28.5, y: 20.5 });
+    const theirs = spawnCompany(w, { owner: 1, kind: 'army', design: bows, x: 33.5, y: 20.5 });
+    // The company's own place stays outside. Its front rank has followed the enemy in, and nobody has struck lately.
+    mine.state = 'fighting';
+    mine.soldiers.forEach((s, i) => { if (s.type === 'footman') { s.x = 31.5; s.y = 19 + i * 0.6; } });
+    refreshVision(w);
+    expect(theirs.soldiers.some((s) => seen(w, s.x, s.y))).toBe(true);
+    // Two rows further in than the front rank can see is still hidden.
+    expect(seen(w, 37.5, 20.5)).toBe(false);
+  });
 });
 
 describe('forest and ford going', () => {

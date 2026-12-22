@@ -96,7 +96,7 @@ const GUIDE: [string, string[]][] = [
     '<b>Mind supply.</b> Inside your border, companies show a green <b>+</b>: recruits join, wounds heal and losses are replaced there. Hold <b>V</b> to see the border.',
     '<b>Raids cut supply.</b> A settlement that is struck supplies nobody until the attack ends and it is repaired to 80%. A captured one must be repaired too.',
     '<b>Claim sites.</b> Clear the guards, then stand a company on the site for five seconds. A site gives goods, not supply.',
-    '<b>Outposts.</b> Engineers build them in open country, to supply companies and hold ground with a few militia. Each costs stone as upkeep.',
+    '<b>Outposts.</b> Engineers build them in open country, to supply companies and hold ground with a few militia. Each costs stone as upkeep. An enemy destroys them and cannot take them over.',
   ]],
   ['Saving', ['The match saves itself every minute and when you leave. Open the menu for more saves, or to keep one as a file.']],
 ];

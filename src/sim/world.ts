@@ -120,11 +120,11 @@ export function addSettlement(w: World, owner: PlayerId, x: number, y: number, l
   return s;
 }
 
-/** An outpost is gone: pulled down, or lost while it was being built. */
-export function removeOutpost(w: World, s: Settlement, razed: boolean): void {
+/** An outpost is gone: destroyed by an enemy, or, with `by` null, pulled down by its owner. */
+export function removeOutpost(w: World, s: Settlement, by: PlayerId | null): void {
   w.settlements = w.settlements.filter((q) => q !== s);
   w.companies = w.companies.filter((c) => c.id !== s.militiaId);
-  w.events.push({ type: 'outpostGone', name: s.name, owner: s.owner, razed, x: s.x, y: s.y });
+  w.events.push({ type: 'outpostGone', name: s.name, owner: s.owner, by, x: s.x, y: s.y });
   refreshFootprints(w);
   refreshSupply(w);
 }
@@ -189,6 +189,8 @@ export const FOREST_SIGHT = 3;
 export const FOREST_EDGE = 1.5;
 /** A Sentinel sees through the trees: its company sees as far in a forest, and into one, as on open ground. */
 export const seesThroughTrees = (c: Company) => c.soldiers.some((s) => UNITS[s.type].treeSight);
+/** How far a settlement's watchtower shoots, and sees among trees. The militia come out for any enemy this close. */
+export const WATCH = 5.5;
 /** Struck from among the trees within this many ticks: everyone can see where the blow came from. */
 export const GIVEN_AWAY = TICKS_PER_SECOND * 3;
 
@@ -211,9 +213,13 @@ export function refreshVision(w: World): void {
   };
   // Soldiers in a forest who have just shot or struck: their own tile is seen by all.
   const givenAway: number[] = [];
+  // Those who strike from the open are seen by any company near enough to be the one they struck, even one among trees.
+  const strikers: Soldier[] = [];
   for (const c of w.companies) if (c.kind !== 'settler')
     for (const s of c.soldiers)
-      if (w.tick - s.attackTick <= GIVEN_AWAY && !UNITS[s.type].heals && at(s.x, s.y) === Terrain.Forest) givenAway.push(Math.floor(s.y) * W + Math.floor(s.x));
+      if (w.tick - s.attackTick <= GIVEN_AWAY && !UNITS[s.type].heals) {
+        if (at(s.x, s.y) === Terrain.Forest) givenAway.push(Math.floor(s.y) * W + Math.floor(s.x)); else strikers.push(s);
+      }
   for (const p of w.players) {
     if (p.id === NEUTRAL) continue;
     p.visible.fill(0);
@@ -236,13 +242,20 @@ export function refreshVision(w: World): void {
           if (!between && (d <= trees || !forest)) p.visible[y * W + x] = 1;
         }
     };
-    for (const s of w.settlements) if (s.owner === p.id) see(s.x, s.y, LEVELS[s.level].sight);
+    for (const s of w.settlements) if (s.owner === p.id) {
+      see(s.x, s.y, LEVELS[s.level].sight);
+      if (s.level > 0 || s.upgrade === null) see(s.x, s.y, WATCH, WATCH);
+    }
     for (const s of w.sites) if (s.owner === p.id) see(s.x, s.y, 5);
     for (const c of w.companies) if (c.owner === p.id) {
       const ground = at(c.x, c.y);
       if (seesThroughTrees(c)) { const r = SIGHT[c.kind] + (ground === Terrain.Hills ? HILL_SIGHT : 0); see(c.x, c.y, r, r); }
       else if (ground === Terrain.Forest) see(c.x, c.y, FOREST_SIGHT, FOREST_SIGHT);
       else see(c.x, c.y, SIGHT[c.kind] + (ground === Terrain.Hills ? HILL_SIGHT : 0));
+      // In a fight the company's own place stays behind while its soldiers go forward, so each also sees what is about them, trees or not.
+      // It lasts a little past the last blow, or a company that loses sight of the enemy could not find them again.
+      if (c.state === 'fighting' || w.tick - c.lastCombatTick <= GIVEN_AWAY) for (const s of c.soldiers) see(s.x, s.y, FOREST_SIGHT, FOREST_SIGHT);
+      for (const s of strikers) if (Math.hypot(s.x - c.x, s.y - c.y) <= SIGHT.army) { const i = Math.floor(s.y) * W + Math.floor(s.x); p.visible[i] = 1; p.explored[i] = 1; }
     }
     for (const i of givenAway) { p.visible[i] = 1; p.explored[i] = 1; }
     // Ground a level's script has chosen to show.
