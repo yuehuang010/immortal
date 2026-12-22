@@ -45,8 +45,8 @@ describe('support posts', () => {
   });
 });
 
-it('a captain costs 50 gold, and a whole company what it always did', () => {
+it('a captain costs 50 gold, and a whole company what the balance pass gave it', () => {
   expect(UNITS.captain.cost).toBe(50);
   const whole = Object.fromEntries(FRONT_TYPES.map((front) => [front, designCost({ name: '', front, support: [null, null] })]));
-  expect(whole).toEqual({ footman: 86, spearman: 94, shieldbearer: 142, lancer: 150, vanguard: 130, halberdier: 142, ironguard: 226, knight: 242 });
+  expect(whole).toEqual({ footman: 98, spearman: 94, shieldbearer: 134, lancer: 122, vanguard: 146, halberdier: 138, ironguard: 206, knight: 186 });
 });

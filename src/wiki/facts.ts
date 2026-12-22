@@ -1,7 +1,7 @@
 // The wiki's facts, drawn from the game itself: every soldier, formation and ground, and the rules of a blow and of sight.
 // The wiki page reads nothing else for its words and tables, so what it says is what the rules do.
 // tests/wiki.test.ts writes the result to src/wiki/facts.json whenever it has changed; `npm run wiki` does the same by hand.
-import { BLOW, BUILDINGS, ELITE_PRICE, ELITE_TOUGHNESS, FORMATIONS, FRONT_COUNT, LEVELS, SHOOTS_FROM, TERRAIN, UNITS, eliteFor, formationFor, type UnitClass } from '../sim/data';
+import { BLOW, BUILDINGS, ELITE_PRICE, IMPROVEMENTS, ELITE_TOUGHNESS, FORMATIONS, FRONT_COUNT, LEVELS, SHOOTS_FROM, TERRAIN, UNITS, eliteFor, formationFor, type UnitClass } from '../sim/data';
 import { FOREST_EDGE, FOREST_SIGHT, GIVEN_AWAY, HILL_SIGHT, REVEALED, SIGHT } from '../sim/world';
 import { TICKS_PER_SECOND as TPS, Terrain, type CompanyDesign, type Formation, type SoldierType } from '../sim/types';
 
@@ -63,6 +63,8 @@ export function buildFacts() {
         cost: u.cost,
         upkeep: u.upkeep,
         needs: u.requires ? BUILDINGS[u.requires].label : null,
+        /** The improvement an elite waits for, and the building it belongs to. */
+        master: u.master ? { building: BUILDINGS[u.master].label, label: IMPROVEMENTS[u.master].elite.label } : null,
         eliteOf: u.eliteOf ?? null,
         elite: eliteFor(t) ?? null,
         bonus: u.bonus as Partial<Record<UnitClass, number>>,
@@ -97,7 +99,7 @@ export function buildFacts() {
 export type SoldierFacts = {
   label: string; blurb: string; role: 'captain' | 'front' | 'support' | 'other'; cls: UnitClass;
   hp: number; atk: number; heals: number | null; armor: number; range: number; cooldown: number; perSecond: number; speed: number; cost: number;
-  upkeep: Partial<Record<string, number>>; needs: string | null; eliteOf: SoldierType | null; elite: SoldierType | null;
+  upkeep: Partial<Record<string, number>>; needs: string | null; master: { building: string; label: string } | null; eliteOf: SoldierType | null; elite: SoldierType | null;
   bonus: Partial<Record<UnitClass, number>>; gifts: Gift[]; formations: Record<Formation, { speed: number; atk: number; armor: number }>;
 };
 export type Facts = ReturnType<typeof buildFacts>;

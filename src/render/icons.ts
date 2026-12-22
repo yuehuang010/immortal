@@ -75,7 +75,12 @@ const ranks: Record<string, number[][]> = {
 /** A town flying the colours of whoever holds it. Call `paintTownIcons` first; until it is done, every town flies the painter's blue. */
 export const townPicture = (name: string, owner: number): string => (townIcons[owner] ? icon(name).replace(asset('town'), townIcons[owner]) : icon(name));
 
+/** Squares of paths.webp, four to a row: the three ways to improve a building, then what each building gets for better soldiers. */
+export const paths = 'path:trade path:yield path:elite elite:market elite:quarry elite:sawmill elite:forge elite:shrine elite:barracks elite:stable elite:hideout elite:walls'.split(' ');
+
 export function icon(name: string): string {
+  const p = paths.indexOf(name);
+  if (p >= 0) return `<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" class="painting"><image href="${asset('paths')}" x="${-24 * (p % 4)}" y="${-24 * Math.floor(p / 4)}" width="96" height="72"/></svg>`;
   const i = units.indexOf(name),
     j = towns.indexOf(Object.hasOwn(tiles, name) ? tiles[name] : ''),
     e = elites.indexOf(name);

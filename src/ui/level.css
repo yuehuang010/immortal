@@ -86,3 +86,16 @@
 .dismiss.btn:not(:hover) { background: none; box-shadow: none; border-color: transparent; color: #e9d7b0; }
 .dismiss.btn:not(:hover)::before, .dismiss.btn:not(:hover)::after { display: none; }
 .settlement-panel .rally { top: 3px; right: 5px; width: 32px; height: 32px; }
+
+/* A building's own page, and the mark of the path it took. */
+.settlement-panel .slot { position: relative; }
+.settlement-panel .slot.active { background: #fff2c7; box-shadow: inset 0 0 0 2px #b8741f; }
+.slot .way { position: absolute; right: -3px; bottom: -3px; width: 20px; height: 20px; }
+.slot .way svg { width: 20px; height: 20px; }
+.page-head { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 0 7px; padding: 6px 7px 2px; }
+.page-head > svg { grid-row: 1 / 3; width: 36px; height: 36px; }
+.build-list > .panel-sub { padding: 0 7px 3px; font-weight: bold; }
+.build.chosen, .build.chosen:disabled { background: linear-gradient(#fff3cd, #f3cf82aa); border-color: #b8741f; color: #301606; }
+.build.chosen:disabled .build-name { font-style: normal; }
+.build.passed { opacity: 0.6; }
+.build.chosen:disabled svg { filter: none; opacity: 1; }

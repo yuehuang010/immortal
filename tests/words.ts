@@ -3,7 +3,7 @@ import { DEFAULTS } from '../src/game/designs';
 import { levels } from '../src/game/levels';
 import { notices } from '../src/render/effects';
 import { DIFFICULTY } from '../src/sim/ai';
-import { BUILDINGS, FORMATIONS, LEVELS, UNITS } from '../src/sim/data';
+import { BUILDINGS, FORMATIONS, IMPROVEMENTS, LEVELS, UNITS } from '../src/sim/data';
 import { COMPANY_NAMES, NAMES, OUTPOST_NAMES } from '../src/sim/world';
 import { REALM } from '../src/world/realm';
 
@@ -52,7 +52,7 @@ const defs = (all: object): string[] => Object.values(all).flatMap((d: { label: 
 /** Everything the player can be shown, in English. */
 export function allWords(): Set<string> {
   const out = FILES.flatMap((f) => inCode(readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').replace(/\/\*\* Mistakes in a realm[^]*/, '').replace(/^import .*$/gm, '').replace(/^\s*(\/\/|\/?\*).*$/gm, '')));
-  out.push(...Object.values(notices), ...defs(UNITS), ...defs(BUILDINGS), ...defs(FORMATIONS), ...defs(LEVELS), ...defs(DIFFICULTY), ...NAMES, ...OUTPOST_NAMES, ...COMPANY_NAMES, ...DEFAULTS.map((d) => d.name));
+  out.push(...Object.values(notices), ...defs(UNITS), ...defs(BUILDINGS), ...Object.values(IMPROVEMENTS).flatMap(defs), ...defs(FORMATIONS), ...defs(LEVELS), ...defs(DIFFICULTY), ...NAMES, ...OUTPOST_NAMES, ...COMPANY_NAMES, ...DEFAULTS.map((d) => d.name));
   for (const r of REALM.regions) out.push(r.name, r.about ?? '', r.won ?? '', r.closed ?? '');
   for (const { relief: r } of REALM.regions) if (r) out.push(r.goal, r.next, ...[r.opening, r.near ?? [], r.freed].flat(2), ...[r.captors, r.joins, r.guards].flat().map((b) => b.name ?? ''));
   for (const b of REALM.beats) for (const p of b.pages) out.push(p.title ?? '', p.speaker ?? '', p.text);

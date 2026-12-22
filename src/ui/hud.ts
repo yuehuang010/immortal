@@ -1,5 +1,5 @@
 import type { Game, Speed } from '../game/game';
-import { companyName, choose, tr } from '../i18n';
+import { companyName, choose, listed, tr } from '../i18n';
 import { icon } from '../render/icons';
 import { LOCK } from '../render/badges';
 import './level.css';
@@ -11,17 +11,17 @@ import { SaveDesk } from './saves';
 import { esc } from './text';
 import { sound } from '../sound';
 import { METALWORK, difficultyPicker, guide, languagePicker, scrollPicker, showTips, volumeDials } from './fittings';
-import { describe, faces, needing } from './describe';
+import { PLURAL, describe, faces, needing } from './describe';
 import type { Difficulty } from '../sim/ai';
 import {
-  BUILDINGS, FORMATIONS, ENGINEER_COST, LEVELS, MAX_COMPANIES, OUTPOST_COST, SETTLER_COST, SHORTFALL_PRICE, UNITS, designCost, designSeconds, designUpkeep,
-  SUPPLY_BACK_AT,
+  BUILDINGS, FORMATIONS, ENGINEER_COST, IMPROVEMENTS, IMPROVEMENTS_ORDER, IMPROVING, LEVELS, MAX_COMPANIES, OUTPOST_COST, SALE_PRICE, SETTLER_COST, SHORTFALL_PRICE, UNITS, designCost, designSeconds, designUpkeep,
+  SUPPLY_BACK_AT, elitesOf, improvementCost,
 } from '../sim/data';
-import { isRecovering } from '../sim/economy';
-import { inCombat, type Party, whyNotBuild, whyNotFound, whyNotRecruit, whyNotUpgrade } from '../sim/commands';
-import { lockedIn, purseless } from '../sim/locks';
+import { isRecovering, soldOf } from '../sim/economy';
+import { inCombat, type Party, whyNotBuild, whyNotFound, whyNotImprove, whyNotRecruit, whyNotUpgrade } from '../sim/commands';
+import { improvementLocked, lockedIn, openedBy, purseless } from '../sim/locks';
 import { militiaSize } from '../sim/world';
-import { TICKS_PER_SECOND, type BuildingType, type Company, type CompanyDesign, type Formation, type GameEvent, type Kit, type Rates, type Settlement, type SiteKind, type SoldierType } from '../sim/types';
+import { TICKS_PER_SECOND, type BuildingType, type Company, type CompanyDesign, type Formation, type GameEvent, type Improvement, type Kit, type Rates, type Settlement, type SiteKind, type SoldierType } from '../sim/types';
 
 const tip = (s: string) => ` data-tip="${esc(s)}"`;
 const LOCKED = 'In combat: withdraw or rout only';
@@ -64,6 +64,8 @@ export class Hud {
   private menu: { speed: Speed } | null = null;
   private readonly desk: SaveDesk;
   private tab: 'build' | 'muster' = 'build';
+  /** The building whose page is open, in place of the lists. */
+  private open: { town: number; type: BuildingType } | null = null;
   private scriptOpen = true;
   private goalsOpen = true;
   private ended = false;
@@ -181,7 +183,7 @@ export class Hud {
     const s = g.settlement();
     this.set('settlement', this.settlementHtml());
     if (s) {
-      this.live('build', (el, i) => el.style.setProperty('--p', String(s.buildings[+i]?.progress ?? 1)));
+      this.live('build', (el, i) => el.style.setProperty('--p', String(s.buildings[+i]?.improving ?? s.buildings[+i]?.progress ?? 1)));
       this.live('upgrade', (el) => { el.textContent = s.upgrade === null ? '' : `${Math.floor(s.upgrade * 100)}%`; });
       this.live('town', (el) => { el.style.width = `${(100 * s.hp) / s.maxHp}%`; });
     }
@@ -238,7 +240,7 @@ export class Hud {
       const net = k === 'gold' ? Math.round(p.net.gold) : +p.net[k].toFixed(1);
       const t = k === 'gold' ? tr`Gold: ${Math.round(p.production.gold)} earned per minute, ${(net >= 0 ? '+' : '') + net} after upkeep`
         : !p.production[k] && !p.upkeep[k] ? tr`${cap(tr(k))}: none made and none needed yet. A ${tr(BUILDINGS[MAKERS[k]].label)} makes it.`
-        : `${tr`${cap(tr(k))}: ${p.production[k]} produced and ${+p.upkeep[k].toFixed(2)} used per minute.`}${tr(' ')}${net < 0 ? tr`What is missing costs ${bill(net)} gold per minute. A ${tr(BUILDINGS[MAKERS[k]].label)} makes more.` : net > 0 ? tr('Spare capacity for more companies.') : tr('All of it is in use.')}`;
+        : `${tr`${cap(tr(k))}: ${p.production[k]} produced and ${+p.upkeep[k].toFixed(2)} used per minute.`}${tr(' ')}${soldOf(p, k) > 0 ? `${tr`${+soldOf(p, k).toFixed(1)} sold for ${Math.round(soldOf(p, k) * SALE_PRICE)} gold.`}${tr(' ')}` : ''}${net < 0 ? tr`What is missing costs ${bill(net)} gold per minute. A ${tr(BUILDINGS[MAKERS[k]].label)} makes more.` : net > 0 ? tr('Spare capacity for more companies.') : tr('All of it is in use.')}`;
       const short = net < 0 && k !== 'gold', rate = short ? `<span class="res-short">${icon('gold')}−${bill(net)}</span>` : net ? `<span class="res-rate${net < 0 ? ' neg' : ''}">${net > 0 ? '+' : '−'}${Math.abs(net)}</span>` : '';
       return `<div class="res${k !== 'gold' && !p.production[k] && !p.upkeep[k] ? ' unused' : ''}" data-kind="${k}"${tip(t)}><span class="res-icon">${icon(k)}</span><span class="res-value"${k === 'gold' ? ' data-live="res:gold"' : ''}>${k === 'gold' ? '' : +p.production[k].toFixed(1)}</span>${rate}</div>`;
     }).join('');
@@ -307,11 +309,13 @@ export class Hud {
     const L = LEVELS[s.level];
     if (purseless(locked)) return `<div class="settlement-panel panel"><div class="ledger-head">${icon('company')}<div class="panel-title">${esc(tr(s.name))}</div><div class="panel-sub">${this.garrisonText(s)}${tr(' ')}${tr('Companies near it heal and refill their ranks.')}</div></div><div class="bar hp"><i data-live="town:"></i></div></div>`;
     if (s.level === 0) return this.outpostHtml(s);
+    const page = this.open?.town === s.id ? s.buildings.find((b) => b.type === this.open!.type) : undefined;
     const slots = Array.from({ length: L.slots }, (_, i) => {
       const b = s.buildings[i];
       if (!b) return `<button class="slot empty" data-act="tab:build" aria-label="${tr('Room for a building')}"${tip(tr('Room for a building. Choose one under Build.'))}></button>`;
       const d = BUILDINGS[b.type];
-      return `<button class="slot${b.progress < 1 ? ' building' : ''}" data-act="demolish:${i}" data-live="build:${i}"${tip(tr`${tr(d.label)}. ${tr(d.blurb)} Upkeep: ${perMinute(d.upkeep)}. Click twice to demolish.`)} aria-label="${tr(d.label)}">${icon(b.type)}</button>`;
+      const more = b.improved && b.improving === undefined ? `${tr(IMPROVEMENTS[b.type][b.improved].label)}: ${this.does(b.type, b.improved)}${tr(' ')}` : '';
+      return `<button class="slot${b.progress < 1 || b.improving !== undefined ? ' building' : ''}${page === b ? ' active' : ''}" aria-pressed="${page === b}" data-act="slot:${b.type}" data-live="build:${i}"${tip(tr`${tr(d.label)}. ${tr(d.blurb)} ${more}Click to upgrade or demolish.`)} aria-label="${tr(d.label)}">${icon(b.type)}${b.improved ? `<span class="way">${icon(`path:${b.improved}`)}</span>` : ''}</button>`;
     }).join('');
     const lacks = (cost: number) => (g.world.players[g.me].gold < cost ? ' bad' : '');
     const free = s.buildings.length < L.slots;
@@ -335,7 +339,7 @@ export class Hud {
       ? `<button class="btn" disabled>${icon('upgrade')} ${tr`Growing to ${tr(LEVELS[(s.level + 1) as 2 | 3].label)}`} <span data-live="upgrade:"></span></button>`
       : `<button class="btn primary" data-act="upgrade"${up ? ' disabled' : ''}${tip(`${up ? `${up}. ` : ''}${growth(s.level as 1 | 2)}`)}>${icon('upgrade')} ${tr`Grow to ${tr(LEVELS[(s.level + 1) as 2 | 3].label)}`} <span class="cost${lacks(L.upgradeCost)}">${icon('gold')}${L.upgradeCost}</span>${lacks(L.upgradeCost) ? ` <small class="lacking">${tr`${Math.ceil(L.upgradeCost - g.world.players[g.me].gold)} more needed`}</small>` : ''}</button>`;
     const tab = (id: 'build' | 'muster', ic: string, label: string) =>
-      `<button class="tab${this.tab === id ? ' active' : ''}" role="tab" aria-selected="${this.tab === id}" data-act="tab:${id}">${icon(ic)}${tr(label)}</button>`;
+      `<button class="tab${this.tab === id && !page ? ' active' : ''}" role="tab" aria-selected="${this.tab === id && !page}" data-act="tab:${id}">${icon(ic)}${tr(label)}</button>`;
     const muster = `<div class="build-list">${recruits}
       ${party('engineers', 'engineer', 'Engineers', 'Build outposts.', 'Three engineers who build outposts in the field. They stay to build more.', ENGINEER_COST)}
       ${party('settlers', 'settler', 'Settlers', 'Found a new village.', 'Four settlers who can found a new village.', SETTLER_COST)}</div>
@@ -343,7 +347,28 @@ export class Hud {
     return `<div class="settlement-panel panel"><div class="ledger-head">${icon('company')}<div class="panel-title">${esc(tr(s.name))}</div><div class="panel-sub">${tr`${tr(L.label)}.`}${tr(' ')}${s.raided ? `<b>${tr`Raided: no supply until ${SUPPLY_BACK_AT * 100}% repaired.`}</b>${tr(' ')}` : ''}${this.garrisonText(s)}</div><button class="rally" data-act="rallyhelp" aria-label="${tr('Rally point')}"${tip(tr('Rally point: right-click the map while this panel is open, and new companies go there.'))}>${icon('found')}</button></div>
       <div class="bar hp"><i data-live="town:"></i></div><div class="slots"><span>${tr`${s.buildings.length} of ${L.slots} built`}</span>${slots}</div>${upgrade}
       <div class="tabs" role="tablist">${tab('build', 'hammer', 'Build')}${tab('muster', 'company', 'Muster')}</div>
-      ${this.tab === 'build' ? builds : muster}</div>`;
+      ${page ? this.buildingHtml(s, page.type) : this.tab === 'build' ? builds : muster}</div>`;
+  }
+
+  /** What improving a building does. Elites not unlocked yet are not named. */
+  private does(b: BuildingType, i: Improvement): string {
+    const { locked } = this.g.world.players[this.g.me], elites = i === 'elite' ? elitesOf(b).filter((t) => !locked.units.includes(t)) : [];
+    return elites.length ? tr`Allows ${listed(elites.map((t) => tr(PLURAL[t]!)))} here.` : tr(IMPROVEMENTS[b][i].blurb);
+  }
+
+  /** One building: the three paths it can take, or the one it took, and pulling it down. */
+  private buildingHtml(s: Settlement, type: BuildingType): string {
+    const { g, hooks } = this, { locked, gold } = g.world.players[g.me], index = s.buildings.findIndex((b) => b.type === type), b = s.buildings[index], d = BUILDINGS[type];
+    const cards = IMPROVEMENTS_ORDER.map((i) => {
+      const way = IMPROVEMENTS[type][i], cost = improvementCost(type, i), mine = b.improved === i, shut = !mine && improvementLocked(locked, type, i);
+      // The nearest place that opens it, if one can be seen yet.
+      const places = shut ? openedBy(type).map((t) => hooks.earned('units', t)) : [], no = mine ? null : shut ? places.find((p) => p !== tr('Unlocked later in the campaign')) ?? places[0] : whyNotImprove(g.world, s, index, i);
+      const state = mine ? (b.improving !== undefined ? tr('Under way') : tr('Done')) : '';
+      return `<button class="build way-${i}${shut ? ' unearned' : ''}${mine ? ' chosen' : b.improved ? ' passed' : ''}" data-act="improve:${i}"${no || mine ? ' disabled' : ''}${tip(no ?? (mine ? this.does(type, i) : tr`Takes ${IMPROVING[i].seconds}s. A building follows one path for good.`))}>${icon(i === 'elite' ? `elite:${type}` : `path:${i}`)}${shut ? `<span class="lock" aria-hidden="true">${LOCK}</span>` : ''}<span class="build-name">${tr(way.label)}</span><span class="build-blurb">${shut ? esc(no!) : this.does(type, i)}</span>${mine ? `<span class="cost">${state}</span>` : `<span class="cost${gold < cost ? ' bad' : ''}">${icon('gold')}${cost}</span>`}</button>`;
+    }).join('');
+    return `<div class="build-list"><div class="page-head">${icon(type)}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${tr(d.blurb)}${tr(' ')}${tr`Upkeep: ${perMinute(d.upkeep)}.`}</span></div>
+      <div class="panel-sub">${b.progress < 1 ? tr('It can be upgraded once it is built.') : b.improved ? tr('This building has taken its path. Demolish it to choose again.') : tr('Choose one path for this building:')}</div>${cards}</div>
+      <button class="btn quiet" data-act="demolish:${index}"${tip(tr('Returns part of its price and frees the slot.'))}>${icon('close')} ${tr`Demolish ${tr(d.label)}`}</button>`;
   }
 
   /** An outpost builds and musters nothing. It only needs to say how it fares, and to be given up. */
@@ -463,9 +488,11 @@ export class Hud {
       case 'formation': g.command({ type: 'formation', companyIds: ids, formation: a as Formation }); break;
       case 'disband': if (this.confirm(`disband${ids[0]}`, tr('Click again to disband this company'))) g.command({ type: 'disband', companyId: ids[0] }); break;
       case 'build': if (s) g.command({ type: 'build', settlementId: s.id, building: a as BuildingType }); break;
-      case 'demolish': if (s && this.confirm(`demolish${s.id}:${a}`, tr('Click again to demolish'))) g.command({ type: 'demolish', settlementId: s.id, index: +a }); break;
+      case 'demolish': if (s && this.confirm(`demolish${s.id}:${a}`, tr('Click again to demolish'))) { g.command({ type: 'demolish', settlementId: s.id, index: +a }); this.open = null; } break;
+      case 'slot': if (s) this.open = this.open?.town === s.id && this.open.type === a ? null : { town: s.id, type: a as BuildingType }; break;
+      case 'improve': if (s && this.open) g.command({ type: 'improve', settlementId: s.id, index: s.buildings.findIndex((b) => b.type === this.open!.type), to: a as Improvement }); break;
       case 'scroll': g.setScrollMode(a as 'auto'); break;
-      case 'tab': this.tab = a as 'build' | 'muster'; break;
+      case 'tab': this.tab = a as 'build' | 'muster'; this.open = null; break;
       case 'upgrade': if (s) g.command({ type: 'upgrade', settlementId: s.id }); break;
       case 'recruit': if (s) g.command({ type: 'recruit', settlementId: s.id, design: g.book.designs[+a] }); break;
       case 'settlers': case 'engineers': if (s) g.command({ type: act, settlementId: s.id }); break;
@@ -532,7 +559,7 @@ export class Hud {
         else if (e.by === me) this.alert(tr`${tr(e.name)} destroyed`, 'good', e);
         break;
       case 'settlementUpgraded': if (e.owner === me) this.alert(tr`${town(e.settlementId)} is now a ${tr(LEVELS[at(e.settlementId).level].label).toLowerCase()}`, 'good', e); break;
-      case 'buildingDone': if (e.owner === me) this.alert(tr`${tr(BUILDINGS[e.building].label)} finished in ${town(e.settlementId)}`, 'good', e); break;
+      case 'buildingDone': if (e.owner === me) this.alert(tr`${tr(e.improved ? IMPROVEMENTS[e.building][e.improved].label : BUILDINGS[e.building].label)} finished in ${town(e.settlementId)}`, 'good', e); break;
       case 'siteClaimed': if (e.owner === me) this.alert(tr`${cap(tr(g.world.sites.find((s) => s.id === e.siteId)!.kind))} site claimed`, 'good', e); break;
       case 'look': g.centerOn(e.at.x, e.at.y); break;
       case 'goal': this.alert(tr`${{ open: tr('New objective'), done: tr('Objective done'), failed: tr('Objective failed') }[e.state]}: ${tr(e.text)}`, e.state === 'failed' ? 'bad' : 'good', undefined, true); break;

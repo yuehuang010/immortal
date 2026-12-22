@@ -27,6 +27,9 @@ export type SoldierType =
 export type BuildingType =
   | 'market' | 'quarry' | 'sawmill' | 'forge' | 'shrine' | 'barracks' | 'stable' | 'hideout' | 'walls';
 
+/** What a finished building can become, one of the three for good: it sells what is spare, makes more, or makes better soldiers. */
+export type Improvement = 'trade' | 'yield' | 'elite';
+
 export type Formation = 'column' | 'line' | 'wedge' | 'shield';
 /** 'settler' is any party that builds and never fights: settlers, and engineers. */
 export type CompanyKind = 'army' | 'settler' | 'militia' | 'monster';
@@ -73,6 +76,10 @@ export interface BuildingSlot {
   type: BuildingType;
   /** 0..1; 1 = complete. */
   progress: number;
+  /** The path chosen for it, if any. */
+  improved?: Improvement;
+  /** 0..1 while that is being built; gone once it is done. */
+  improving?: number;
 }
 
 export interface CompanyDesign {
@@ -207,7 +214,7 @@ export type GameEvent =
   /** Pulled down by its owner, or lost before it was finished. */
   | { type: 'outpostGone'; name: string; owner: PlayerId; /** Who destroyed it, or null when its owner pulled it down. */ by: PlayerId | null; x: number; y: number }
   | { type: 'settlementUpgraded'; settlementId: number; owner: PlayerId; x: number; y: number }
-  | { type: 'buildingDone'; settlementId: number; owner: PlayerId; building: BuildingType; x: number; y: number }
+  | { type: 'buildingDone'; settlementId: number; owner: PlayerId; building: BuildingType; /** It was there already, and has been improved. */ improved?: Improvement; x: number; y: number }
   | { type: 'companyMustered'; companyId: number; owner: PlayerId; x: number; y: number }
   | { type: 'companyReady'; companyId: number; owner: PlayerId; x: number; y: number }
   | { type: 'siteClaimed'; siteId: number; owner: PlayerId; x: number; y: number }

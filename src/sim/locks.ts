@@ -1,6 +1,6 @@
 import { type Check, each, one, shape } from './check';
-import { BUILDINGS, FRONT_TYPES, SUPPORT_TYPES, rosterOf } from './data';
-import type { BuildingType, CompanyDesign, Kit, SoldierType } from './types';
+import { BUILDINGS, FRONT_TYPES, SUPPORT_TYPES, UNITS, elitesOf, rosterOf } from './data';
+import type { BuildingType, CompanyDesign, Improvement, Kit, SoldierType } from './types';
 
 /*
  * Soldiers and buildings are locked separately, and neither lock says anything about the other. A soldier still needs the building
@@ -33,5 +33,10 @@ export const withEngineers = (locked: Kit): Kit =>
 export const purseless = (locked: Kit): boolean => KINDS.every((k) => locked[k].length >= ALL[k].length);
 /** The first soldier of a design that may not be mustered. */
 export const lockedIn = (locked: Kit, d: CompanyDesign): SoldierType | undefined => rosterOf(d).find((t) => locked.units.includes(t));
+
+/** The elites that open a building's path to better soldiers: its own, or any at all where it trains none. */
+export const openedBy = (b: BuildingType): SoldierType[] => { const own = elitesOf(b); return own.length ? own : ALL.units.filter((t) => UNITS[t].eliteOf); };
+/** Improving for better soldiers comes with the elites, late in the campaign. The other two paths come with the building. */
+export const improvementLocked = (locked: Kit, b: BuildingType, i: Improvement): boolean => i === 'elite' && openedBy(b).every((t) => locked.units.includes(t));
 
 export const checkKit: Check = shape({ units: each(one(...ALL.units), 0, 100), buildings: each(one(...ALL.buildings), 0, 100) });

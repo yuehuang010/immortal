@@ -5,7 +5,7 @@ Notes for whoever works on this next: people, Claude or Astra. Not part of the g
 - [LESSONS.md](LESSONS.md): what we learned, and what we do because of it.
 - [PLACEHOLDERS.md](PLACEHOLDERS.md): things that work but are stand-ins, and what is still missing.
 - [ASTRA_NEXT.md](ASTRA_NEXT.md): the artwork waiting for Astra, to start only on the user's go-ahead.
-- [BALANCE.md](BALANCE.md): which units beat which, what is off, and proposed stats. On hold until the user asks.
+- [BALANCE.md](BALANCE.md): where balance work stands, which units beat which, and what each gives for its cost.
 - `codex-usage.py`: where Astra's tokens went, per job. Run it after each Astra job.
 
 Add a lesson when something cost us time or tokens. Say what happened, then the rule. Delete lessons that stop being true.

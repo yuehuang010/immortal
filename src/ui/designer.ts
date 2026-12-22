@@ -5,9 +5,9 @@ import { type DesignBook, place, type SupportSlot, type Target } from '../game/d
 import type { Game, Speed } from '../game/game';
 import { icon } from '../render/icons';
 import { whyNotRecruit } from '../sim/commands';
-import { BUILDINGS, COMPANY_TYPES, LEADERS, canLead, eliteFor, FRONT_COUNT, FRONT_TYPES, SUPPORT_TYPES, UNITS, designCost, designRequires, designSeconds, designUpkeep, mounted, rosterOf, type UnitClass } from '../sim/data';
+import { BUILDINGS, COMPANY_TYPES, LEADERS, canLead, eliteFor, FRONT_COUNT, FRONT_TYPES, SUPPORT_TYPES, UNITS, designCost, designMasters, designRequires, IMPROVEMENTS, designSeconds, designUpkeep, mounted, rosterOf, type UnitClass } from '../sim/data';
 import type { CompanyDesign, Rates, Settlement, SoldierType } from '../sim/types';
-import { hasBuilding, slotOffset } from '../sim/world';
+import { hasBuilding, isImproved, slotOffset } from '../sim/world';
 
 interface Drag { type: SoldierType; from: SupportSlot | null; x: number; y: number; moved: boolean; over: Target | null; ghost: HTMLElement | null }
 
@@ -192,8 +192,10 @@ export class Designer {
       const missing = needs.filter((b) => !mine.some((s) => hasBuilding(s, b))).map((b) => tr(BUILDINGS[b].label));
       return { at: null, why: missing.length ? tr`Build a ${missing.join(tr(' and a '))} first` : tr`Needs ${needs.map((b) => tr(BUILDINGS[b].label)).join(tr(' and '))} in one settlement` };
     }
-    const at = ready.find((s) => whyNotRecruit(g.world, s, d) === null);
-    return at ? { at, why: '' } : { at: null, why: whyNotRecruit(g.world, ready[0], d)! };
+    const masters = designMasters(d), skilled = ready.filter((s) => masters.every((b) => isImproved(s, b, 'elite')));
+    if (!skilled.length) return { at: null, why: whyNotRecruit(g.world, ready[0], d)! };
+    const at = skilled.find((s) => whyNotRecruit(g.world, s, d) === null);
+    return at ? { at, why: '' } : { at: null, why: whyNotRecruit(g.world, skilled[0], d)! };
   }
 
   // -------------------------------------------------------------- dragging
@@ -294,9 +296,9 @@ export class Designer {
     // Rows keep their usual height however few there are.
     const rows = (n: number) => (n ? `auto repeat(${n}, minmax(0, 1fr)) ` : ''), list = `grid-template-rows:${rows(fronts.length)}${rows(backs.length)}${spare ? `minmax(0, ${spare}fr)` : ''}`;
     const card = (t: SoldierType) => {
-      const u = UNITS[t], best = u.eliteOf ? ' elite' : '', plain = TRICK[t] ? tr(TRICK[t]!) : note(t), locked = g && u.requires && !mine.some((s) => hasBuilding(s, u.requires!)) ? tr`Needs a ${tr(BUILDINGS[u.requires].label)}` : null;
+      const u = UNITS[t], needs = u.requires ?? u.master, best = u.eliteOf ? ' elite' : '', plain = TRICK[t] ? tr(TRICK[t]!) : note(t), locked = !g ? null : needs && !mine.some((s) => hasBuilding(s, needs)) ? tr`Needs a ${tr(BUILDINGS[needs].label)}` : u.master && !mine.some((s) => isImproved(s, u.master!, 'elite')) ? tr`Needs ${tr(IMPROVEMENTS[u.master].elite.label)}` : null;
       const used = shown.front === t || shown.support.includes(t);
-      const tip = `${u.eliteOf ? tr`${tr(u.label)}, the elite ${tr(UNITS[u.eliteOf].label)}. ` : ''}${tr`${tr(u.blurb)} Health ${u.hp}, ${u.heals ? tr`heals ${u.heals}` : tr`attack ${u.atk}`}, armour ${u.armor}, range ${u.range}, speed ${u.speed}.`}${isFront(t) ? tr` One in support costs ${u.cost} gold.` : ''}${!g && u.requires ? tr` Needs a ${tr(BUILDINGS[u.requires].label)} in battle.` : ''}${u.eliteOf && locked ? tr` ${locked}.` : ''}`;
+      const tip = `${u.eliteOf ? tr`${tr(u.label)}, the elite ${tr(UNITS[u.eliteOf].label)}. ` : ''}${tr`${tr(u.blurb)} Health ${u.hp}, ${u.heals ? tr`heals ${u.heals}` : tr`attack ${u.atk}`}, armour ${u.armor}, range ${u.range}, speed ${u.speed}.`}${isFront(t) ? tr` One in support costs ${u.cost} gold.` : ''}${!g && needs ? (u.master ? tr` Needs a ${tr(BUILDINGS[needs].label)} with ${tr(IMPROVEMENTS[u.master].elite.label)} in battle.` : tr` Needs a ${tr(BUILDINGS[needs].label)} in battle.`) : ''}${u.eliteOf && locked ? tr` ${locked}.` : ''}`;
       return `<button class="unit-card${best}${used ? ' used' : ''}${locked ? ' locked' : ''}${d?.type === t ? ' lifted' : ''}" data-unit="${t}" data-act="muster:unit:${t}" data-tip="${esc(tip)}" aria-pressed="${used}">
         <span class="unit-art">${icon(t)}</span><span class="unit-copy"><span class="unit-name">${tr(u.label)}</span>
         ${best ? '' : `${locked ? `<span class="unit-role">${plain}</span>` : ''}

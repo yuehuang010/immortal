@@ -92,6 +92,7 @@ const GUIDE: [string, string[]][] = [
   ]],
   ['Towns and supply', [
     '<b>Grow.</b> Click your settlement to build, muster companies and expand it.',
+    '<b>Upgrade buildings.</b> Click a finished building to choose one of three paths: sell what is spare for gold, make more, or train better soldiers. Elites need the last one, which opens later in the campaign.',
     '<b>Muster.</b> The captain appears as soon as you pay. Soldiers then join one by one while the company stays in supply.',
     '<b>Mind supply.</b> Inside your border, companies show a green <b>+</b>: recruits join, wounds heal and losses are replaced there. Hold <b>V</b> to see the border.',
     '<b>Raids cut supply.</b> A settlement that is struck supplies nobody until the attack ends and it is repaired to 80%. A captured one must be repaired too.',

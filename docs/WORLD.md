@@ -55,6 +55,7 @@ Soldiers: `footman spearman shieldbearer lancer archer mage priest assassin engi
 Buildings: `market quarry sawmill forge shrine barracks stable hideout walls`.
 Saves and levels from before 2026-12-15 used `ironguard`, `embermage` and `mender` for today's `shieldbearer`, `mage` and `priest`. They are converted when read.
 
+- A building's path to better soldiers opens by itself once an elite it trains is unlocked (any elite, for a building that trains none).
 - Locks stop new purchases only. Troops placed in a level or sent by a trigger are not affected, and are refilled as usual.
 - A trigger in a level can unlock things too. What it gives Azure is kept if the battle is won.
 - A level made for a region uses its own lists for Crimson, set in the editor, instead of `enemy`.

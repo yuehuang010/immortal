@@ -987,7 +987,7 @@
 .unit-card.locked .unit-art svg { filter: grayscale(0.85) brightness(0.78); }
 .unit-card.locked .cost { filter: grayscale(0.7); opacity: 0.85; }
 .unit-card.elite.locked .cost { display: none; }
-.unit-card.elite.locked > .unit-note { align-self: start; font-size: 12px; line-height: 1.1; }
+.unit-card.elite.locked > .unit-note { align-self: start; font-size: 12px; line-height: 1.1; white-space: normal; padding-right: 4px; }
 .muster .muster-hint { width: max-content; max-width: 94%; }
 .unit-card.elite .unit-name { font-size: clamp(11.5px, 0.86em, 16px); letter-spacing: -0.01em; }
 @media (max-height: 760px), (max-width: 1250px) {

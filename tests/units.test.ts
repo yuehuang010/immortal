@@ -49,10 +49,9 @@ describe('elites', () => {
 });
 
 describe('elite gifts', () => {
-  it('Vanguards have twice the health of Footmen, Ironguard 60% more than Shieldbearers, the rest 30% more', () => {
-    expect(UNITS.vanguard.hp).toBe(UNITS.footman.hp * 2);
-    expect(UNITS.ironguard.hp).toBe(Math.round(UNITS.shieldbearer.hp * 1.6));
-    for (const t of ['halberdier', 'knight', 'sentinel', 'embermage', 'archbishop', 'nightblade'] as const) expect(UNITS[t].hp, t).toBe(Math.round(UNITS[UNITS[t].eliteOf!].hp * 1.3));
+  it('each elite has its own share of extra health, Vanguards the most', () => {
+    const times = { vanguard: 1.8, halberdier: 1.6, ironguard: 1.5, knight: 1.55, sentinel: 1.3, embermage: 1.5, archbishop: 1.3, nightblade: 1.5 };
+    for (const [t, k] of Object.entries(times)) { const e = UNITS[t as 'vanguard']; expect(e.hp, t).toBe(Math.round(UNITS[e.eliteOf!].hp * k)); }
   });
 
   it('Halberdiers strike over the shoulders of the front rank', () => {

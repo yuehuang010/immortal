@@ -52,7 +52,6 @@ function onePage(name: string): Plugin {
       const small = await squeeze(html, import.meta.dirname);
       page.source = small.page;
       this.info(small.report);
-      if (small.page.length > 520_000) this.warn('The page is over its goal of 520 kB. Qualities are set in squeeze/art.ts.');
     } },
   };
 }

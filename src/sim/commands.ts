@@ -1,12 +1,12 @@
 import { tr } from '../i18n';
 import {
-  BUILDINGS, COMPANY_TYPES, canLead, ENGINEERS, ENGINEER_COST, LEVELS, MIN_OUTPOST_DISTANCE, MIN_SETTLEMENT_DISTANCE, OUTPOST_COST, SETTLER_COST, UNITS, designCost, designRequires,
+  BUILDINGS, COMPANY_TYPES, canLead, ENGINEERS, ENGINEER_COST, IMPROVEMENTS, LEVELS, MIN_OUTPOST_DISTANCE, MIN_SETTLEMENT_DISTANCE, OUTPOST_COST, SETTLER_COST, UNITS, designCost, designMasters, designRequires, improvementCost,
 } from './data';
 import { refreshEconomy } from './economy';
-import { lockedIn } from './locks';
+import { improvementLocked, lockedIn } from './locks';
 import { approach, findPath, nearestPassable, passable } from './path';
-import { NEUTRAL, type BuildingType, type Company, type CompanyDesign, type Formation, type Order, type PlayerId, type Settlement, type World } from './types';
-import { hasBuilding, removeOutpost, spawnCompany } from './world';
+import { NEUTRAL, type BuildingType, type Company, type CompanyDesign, type Formation, type Improvement, type Order, type PlayerId, type Settlement, type World } from './types';
+import { hasBuilding, isImproved, removeOutpost, spawnCompany } from './world';
 
 /** Those who build: bought whole, for one price. */
 export type Party = 'settlers' | 'engineers';
@@ -20,6 +20,7 @@ export type Command =
   | { type: 'rout'; companyIds: number[] }
   | { type: 'disband'; companyId: number }
   | { type: 'build'; settlementId: number; building: BuildingType }
+  | { type: 'improve'; settlementId: number; index: number; to: Improvement }
   | { type: 'demolish'; settlementId: number; index: number }
   | { type: 'upgrade'; settlementId: number }
   | { type: 'recruit'; settlementId: number; design: CompanyDesign }
@@ -39,6 +40,16 @@ export function whyNotBuild(w: World, s: Settlement, b: BuildingType): Refusal {
   if (w.players[s.owner].gold < BUILDINGS[b].cost) return tr('Not enough gold');
   return null;
 }
+/** Each building follows one path for good. Only demolishing it opens the choice again. */
+export function whyNotImprove(w: World, s: Settlement, index: number, to: Improvement): Refusal {
+  const b = s.buildings[index], p = w.players[s.owner];
+  if (!b) return tr('Nothing there');
+  if (b.progress < 1) return tr('Not built yet');
+  if (b.improved) return tr('Already upgraded another way');
+  if (improvementLocked(p.locked, b.type, to)) return tr('Not unlocked yet');
+  if (p.gold < improvementCost(b.type, to)) return tr('Not enough gold');
+  return null;
+}
 export function whyNotUpgrade(w: World, s: Settlement): Refusal {
   if (s.level === 0) return tr('An outpost cannot grow');
   if (s.level === 3) return tr('Already a city');
@@ -48,6 +59,8 @@ export function whyNotUpgrade(w: World, s: Settlement): Refusal {
 }
 /** The buildings a company needs that this settlement does not have. */
 export const missing = (d: CompanyDesign, s: Settlement): BuildingType[] => designRequires(d).filter((b) => !hasBuilding(s, b));
+/** The buildings a company needs improved for elites, that are not here. */
+export const unmastered = (d: CompanyDesign, s: Settlement): BuildingType[] => designMasters(d).filter((b) => !isImproved(s, b, 'elite'));
 export function whyNotRecruit(w: World, s: Settlement, d: CompanyDesign | Party): Refusal {
   const p = w.players[s.owner];
   if (s.level === 0) return tr('An outpost musters nobody');
@@ -57,6 +70,8 @@ export function whyNotRecruit(w: World, s: Settlement, d: CompanyDesign | Party)
     if (locked) return tr`${tr(UNITS[locked].label)} is not unlocked yet`;
     const short = missing(d, s);
     if (short.length) return tr`Needs a ${short.map((b) => tr(BUILDINGS[b].label)).join(tr(' and a '))} in ${tr(s.name)}`;
+    const [raw] = unmastered(d, s);
+    if (raw) return tr`Upgrade the ${tr(BUILDINGS[raw].label)} to ${tr(IMPROVEMENTS[raw].elite.label)} first`;
   } else if (p.locked.units.includes(PARTIES[d].unit)) return tr('Not unlocked yet');
   if (p.companyCount >= p.companyCap) return tr('Company limit reached');
   if (p.gold < (typeof d === 'string' ? PARTIES[d].cost : designCost(d))) return tr('Not enough gold');
@@ -216,10 +231,15 @@ export function applyCommand(w: World, player: PlayerId, cmd: Command): Refusal 
       p.gold -= BUILDINGS[cmd.building].cost;
       s.buildings.push({ type: cmd.building, progress: 0 });
       break;
+    case 'improve':
+      if ((no = whyNotImprove(w, s, cmd.index, cmd.to))) return no;
+      p.gold -= improvementCost(s.buildings[cmd.index].type, cmd.to);
+      Object.assign(s.buildings[cmd.index], { improved: cmd.to, improving: 0 });
+      break;
     case 'demolish': {
       const b = s.buildings[cmd.index];
       if (!b) return tr('Nothing there');
-      p.gold += Math.round(BUILDINGS[b.type].cost * (b.progress < 1 ? 0.8 : 0.3));
+      p.gold += Math.round(BUILDINGS[b.type].cost * (b.progress < 1 ? 0.8 : 0.3) + (b.improved ? improvementCost(b.type, b.improved) * (b.improving !== undefined ? 0.8 : 0.3) : 0));
       s.buildings.splice(cmd.index, 1);
       break;
     }

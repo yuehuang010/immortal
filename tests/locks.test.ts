@@ -42,7 +42,7 @@ describe('soldiers and buildings are locked separately', () => {
   it('every soldier and building can be locked, settlers and engineers too, and nothing else is affected', () => {
     for (const t of ALL.units) {
       const w = fight(field({ locked: [lock({ units: [t] }), noLocks()] })), [s] = w.settlements;
-      s.buildings = ALL.buildings.map((type) => ({ type, progress: 1 }));
+      s.buildings = ALL.buildings.map((type) => ({ type, progress: 1, improved: 'elite' as const }));
       const can = ALL.units.filter((u) => whyNotRecruit(w, s, u === 'settler' ? 'settlers' : u === 'engineer' ? 'engineers' : { name: '', front: FRONT_TYPES.includes(u) ? u : t === 'footman' ? 'lancer' : 'footman', support: [FRONT_TYPES.includes(u) ? null : u, null] }) === null);
       expect(can).toEqual(ALL.units.filter((u) => u !== t));
     }

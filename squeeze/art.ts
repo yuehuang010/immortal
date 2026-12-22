@@ -34,6 +34,7 @@ const RECIPES: [RegExp, Recipe][] = [
   [/^(brass|hide|oak|vellum)$/, { scale: 0.75, quality: 26 }],
   [/^filigree$/, { scale: 0.6, quality: 26, edge: 0.75 }],
   [/^(outpost|hideout|defeat|crown|plinth-.)$/, { scale: 0.5, quality: 26, edge: 0.6 }],
+  [/^paths$/, { scale: 0.75, quality: 27, edge: 0.75 }],
   [/./, { scale: 0.6, quality: 28, edge: 0.75 }],
 ];
 export type Small = { size: [number, number]; paint: Buffer; grey?: Buffer; strokes?: Buffer; mask?: { w: number; h: number; pixels: Uint8Array }; later?: boolean };

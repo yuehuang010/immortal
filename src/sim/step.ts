@@ -1,12 +1,12 @@
-import { BLOW, BUILDINGS, LEVELS, SHOOTS_FROM, OUTPOST_COST, OUTPOST_SECONDS, SIEGE_OVER, SUPPLY_BACK_AT, TERRAIN, TOWN_HALF, UNITS, bodyGap, designSeconds, formationFor, rideAs, strikeReach } from './data';
+import { BLOW, BOONS, BUILDINGS, IMPROVING, LEVELS, SHOOTS_FROM, OUTPOST_COST, OUTPOST_SECONDS, SIEGE_OVER, SUPPLY_BACK_AT, TERRAIN, TOWN_HALF, UNITS, bodyGap, designSeconds, formationFor, rideAs, strikeReach } from './data';
 import { giveOrder, isHostile, scatter, whyNotFound } from './commands';
 import { isBroke, refreshEconomy, tickGold } from './economy';
 import { purseless } from './locks';
 import { findPath, nearestPassable, passable, speedAt, terrainAt } from './path';
 import { nextRandom } from './rng';
 import { runScript } from './script';
-import { NEUTRAL, TICKS_PER_SECOND as TPS, Terrain, type Company, type PlayerId, type Settlement, type Soldier, type World } from './types';
-import { WATCH, addSettlement, removeOutpost, companyRoster, gateOf, isVisible, unseen, makeSoldier, militiaSize, refreshSupply, refreshVision, settlementMaxHp, slotWorld, sally } from './world';
+import { NEUTRAL, TICKS_PER_SECOND as TPS, Terrain, type Company, type PlayerId, type Settlement, type Soldier, type SoldierType, type World } from './types';
+import { WATCH, addSettlement, hasBoon, isImproved, removeOutpost, companyRoster, gateOf, isVisible, unseen, makeSoldier, militiaSize, refreshSupply, refreshVision, settlementMaxHp, slotWorld, sally } from './world';
 
 const DT = 1 / TPS;
 const ENGAGE = 5;
@@ -116,6 +116,14 @@ function stepSettlements(w: World): void {
         refreshEconomy(w);
       }
       break; // one at a time
+    } else if (b.improving !== undefined) {
+      b.improving += DT / IMPROVING[b.improved!].seconds;
+      if (b.improving >= 1) {
+        delete b.improving;
+        w.events.push({ type: 'buildingDone', building: b.type, improved: b.improved, ...event });
+        refreshEconomy(w);
+      }
+      break;
     }
     if (s.upgrade !== null && s.level > 0 && s.level < 3) {
       s.upgrade += DT / LEVELS[s.level].upgradeSeconds;
@@ -186,7 +194,8 @@ function captureSettlement(w: World, s: Settlement, to: PlayerId): void {
   s.owner = to;
   if (s.level > 1) s.level = (s.level - 1) as 1 | 2;
   s.supplyRadius = LEVELS[s.level].supply;
-  s.buildings = s.buildings.filter((b) => b.progress >= 1).slice(0, LEVELS[s.level].slots);
+  s.buildings = s.buildings.filter((b) => b.progress >= 1)
+    .slice(0, LEVELS[s.level].slots).map((b) => (b.improving === undefined ? b : { type: b.type, progress: 1 }));
   s.upgrade = null; s.rally = null;
   s.maxHp = settlementMaxHp(s);
   s.hp = s.maxHp * 0.4;
@@ -541,6 +550,14 @@ function advance(ctx: Ctx, s: Soldier, to: { x: number; y: number } | null, len:
   s.facing = turn(s.facing, Math.atan2(look.y - s.y, look.x - s.x), 10 * DT);
 }
 
+/** Militia of a town whose Walls have the Veteran watch. */
+const watchful = (w: World, c: Company): boolean => c.kind === 'militia' && w.settlements.some((s) => s.militiaId === c.id && isImproved(s, 'walls', 'elite'));
+/** What the buildings of its side add to a soldier's blow. */
+function sharpened(w: World, c: Company, t: SoldierType): number {
+  const u = UNITS[t], arms = u.range <= SHOOTS_FROM ? (hasBoon(w, c.owner, 'quarry') ? BOONS.whetstones : 1) : u.cls === 'ranged' && hasBoon(w, c.owner, 'sawmill') ? BOONS.fletcher : 1;
+  return arms * (watchful(w, c) ? BOONS.watchBlow : 1);
+}
+
 function fight(ctx: Ctx, c: Company, foes: Company[]): void {
   const { w } = ctx;
   // Nobody strikes at a soldier they cannot see.
@@ -582,8 +599,9 @@ function fight(ctx: Ctx, c: Company, foes: Company[]): void {
     if (!victim) return;
     const vf = formationFor(victim.formation, t.type), vu = UNITS[t.type];
     let dmg = u.atk * (u.bonus[vu.cls] ?? 1) * formationFor(c.formation, s.type).atk * (BLOW.broken + ((1 - BLOW.broken) * c.morale) / 100) * (1 - BLOW.luck + nextRandom(w) * 2 * BLOW.luck);
+    dmg *= sharpened(w, c, s.type);
     if (terrainAt(w.map, s.x, s.y) === Terrain.Hills && terrainAt(w.map, t.x, t.y) !== Terrain.Hills) dmg *= BLOW.downhill;
-    if (!u.ignoresArmor) dmg = Math.max(dmg * BLOW.throughArmour, dmg - Math.max(0, vu.armor + vf.armor));
+    if (!u.ignoresArmor) dmg = Math.max(dmg * BLOW.throughArmour, dmg - Math.max(0, vu.armor + vf.armor + (watchful(w, victim) ? BOONS.watchArmour : 0)));
     dmg *= 1 - TERRAIN[terrainAt(w.map, t.x, t.y)].cover;
     if (victim.state === 'withdrawing') dmg *= BLOW.withdrawing;
     const flight = u.range > SHOOTS_FROM ? Math.max(3, Math.round(d * 1.6)) : 0;
@@ -687,7 +705,7 @@ function besiege(ctx: Ctx, c: Company, s: Settlement): void {
     if (q.cooldown > 0) { q.aimTick = w.tick; if (q.anim === 'walk') q.anim = 'idle'; continue; }
     q.anim = 'attack'; q.attackTick = w.tick; q.cooldown = Math.round(u.cooldown * TPS);
     if (u.range > SHOOTS_FROM) w.events.push({ type: 'projectile', kind: u.cls === 'caster' ? 'ember' : 'arrow', x: q.x, y: q.y, tx: s.x, ty: s.y - 0.4, ticks: 6 });
-    s.hp -= u.atk * SIEGE_FACTOR * formationFor(c.formation, q.type).atk;
+    s.hp -= u.atk * SIEGE_FACTOR * formationFor(c.formation, q.type).atk * sharpened(w, c, q.type);
     s.lastHitTick = w.tick;
     if (!s.raided) { s.raided = true; refreshSupply(w); }
     c.lastCombatTick = w.tick;
@@ -705,9 +723,11 @@ function recover(w: World, c: Company): void {
   // A new company is already paid for, so its recruits come even when the treasury is empty.
   if (!c.supplied || (broke && !c.mustering)) return;
   let hurtAny = false;
-  if (!broke) for (const s of c.soldiers) if (s.hp < s.maxHp) { s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.04 * DT); hurtAny = true; }
+  // The muster itself is not hurried: only wounds, and places emptied since.
+  const pace = c.mustering || !hasBoon(w, c.owner, 'market') ? 1 : BOONS.provisioner;
+  if (!broke) for (const s of c.soldiers) if (s.hp < s.maxHp) { s.hp = Math.min(s.maxHp, s.hp + s.maxHp * 0.04 * pace * DT); hurtAny = true; }
   if (c.soldiers.length >= c.rosterSize) { c.reinforce = 0; finishMuster(w, c); return; }
-  c.reinforce += DT / (c.mustering ? designSeconds(c.design) / (c.rosterSize - 1) : hurtAny ? 8 : 5);
+  c.reinforce += (pace * DT) / (c.mustering ? designSeconds(c.design) / (c.rosterSize - 1) : hurtAny ? 8 : 5);
   if (c.reinforce < 1) return;
   c.reinforce = 0;
   const missing = companyRoster(c).slice();

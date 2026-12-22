@@ -71,7 +71,7 @@ function infobox(t: SoldierType): string {
       ${row('Speed', `${fmt(u.speed)} tiles a second`)}
       ${u.cost ? row('Cost', `${u.cost} gold`) : ''}
       ${u.cost ? row('Upkeep a minute', per(u.upkeep)) : ''}
-      ${u.needs ? row('Needs', u.needs) : ''}
+      ${u.master ? row('Needs', `${u.master.building} with ${u.master.label}`) : u.needs ? row('Needs', u.needs) : ''}
       ${u.eliteOf ? row('Elite of', link(u.eliteOf)) : ''}
       ${u.elite ? row('Elite form', link(u.elite)) : ''}
     </table>

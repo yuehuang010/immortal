@@ -20,12 +20,23 @@ every company already has (`SoldierType 'captain'`).
 4. **Upkeep economy.** Only gold is stockpiled. Stone, wood, iron and mana are rates:
    production minus upkeep. A shortfall is bought automatically with gold each minute.
 5. **Few slots, real choices.** Settlements have 2 / 4 / 6 building slots, so each specialises. A settlement holds one of each building, a Market included.
+6. **Each building takes one path.** Once built, it can be improved once, for good (demolish it to choose again):
+   - **Trade** sells what is spare, 4 gold for each (buying what is short costs 8). Only the surplus after upkeep is sold, up to the building's limit.
+   - **Yield** makes more: a producer doubles its goods, a Market adds 20 gold, the rest add a little wood, stone or gold.
+   - **Better soldiers.** Barracks, Forge, Shrine, Stable and Hideout allow their elites in that settlement, and only there; Vanguards come from the
+     Barracks. A Quarry adds 10% to hand-to-hand damage and a Sawmill 10% to archers', a Market heals and refills 40% faster (none of these add up
+     over several towns), and Walls make that town's militia hit 50% harder with 3 more armour.
+
+   In the campaign the third path opens with the first elite a building trains (The Crossing for the Barracks), or with any elite where it trains none.
+   This follows from the soldiers unlocked (`improvementLocked` in `locks.ts`), so levels need set nothing. A captured town keeps finished improvements.
+   Numbers are in `IMPROVEMENTS` and `BOONS` in `data.ts`.
 
 ## Soldiers
 - **Front:** Footman, Spearman, Shieldbearer, Lancer. **Support:** Archer, Mage, Priest, Assassin. The Assassin needs a Hideout.
 - **Elites** are stronger, dearer forms of each: Vanguard, Halberdier, Ironguard, Knight, Sentinel, Embermage, Archbishop, Nightblade.
-  Most have 30% more health than their everyday form; some have a gift besides:
-  - **Vanguard:** twice the Footman's health. **Ironguard:** 60% more health than the Shieldbearer.
+  They need their building improved for elites. They cost 1.7 times as much and have 30 to 80% more health than their everyday form, so
+  slot for slot they win and gold for gold they come out about even. Some have a gift besides:
+  - **Vanguard:** 80% more health than the Footman, the toughest of them.
   - **Halberdier:** reach of 2 tiles, so it strikes over the shoulders of the front rank.
   - **Knight:** no formation slows it or costs it attack or armour; it keeps a formation's gains in a fight,
     but each Knight rides at its own pace (a column does not speed it up). Formation speed is per soldier,

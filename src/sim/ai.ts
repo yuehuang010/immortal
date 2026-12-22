@@ -1,8 +1,8 @@
-import { BUILDINGS, ENGINEER_COST, LEVELS, OUTPOST_COST, SETTLER_COST, UNITS, designCost, eliteFor } from './data';
-import { applyCommand, whyNotFound, whyNotRecruit } from './commands';
+import { BUILDINGS, ENGINEER_COST, LEVELS, OUTPOST_COST, SALE_PRICE, SETTLER_COST, SHORTFALL_PRICE, UNITS, designCost, elitesOf, eliteFor, improvementCost, IMPROVEMENTS } from './data';
+import { applyCommand, unmastered, whyNotFound, whyNotImprove, whyNotRecruit } from './commands';
 import { isHeld } from './economy';
 import { nextRandom } from './rng';
-import { NEUTRAL, TICKS_PER_SECOND, type BuildingType, type Company, type CompanyDesign, type PlayerId, type Settlement, type SoldierType, type World } from './types';
+import { NEUTRAL, TICKS_PER_SECOND, type BuildingType, type Company, type CompanyDesign, type Improvement, type PlayerId, type Settlement, type SoldierType, type World } from './types';
 import { companyRoster, isVisible } from './world';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
@@ -69,7 +69,7 @@ export class RivalAI {
     if (armies < Math.min(2, p.companyCap) && this.recruit(w, mine)) return;
 
     for (const s of mine) {
-      if (!calm(s) || s.buildings.some((b) => b.progress < 1) || s.buildings.length >= LEVELS[s.level].slots) continue;
+      if (!calm(s) || s.buildings.some((b) => b.progress < 1 || b.improving !== undefined) || s.buildings.length >= LEVELS[s.level].slots) continue;
       const want: BuildingType[] = [];
       const short = { stone: 'quarry', wood: 'sawmill', iron: 'forge', mana: 'shrine' } as const;
       for (const k of ['iron', 'wood', 'stone', 'mana'] as const) if (p.net[k] < -0.5) want.push(short[k]);
@@ -92,6 +92,7 @@ export class RivalAI {
         if (applyCommand(w, this.me, { type: 'upgrade', settlementId: s.id }) === null) return;
       }
     }
+    if (armies >= 3 && this.improve(w, mine.filter(calm))) return;
     const settlers = w.companies.filter((c) => c.owner === this.me && c.design.front === 'settler' && !isHeld(w, c));
     for (const c of settlers) if (c.order.type === 'hold') this.sendSettlers(w, c, mine);
     if (armies >= 3 && !settlers.length && mine.length < 5 && p.gold > SETTLER_COST + 150 && this.findVillageSpot(w, mine)) {
@@ -100,6 +101,31 @@ export class RivalAI {
     if (this.outposts(w, armies)) return;
     const limit = this.t.maxCompanies + Math.floor(w.tick / (TICKS_PER_SECOND * 240));
     if (armies < limit) this.recruit(w, mine);
+  }
+
+  /** Once it has an army, it improves what it has built: against a shortage first, then for elites as company slots run out, then for gold. */
+  private improve(w: World, mine: Settlement[]): boolean {
+    const p = w.players[this.me], crowded = p.companyCount >= p.companyCap - 3;
+    // What these do holds for the whole side, so one of each is enough.
+    const taught = (b: BuildingType) => w.settlements.some((s) => s.owner === this.me && s.buildings.some((x) => x.type === b && x.improved === 'elite'));
+    let best: { s: Settlement; index: number; to: Improvement; worth: number } | null = null;
+    for (const s of mine) {
+      if (s.buildings.some((b) => b.progress < 1 || b.improving !== undefined)) continue;
+      s.buildings.forEach((b, index) => {
+        const gold = (r: Partial<Record<string, number>> = {}, each: (k: 'stone' | 'wood' | 'iron' | 'mana', n: number) => number) => (['stone', 'wood', 'iron', 'mana'] as const).reduce((n, k) => n + each(k, r[k] ?? 0), r.gold ?? 0);
+        const plans = IMPROVEMENTS[b.type], worth: Record<Improvement, number> = {
+          trade: gold(plans.trade.sells, (k, n) => Math.max(0, Math.min(n, p.net[k])) * SALE_PRICE),
+          yield: gold(plans.yield.produces, (k, n) => Math.max(0, Math.min(n, -p.net[k])) * SHORTFALL_PRICE),
+          elite: !crowded ? 0 : elitesOf(b.type).some((t) => !p.locked.units.includes(t)) ? 40 : b.type === 'walls' ? 8 : taught(b.type) ? 0 : 20,
+        };
+        for (const to of ['trade', 'yield', 'elite'] as const) {
+          const value = worth[to] / improvementCost(b.type, to);
+          if (worth[to] >= 8 && (!best || value > best.worth) && p.gold > improvementCost(b.type, to) + 80 && whyNotImprove(w, s, index, to) === null) best = { s, index, to, worth: value };
+        }
+      });
+    }
+    const pick = best as { s: Settlement; index: number; to: Improvement } | null;
+    return !!pick && applyCommand(w, this.me, { type: 'improve', settlementId: pick.s.id, index: pick.index, to: pick.to }) === null;
   }
 
   private recruit(w: World, mine: Settlement[]): boolean {
@@ -119,9 +145,12 @@ export class RivalAI {
         const design: CompanyDesign = { name: 'Guard', front: roll(front), support: support.length ? [roll(support), roll(support)] : [null, null] };
         design.name = { footman: 'Footmen', spearman: 'Spears', shieldbearer: 'Shieldbearers', lancer: 'Lancers' }[design.front as 'footman'] ?? 'Guard';
         // Elites are worth their price once company slots, not gold, are what it runs out of.
-        const me = w.players[this.me], best = (t: SoldierType) => { const e = eliteFor(t); return e && !locked.units.includes(e) ? e : t; };
+        const me = w.players[this.me], best = (t: SoldierType) => { const e = eliteFor(t); return e && !locked.units.includes(e) && !unmastered({ name: '', front: e, support: [null, null] }, s).length ? e : t; };
         const picked: CompanyDesign = { name: design.name, front: best(design.front), support: [design.support[0] && best(design.support[0]), design.support[1] && best(design.support[1])] };
-        if (me.companyCount >= me.companyCap - 2 && me.gold > designCost(picked) + 120 && whyNotRecruit(w, s, picked) === null) return applyCommand(w, this.me, { type: 'recruit', settlementId: s.id, design: picked }) === null;
+        const finer = picked.front !== design.front || picked.support.some((t, k) => t !== design.support[k]);
+        // The last places are kept for them: better to wait for the gold than to fill up with everyday soldiers.
+        if (finer && me.companyCount >= Math.max(3, me.companyCap - 2) && me.companyCount < me.companyCap && me.net.gold > 0 && me.gold < designCost(picked) && whyNotRecruit(w, s, design) === null) return false;
+        if (finer && me.companyCount >= me.companyCap - 2 && whyNotRecruit(w, s, picked) === null) return applyCommand(w, this.me, { type: 'recruit', settlementId: s.id, design: picked }) === null;
         if (whyNotRecruit(w, s, design) === null) return applyCommand(w, this.me, { type: 'recruit', settlementId: s.id, design }) === null;
       }
       const cheap: CompanyDesign = { name: 'Footmen', front: 'footman', support: [null, null] };

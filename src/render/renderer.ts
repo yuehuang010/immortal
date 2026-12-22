@@ -411,7 +411,7 @@ export function createRenderer(): GameRenderer {
               .fill({ color: 0x302b27, alpha: (1 - p) * 0.63 });
           }
         }
-        const progress = s.upgrade ?? s.buildings.find((b) => b.progress < 1)?.progress;
+        const progress = s.upgrade ?? (s.buildings.find((b) => b.progress < 1)?.progress ?? s.buildings.find((b) => b.improving !== undefined)?.improving);
         if (progress !== undefined) {
           const a = x - size * 0.45,
             b = y + size * 0.2;

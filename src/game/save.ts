@@ -2,7 +2,7 @@ import { listed, tr } from '../i18n';
 import { DIFFICULTY, type Difficulty, RivalAI } from '../sim/ai';
 import { type Check, Mismatch, bool, bytes, each, fail, maybe, num, one, perhaps, shape, text, whole } from '../sim/check';
 import { QUEUE } from '../sim/commands';
-import { BUILDINGS, FORMATIONS, UNITS } from '../sim/data';
+import { BUILDINGS, FORMATIONS, IMPROVEMENTS_ORDER, UNITS } from '../sim/data';
 import { checkScript, renamed } from '../sim/level';
 import { checkKit, noLocks, withEngineers } from '../sim/locks';
 import { BIOMES } from '../sim/mapgen';
@@ -70,7 +70,7 @@ function checkMatch(m: Match): void {
       }), 3, 3),
       settlements: each(shape({
         id, owner, name: text, x: px, y: py, level: one(0, 1, 2, 3), hp: num(), maxHp: num(1), supplyRadius: num(0, 100),
-        buildings: each(shape({ type: one(...Object.keys(BUILDINGS)), progress: num(0, 1) }), 0, 20), upgrade: maybe(num(0, 1)), rally: maybe(spot),
+        buildings: each(shape({ type: one(...Object.keys(BUILDINGS)), progress: num(0, 1), improved: perhaps(one(...IMPROVEMENTS_ORDER)), improving: perhaps(num(0, 1)) }), 0, 20), upgrade: maybe(num(0, 1)), rally: maybe(spot),
         garrison: num(0, 100), militiaId: maybe(id), militiaTimer: num(), lastHitTick: whole(), raided: bool,
       })),
       sites: each(shape({ id, kind: one('gold', 'stone', 'wood', 'iron', 'mana'), x: px, y: py, owner, claim: num(), claimant: maybe(owner) })),

@@ -1,7 +1,42 @@
-# Balance review, 2026-12-15
+# Balance
 
-**On hold.** The user wants to balance later. Do not change stats until they ask.
+**State, 22 Dec 2026:** the first pass below is in the game and waits for the user's playtest. Change unit stats further only when the user asks.
 
+## The pass of 2026-12-22 (in the game)
+The user asked for it: unit against unit first, then cost against benefit. Measured with `npx vite-node scripts/matchups.ts <fronts|supports|elites|value> [fights] [stats to try]`,
+on open ground, no formations. "Same cost" counts the price plus five minutes of upkeep, with a resource worth the 4 gold it sells for.
+
+| | Health | Attack | Armour | Price | Upkeep |
+|---|---|---|---|---|---|
+| Footman | 80 | 11 | 3 | 9 → 12 | none |
+| Spearman | 78 → 86 | 10 → 11.5 | 3 | 11 | 0.25 wood |
+| Shieldbearer | 105 → 108 | 13.5 → 12.5 | 7 → 6 | 23 → 21 | 0.75 → 0.5 iron |
+| Lancer | 100 → 104 | 15 → 16 | 4 | 25 → 18 | 0.25 iron, 0.5 → 0.25 wood |
+| Archer | 50 | 11 → 13 | 1 | 22 | 0.5 wood |
+| Mage | 46 | 17 → 16, against plate ×2 → ×2.1 | 0 | 36 → 34 | 1 mana |
+| Priest | 48 | heals 13 | 1 | 32 → 28 | 1 mana |
+| Assassin | 46 → 50 | 19 → 21 | 1 | 34 → 22 | 0.5 iron |
+
+Elites: 1.75 → 1.7 times the price. Extra health: Vanguard 100 → 80%, Halberdier 30 → 60%, Ironguard 60 → 50%, Knight 30 → 55%, Embermage and Nightblade 30 → 50%,
+Sentinel and Archbishop 30%. The Archbishop heals 17 → 15.
+
+**One company against one.** Each front has one it loses to: Footman beats Spearman beats Lancer beats Shieldbearer (narrowly; about even with archers behind both).
+Shieldbearers still beat Footmen and Spearmen, and Lancers beat Footmen. Before, Shieldbearers beat everyone.
+
+**At the same cost,** mean win % of each front's seven designs against twelve common designs: Footman 70 → 51, Spearman 42 → 47, Shieldbearer 56 → 47, Lancer 19 → 42.
+By supports all lie between 46 and 56 except two Assassins, 36 (they pay off against archers and mages, which the average hides).
+
+**Still so:** a bare company of Footmen is the best for its gold (76%, was 96), since the 50-gold captain is most of it. It takes a company slot, and
+slot for slot it is the weakest. An elite beats its everyday form slot for slot; at the same cost an elite front falls between a narrow loss (2 against 3) and a
+clear win (3 against 4), and its real price ratio is about 1.4. Embermages are poor for their price but win every even fight.
+
+**Buildings,** gold back per minute and minutes to pay off, a resource at 4 to 8 gold: Market 35, 3. Producers 16 to 32, 3 to 5. Covered stalls 20, 6.
+A producer's second +4, 3 to 5. Breeding and tolls 18, 7. Work parties 12 to 24, 4 to 8. Masons 12 to 24, 5 to 10. Merchants up to 40, 2, but only with a surplus from sites.
+Growing a village 30 and two slots, 7. None pays at once and none never does, so none was changed.
+
+**Not covered:** formations, terrain, sieges, and the campaign beyond its second region. Speed and flanking, the Lancer's strength, do not show in these duels.
+
+# The review of 2026-12-15, before that pass
 Measured with `npx vite-node scripts/balance.ts 24`: open ground, random angles, no formations, terrain or tech. **Stats in the game are unchanged.**
 
 **Names changed since, 2026-12-15:** Ironguard, Embermage and Mender below are now the Shieldbearer, Mage and Priest. The old names belong to elites.

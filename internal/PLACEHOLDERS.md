@@ -9,6 +9,7 @@
 
 ## Not visual
 - **Levels.** Only the opening battle is made by hand. Every later region is a generated battlefield, to be replaced by the levels in `docs/STORY.md`.
+- **Building upgrades** cannot be set on a town in the level editor, and do not show on the map.
 - **Not built:** heroes and the Undead.
 - Every battle has the same names for its settlements, whatever the region.
 - The help text and menus are English only.

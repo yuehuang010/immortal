@@ -6,7 +6,7 @@ import { type Level, groundOf, isBand, isWorker } from './level';
 import { findPath, nearestPassable, passable } from './path';
 import { nextRandom } from './rng';
 import {
-  NEUTRAL, TICKS_PER_SECOND, Terrain, type Company, type CompanyDesign, type CompanyKind, type Formation, type Player, type PlayerId,
+  NEUTRAL, TICKS_PER_SECOND, Terrain, type BuildingType, type Improvement, type Company, type CompanyDesign, type CompanyKind, type Formation, type Player, type PlayerId,
   type Kit, type Rates, type Settlement, type Soldier, type SoldierType, type World,
 } from './types';
 
@@ -107,6 +107,10 @@ export function settlementMaxHp(s: Pick<Settlement, 'level' | 'buildings'>): num
 }
 export const militiaSize = (s: Settlement) => LEVELS[s.level].militia + (hasBuilding(s, 'walls') ? 2 : 0);
 export const hasBuilding = (s: Settlement, t: keyof typeof BUILDINGS) => s.buildings.some((b) => b.type === t && b.progress >= 1);
+
+export const isImproved = (s: Settlement, t: BuildingType, i: Improvement) => s.buildings.some((b) => b.type === t && b.progress >= 1 && b.improved === i && b.improving === undefined);
+/** Somewhere this side holds a building of this type that has been improved for better soldiers. */
+export const hasBoon = (w: World, owner: PlayerId, t: BuildingType) => owner !== NEUTRAL && w.settlements.some((s) => s.owner === owner && isImproved(s, t, 'elite'));
 
 export function addSettlement(w: World, owner: PlayerId, x: number, y: number, level: Settlement['level'] = 1): Settlement {
   const hp = LEVELS[level].hp, towns = w.settlements.filter((s) => s.level > 0).length;

@@ -16,6 +16,7 @@
       "cost": 50,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {},
@@ -56,9 +57,10 @@
       "cooldown": 1,
       "perSecond": 11,
       "speed": 2,
-      "cost": 9,
+      "cost": 12,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": "vanguard",
       "bonus": {
@@ -93,19 +95,20 @@
       "blurb": "Stops cavalry cold.",
       "role": "front",
       "cls": "spear",
-      "hp": 78,
-      "atk": 10,
+      "hp": 86,
+      "atk": 11.5,
       "heals": null,
       "armor": 3,
       "range": 1.25,
       "cooldown": 1.1,
-      "perSecond": 9.091,
+      "perSecond": 10.455,
       "speed": 1.9,
       "cost": 11,
       "upkeep": {
         "wood": 0.25
       },
       "needs": "Barracks",
+      "master": null,
       "eliteOf": null,
       "elite": "halberdier",
       "bonus": {
@@ -141,19 +144,20 @@
       "blurb": "Slow plate infantry. Fire ignores their armour.",
       "role": "front",
       "cls": "heavy",
-      "hp": 105,
-      "atk": 13.5,
+      "hp": 108,
+      "atk": 12.5,
       "heals": null,
-      "armor": 7,
+      "armor": 6,
       "range": 0.9,
       "cooldown": 1.3,
-      "perSecond": 10.385,
+      "perSecond": 9.615,
       "speed": 1.5,
-      "cost": 23,
+      "cost": 21,
       "upkeep": {
-        "iron": 0.75
+        "iron": 0.5
       },
       "needs": "Forge",
+      "master": null,
       "eliteOf": null,
       "elite": "ironguard",
       "bonus": {
@@ -189,20 +193,21 @@
       "blurb": "Fast riders that run down archers and mages.",
       "role": "front",
       "cls": "cavalry",
-      "hp": 100,
-      "atk": 15,
+      "hp": 104,
+      "atk": 16,
       "heals": null,
       "armor": 4,
       "range": 1.1,
       "cooldown": 1.2,
-      "perSecond": 12.5,
+      "perSecond": 13.333,
       "speed": 3.2,
-      "cost": 25,
+      "cost": 18,
       "upkeep": {
         "iron": 0.25,
-        "wood": 0.5
+        "wood": 0.25
       },
       "needs": "Stable",
+      "master": null,
       "eliteOf": null,
       "elite": "knight",
       "bonus": {
@@ -244,18 +249,19 @@
       "role": "support",
       "cls": "ranged",
       "hp": 50,
-      "atk": 11,
+      "atk": 13,
       "heals": null,
       "armor": 1,
       "range": 5,
       "cooldown": 1.5,
-      "perSecond": 7.333,
+      "perSecond": 8.667,
       "speed": 2,
       "cost": 22,
       "upkeep": {
         "wood": 0.5
       },
       "needs": "Barracks",
+      "master": null,
       "eliteOf": null,
       "elite": "sentinel",
       "bonus": {
@@ -301,23 +307,24 @@
       "role": "support",
       "cls": "caster",
       "hp": 46,
-      "atk": 17,
+      "atk": 16,
       "heals": null,
       "armor": 0,
       "range": 4.2,
       "cooldown": 2,
-      "perSecond": 8.5,
+      "perSecond": 8,
       "speed": 1.9,
-      "cost": 36,
+      "cost": 34,
       "upkeep": {
         "mana": 1
       },
       "needs": "Shrine",
+      "master": null,
       "eliteOf": null,
       "elite": "embermage",
       "bonus": {
-        "heavy": 2,
-        "beast": 1.3
+        "heavy": 2.1,
+        "beast": 1.4
       },
       "gifts": [
         {
@@ -364,11 +371,12 @@
       "cooldown": 1.8,
       "perSecond": 7.222,
       "speed": 1.9,
-      "cost": 32,
+      "cost": 28,
       "upkeep": {
         "mana": 1
       },
       "needs": "Shrine",
+      "master": null,
       "eliteOf": null,
       "elite": "archbishop",
       "bonus": {},
@@ -407,19 +415,20 @@
       "blurb": "Slips past the front line unseen and kills the weakest. Dies quickly once it has struck.",
       "role": "support",
       "cls": "infantry",
-      "hp": 46,
-      "atk": 19,
+      "hp": 50,
+      "atk": 21,
       "heals": null,
       "armor": 1,
       "range": 0.9,
       "cooldown": 1.2,
-      "perSecond": 15.833,
+      "perSecond": 17.5,
       "speed": 2.5,
-      "cost": 34,
+      "cost": 22,
       "upkeep": {
         "iron": 0.5
       },
       "needs": "Hideout",
+      "master": null,
       "eliteOf": null,
       "elite": "nightblade",
       "bonus": {
@@ -471,6 +480,7 @@
       "cost": 0,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {
@@ -516,6 +526,7 @@
       "cost": 30,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {},
@@ -559,6 +570,7 @@
       "cost": 0,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {},
@@ -602,6 +614,7 @@
       "cost": 0,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {
@@ -648,6 +661,7 @@
       "cost": 0,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {},
@@ -691,6 +705,7 @@
       "cost": 0,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {},
@@ -734,6 +749,7 @@
       "cost": 0,
       "upkeep": {},
       "needs": null,
+      "master": null,
       "eliteOf": null,
       "elite": null,
       "bonus": {},
@@ -763,10 +779,10 @@
     },
     "vanguard": {
       "label": "Vanguard",
-      "blurb": "Sworn swords of the old army, twice as hard to kill. Still without a weakness.",
+      "blurb": "Sworn swords of the old army, far harder to kill. Still without a weakness.",
       "role": "front",
       "cls": "infantry",
-      "hp": 160,
+      "hp": 144,
       "atk": 14,
       "heals": null,
       "armor": 4,
@@ -774,9 +790,13 @@
       "cooldown": 1,
       "perSecond": 14,
       "speed": 2,
-      "cost": 20,
+      "cost": 24,
       "upkeep": {},
       "needs": null,
+      "master": {
+        "building": "Barracks",
+        "label": "Veterans hall"
+      },
       "eliteOf": "footman",
       "elite": null,
       "bonus": {
@@ -785,7 +805,7 @@
       "gifts": [
         {
           "kind": "tough",
-          "times": 2,
+          "times": 1.8,
           "usual": 1.3
         }
       ],
@@ -817,19 +837,23 @@
       "blurb": "Long blades that reach over the front rank. No horse will charge them.",
       "role": "front",
       "cls": "spear",
-      "hp": 101,
-      "atk": 12.5,
+      "hp": 138,
+      "atk": 14.5,
       "heals": null,
       "armor": 4,
       "range": 2,
       "cooldown": 1.1,
-      "perSecond": 11.364,
+      "perSecond": 13.182,
       "speed": 1.9,
-      "cost": 23,
+      "cost": 22,
       "upkeep": {
         "wood": 0.25
       },
       "needs": "Barracks",
+      "master": {
+        "building": "Barracks",
+        "label": "Veterans hall"
+      },
       "eliteOf": "spearman",
       "elite": null,
       "bonus": {
@@ -837,6 +861,11 @@
         "beast": 1.4
       },
       "gifts": [
+        {
+          "kind": "tough",
+          "times": 1.6,
+          "usual": 1.3
+        },
         {
           "kind": "reach",
           "tiles": 2,
@@ -871,19 +900,23 @@
       "blurb": "Full plate from head to heel, and hard to bring down. Fire still ignores it.",
       "role": "front",
       "cls": "heavy",
-      "hp": 168,
-      "atk": 17,
+      "hp": 162,
+      "atk": 15.5,
       "heals": null,
-      "armor": 8,
+      "armor": 7,
       "range": 0.9,
       "cooldown": 1.3,
-      "perSecond": 13.077,
+      "perSecond": 11.923,
       "speed": 1.5,
-      "cost": 44,
+      "cost": 39,
       "upkeep": {
-        "iron": 0.75
+        "iron": 0.5
       },
       "needs": "Forge",
+      "master": {
+        "building": "Forge",
+        "label": "Master blacksmith"
+      },
       "eliteOf": "shieldbearer",
       "elite": null,
       "bonus": {
@@ -893,7 +926,7 @@
       "gifts": [
         {
           "kind": "tough",
-          "times": 1.6,
+          "times": 1.5,
           "usual": 1.3
         }
       ],
@@ -925,20 +958,24 @@
       "blurb": "Armoured riders that break through to archers and mages. No formation slows them or blunts their charge.",
       "role": "front",
       "cls": "cavalry",
-      "hp": 130,
-      "atk": 19,
+      "hp": 161,
+      "atk": 20,
       "heals": null,
       "armor": 5,
       "range": 1.1,
       "cooldown": 1.2,
-      "perSecond": 15.833,
+      "perSecond": 16.667,
       "speed": 3.2,
-      "cost": 48,
+      "cost": 34,
       "upkeep": {
         "iron": 0.25,
-        "wood": 0.5
+        "wood": 0.25
       },
       "needs": "Stable",
+      "master": {
+        "building": "Stable",
+        "label": "Tiltyard"
+      },
       "eliteOf": "lancer",
       "elite": null,
       "bonus": {
@@ -947,6 +984,11 @@
         "infantry": 1.1
       },
       "gifts": [
+        {
+          "kind": "tough",
+          "times": 1.55,
+          "usual": 1.3
+        },
         {
           "kind": "steady"
         },
@@ -983,18 +1025,22 @@
       "role": "support",
       "cls": "ranged",
       "hp": 65,
-      "atk": 14,
+      "atk": 16.5,
       "heals": null,
       "armor": 2,
       "range": 5,
       "cooldown": 1.5,
-      "perSecond": 9.333,
+      "perSecond": 11,
       "speed": 2,
-      "cost": 39,
+      "cost": 37,
       "upkeep": {
         "wood": 0.5
       },
       "needs": "Barracks",
+      "master": {
+        "building": "Barracks",
+        "label": "Veterans hall"
+      },
       "eliteOf": "archer",
       "elite": null,
       "bonus": {
@@ -1042,26 +1088,35 @@
       "blurb": "Hotter fire, and armour is no help against it.",
       "role": "support",
       "cls": "caster",
-      "hp": 60,
-      "atk": 21.5,
+      "hp": 69,
+      "atk": 20,
       "heals": null,
       "armor": 1,
       "range": 4.2,
       "cooldown": 2,
-      "perSecond": 10.75,
+      "perSecond": 10,
       "speed": 1.9,
-      "cost": 63,
+      "cost": 58,
       "upkeep": {
         "mana": 1
       },
       "needs": "Shrine",
+      "master": {
+        "building": "Shrine",
+        "label": "Inner circle"
+      },
       "eliteOf": "mage",
       "elite": null,
       "bonus": {
-        "heavy": 2,
-        "beast": 1.3
+        "heavy": 2.1,
+        "beast": 1.4
       },
       "gifts": [
+        {
+          "kind": "tough",
+          "times": 1.5,
+          "usual": 1.3
+        },
         {
           "kind": "shoots",
           "tiles": 4.2
@@ -1100,24 +1155,28 @@
       "cls": "caster",
       "hp": 62,
       "atk": 0,
-      "heals": 17,
+      "heals": 15,
       "armor": 2,
       "range": 4,
       "cooldown": 1.8,
-      "perSecond": 9.444,
+      "perSecond": 8.333,
       "speed": 1.9,
-      "cost": 56,
+      "cost": 48,
       "upkeep": {
         "mana": 1
       },
       "needs": "Shrine",
+      "master": {
+        "building": "Shrine",
+        "label": "Inner circle"
+      },
       "eliteOf": "priest",
       "elite": null,
       "bonus": {},
       "gifts": [
         {
           "kind": "heals",
-          "amount": 17,
+          "amount": 15,
           "tiles": 4
         }
       ],
@@ -1149,19 +1208,23 @@
       "blurb": "Nobody sees the Nightblade pass the front line. The weakest soldier dies first.",
       "role": "support",
       "cls": "infantry",
-      "hp": 60,
-      "atk": 24,
+      "hp": 75,
+      "atk": 26.5,
       "heals": null,
       "armor": 2,
       "range": 0.9,
       "cooldown": 1.2,
-      "perSecond": 20,
+      "perSecond": 22.083,
       "speed": 2.5,
-      "cost": 60,
+      "cost": 37,
       "upkeep": {
         "iron": 0.5
       },
       "needs": "Hideout",
+      "master": {
+        "building": "Hideout",
+        "label": "Shadow school"
+      },
       "eliteOf": "assassin",
       "elite": null,
       "bonus": {
@@ -1169,6 +1232,11 @@
         "caster": 1.3
       },
       "gifts": [
+        {
+          "kind": "tough",
+          "times": 1.5,
+          "usual": 1.3
+        },
         {
           "kind": "stealth",
           "seconds": 4
@@ -1306,7 +1374,7 @@
       "from": 0.9,
       "to": 1.3
     },
-    "elitePrice": 1.75,
+    "elitePrice": 1.7,
     "eliteToughness": 1.3,
     "front": 4,
     "support": 2,
