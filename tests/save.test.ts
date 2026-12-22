@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { SaveError, decode, encode } from '../src/game/save';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SaveError, decode, encode, read, setAsideForLink, write } from '../src/game/save';
 import { RivalAI } from '../src/sim/ai';
+import { applyCommand } from '../src/sim/commands';
 import { step } from '../src/sim/step';
 import type { World } from '../src/sim/types';
-import { createWorld } from '../src/sim/world';
+import { createWorld, spawnCompany } from '../src/sim/world';
 import { march, newCampaign } from '../src/world/campaign';
 import { REALM } from '../src/world/realm';
 
@@ -99,5 +100,47 @@ describe('saving', () => {
     for (const t of two.match.world.settlements) delete t.raided;
     for (const c of two.match.world.companies) delete c.after;
     expect(decode(JSON.stringify(two)).match!.world).toEqual({ ...w, events: [] });
+  });
+
+  it('still loads after orders and rally points beyond the edge of the map', () => {
+    const w = createWorld(7), ai = new RivalAI(1, 'normal', 7), town = w.settlements.find((s) => s.owner === 0)!, { w: W, h: H } = w.map;
+    const design = { name: 'Test', front: 'footman' as const, support: [null, null] as [null, null] };
+    const ids = [-2, 0, 2].map((dy) => spawnCompany(w, { owner: 0, kind: 'army', design, x: town.x + 4, y: town.y + dy }).id);
+    expect(applyCommand(w, 0, { type: 'order', companyIds: ids, order: { type: 'march', x: town.x + 8, y: town.y } })).toBe(null);
+    // The last is on the map, but the companies beside it are not.
+    for (const [x, y] of [[-2, 20], [W + 2, H + 3], [town.x, 0.3]]) expect(applyCommand(w, 0, { type: 'order', companyIds: ids, order: { type: 'march', x, y }, queue: true })).toBe(null);
+    expect(w.companies.find((c) => c.id === ids[0])!.next).toHaveLength(3);
+    for (const [x, y] of [[-1, 20], [W + 2, H + 3]]) {
+      expect(applyCommand(w, 0, { type: 'rally', settlementId: town.id, x, y })).toBe(null);
+      expect(decode(pack(w, ai)).match!.world).toEqual({ ...w, events: [] });
+    }
+    // An order inside the map is kept to the letter.
+    applyCommand(w, 0, { type: 'rally', settlementId: town.id, x: 12.25, y: 9.5 });
+    expect(town.rally).toEqual({ x: 12.25, y: 9.5 });
+  });
+});
+
+describe('a link to a map', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const store = () => { const m = new Map<string, string>(); vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }); };
+  const single = (seed: number) => pack(createWorld(seed), new RivalAI(1, 'normal', seed)), campaign = encode({ difficulty: 'normal', campaign: newCampaign(REALM, 'normal'), match: null }, 5);
+
+  it('keeps the game that was being played, however often the page is reloaded', () => {
+    store();
+    write('auto', campaign);
+    setAsideForLink(7, false);
+    expect([read('auto'), read('last')?.campaign?.realm]).toEqual([null, REALM.id]);
+    for (let i = 0; i < 2; i++) { write('auto', single(7)); setAsideForLink(7, true); expect(read('last')?.campaign?.realm).toBe(REALM.id); }
+  });
+
+  it('sets aside any other game, even on a reload', () => {
+    store();
+    write('auto', campaign); setAsideForLink(7, true);
+    expect(read('last')?.campaign?.realm).toBe(REALM.id);
+    write('auto', single(5)); setAsideForLink(7, true);
+    expect(read('last')?.match?.world.seed).toBe(5);
+    // Opened anew: a match on the same map may have been started from the menu.
+    write('auto', single(7)); setAsideForLink(7, false);
+    expect(read('last')?.match?.world.seed).toBe(7);
   });
 });

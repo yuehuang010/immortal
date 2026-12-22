@@ -75,6 +75,7 @@ export const zhHans: Record<string, string> = {
   'Cannot be loaded': '无法读取',
   'This is not an Immortal save.': '这不是《不朽》的存档。',
   'This is not an Immortal save, or it is damaged.': '这不是《不朽》的存档，或者存档已损坏。',
+  'Your last game cannot be continued.': '无法继续上次的游戏。',
   'This save is damaged ({0}).': '存档已损坏（{0}）。',
   'This save was made by a newer version of the game.': '此存档来自更新版本的游戏。',
   'This save was made by an older version of the game and can no longer be read.': '此存档来自旧版本的游戏，已无法读取。',

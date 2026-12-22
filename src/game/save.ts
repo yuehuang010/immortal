@@ -184,6 +184,15 @@ export function setAsideAutosave(): void {
   try { const json = localStorage.getItem(key('auto')); if (json) localStorage.setItem(key('last'), json); erase('auto'); } catch { /* no room or no storage */ }
 }
 
+/**
+ * A link has started this map. The page may only have been reloaded, and then the autosave holds the link's own match:
+ * that must not push out the game that was set aside when the link was first opened.
+ */
+export function setAsideForLink(seed: number, reloaded: boolean): void {
+  if (reloaded) try { const s = read('auto'); if (s?.match && !s.campaign && s.match.world.seed === seed) return; } catch { /* damaged: set it aside like any other */ }
+  setAsideAutosave();
+}
+
 export const clock = (tick: number) => { const s = Math.floor(tick / TICKS_PER_SECOND); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 /** What a save holds, in a few words. */
 function describe(s: Saved): { title: string; detail: string } {

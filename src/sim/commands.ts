@@ -139,13 +139,16 @@ function muster(w: World, s: Settlement, what: CompanyDesign | Party): void {
   w.events.push({ type: design ? 'companyMustered' : 'companyReady', companyId: c.id, owner: c.owner, x: c.x, y: c.y });
 }
 
+/** A point asked for beyond the edge of the map, where the view reaches a little, is the nearest one on it. */
+const onMap = (w: World, x: number, y: number) => ({ x: Math.min(w.map.w, Math.max(0, x)), y: Math.min(w.map.h, Math.max(0, y)) });
+
 /** Most orders a company keeps waiting. */
 export const QUEUE = 12;
 /** Do it when the orders it has are done, or now if it has none. */
 export function queueOrder(w: World, c: Company, order: Order): boolean {
   if (c.order.type === 'hold' && c.state !== 'fighting' && !c.next?.length) return giveOrder(w, c, order);
   if (c.state === 'routing' || (c.next?.length ?? 0) >= QUEUE) return false;
-  (c.next ??= []).push(order);
+  (c.next ??= []).push('x' in order ? { ...order, ...onMap(w, order.x, order.y) } : order);
   return true;
 }
 
@@ -241,7 +244,7 @@ export function applyCommand(w: World, player: PlayerId, cmd: Command): Refusal 
       removeOutpost(w, s, false);
       break;
     case 'rally':
-      s.rally = { x: cmd.x, y: cmd.y };
+      s.rally = onMap(w, cmd.x, cmd.y);
       break;
   }
   refreshEconomy(w);

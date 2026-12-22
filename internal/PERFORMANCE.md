@@ -32,7 +32,9 @@ seconds on the title screen it takes 0.4 s, or 1.6 s slowed, because the soldier
 - Moving canvas reads about can change blending by one step in 255. `pixels.mjs` then reports a difference nobody can see; compare the pixels before worrying.
 
 ## Not covered
-Safari, Firefox, phones, a real slow computer, a weak graphics chip. On Retina screens the battlefield is drawn at half resolution (one canvas pixel per CSS pixel).
+Safari, Firefox, phones, a real slow computer, a weak graphics chip.
+
+The battlefield is drawn at the screen's own sharpness, up to two canvas pixels per CSS pixel (`sharpness` in `src/render/renderer.ts`). On 2026-12-21, on the development Mac with the frame limit off, a battle of 330 soldiers took 1.4 ms a frame at 2880x1800 (0.8 ms at half that sharpness) and 3.4 ms at 5120x2880 (1.1 ms). If a weak graphics chip struggles, lower that cap first.
 
 ## Measuring again
 - `npx vite-node scripts/perf-sim.ts`: simulation times, and a fingerprint of each battle. A change made only for speed must keep the fingerprints.

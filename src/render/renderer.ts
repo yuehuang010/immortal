@@ -92,6 +92,9 @@ function shadowPool(parent: Container, art: Art, screen: Application['screen']) 
   };
 }
 
+/** Canvas pixels for each CSS pixel: sharp on a Retina screen, and no finer than that, because every step costs drawing time. */
+const sharpness = () => Math.min(2, Math.max(1, devicePixelRatio || 1));
+
 export function createRenderer(): GameRenderer {
   const app = new Application(),
     terrain = new Container(),
@@ -205,6 +208,8 @@ export function createRenderer(): GameRenderer {
           preference: 'webgl',
           autoStart: false,
           antialias: true,
+          resolution: sharpness(),
+          autoDensity: true,
           width: host.clientWidth || innerWidth,
           height: host.clientHeight || innerHeight,
           background: 0x090f19,
@@ -584,7 +589,8 @@ export function createRenderer(): GameRenderer {
     },
     drawMinimap: minimap,
     resize(width, height) {
-      app.renderer.resize(width, height);
+      // The window may have moved to another screen.
+      app.renderer.resize(width, height, sharpness());
     },
     destroy() {
       app.destroy(true, { children: true });

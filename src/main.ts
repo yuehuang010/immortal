@@ -3,7 +3,7 @@ import { choose, tr } from './i18n';
 import { Editor } from './editor/editor';
 import { Game } from './game/game';
 import { attachInput } from './game/input';
-import { type Match, type Saved, type Slot, encode, erase, setAsideAutosave, slots, write } from './game/save';
+import { type Match, type Saved, type Slot, encode, erase, setAsideAutosave, setAsideForLink, slots, write } from './game/save';
 import { levelFor } from './game/levels';
 import { type ScrollMode, loadScrollMode, saveScrollMode } from './game/wheel';
 import { dress } from './render/art';
@@ -95,8 +95,9 @@ async function start(seed: number, difficulty: Difficulty, setup: Setup = {}, ma
   try {
     const r = createRenderer(), g = new Game(r, seed, difficulty, setup, match);
     await r.init(viewport, g.world);
-    r.resize(g.view.width, g.view.height);
     renderer = r; game = g; ears = new Ears(g);
+    // The window may have changed size in the meantime.
+    fit();
     preparing = false;
     settled = false; savedTick = -1;
     hud = new Hud(g, hudRoot, {
@@ -158,14 +159,14 @@ function menu(): void {
 /** What has been filled in on the title screen and its settings. Both are drawn again often, so it is kept here. */
 let front: { seed: number; opponent: Difficulty } = { seed: 1, opponent: 'normal' };
 function title(): void {
-  const resume = slots().some((s) => s.slot === 'auto' && s.info && !s.info.broken);
+  const last = slots().find((s) => s.slot === 'auto')!.info, resume = !!last && !last.broken;
   hudRoot.innerHTML = `<div class="start-screen"><div class="panel"><h1 class="panel-title">${tr('Immortal')}</h1>
     <p class="panel-sub">${tr('Command companies.')}<br>${tr('Hold the land that feeds them.')}</p>
     ${difficultyPicker(front.opponent, false)}
     <div class="start-choices">${resume ? `<button type="button" class="btn primary continue" data-act="load:auto">${tr('Continue')}</button>` : ''}
       <button type="button" class="btn${resume ? '' : ' primary'}" data-act="campaign">${tr('New campaign')}</button>
       <button type="button" class="btn" data-act="settings">${tr('Settings')}</button>
-      <button type="button" class="btn" data-act="help">${tr('How to play')}</button></div></div></div>`;
+      <button type="button" class="btn" data-act="help">${tr('How to play')}</button></div>${last?.broken ? `<p class="load-error" role="alert">${tr('Your last game cannot be continued.')} ${esc(last.detail)}</p>` : ''}</div></div>`;
 }
 /** A page behind the title screen: all of them are as wide, and their way back is in the same place. */
 const page = (name: string, body: string, back: string, also = ''): string => `<div class="start-screen"><form class="panel wide"><h2 class="panel-title">${tr(name)}</h2>
@@ -211,12 +212,14 @@ hudRoot.addEventListener('click', (e) => {
 });
 
 addEventListener('keydown', (e) => { if (e.code === 'Escape') hudRoot.querySelector<HTMLElement>('.start-screen .back')?.click(); });
-addEventListener('resize', () => {
+/** Make the battlefield fill the window. */
+function fit(): void {
   if (!game || !renderer) return;
   game.view.width = innerWidth; game.view.height = innerHeight;
   game.clampCamera();
   renderer.resize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fit);
 
 let last = performance.now();
 function loop(now: number): void {
@@ -239,6 +242,9 @@ requestAnimationFrame(loop);
 
 // ?seed=7&difficulty=hard starts straight away, which makes a map shareable.
 const q = new URLSearchParams(location.search);
-if (q.has('seed')) void start(Number(q.get('seed')) || 1, (['easy', 'normal', 'hard'].includes(q.get('difficulty') ?? '') ? q.get('difficulty') : 'normal') as Difficulty);
-else { menu(); setTimeout(() => void dress().catch(() => {}), 400); }
+if (q.has('seed')) {
+  const seed = Number(q.get('seed')) || 1, [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  setAsideForLink(seed, visit?.type === 'reload');
+  void start(seed, (['easy', 'normal', 'hard'].includes(q.get('difficulty') ?? '') ? q.get('difficulty') : 'normal') as Difficulty);
+} else { menu(); setTimeout(() => void dress().catch(() => {}), 400); }
 if (import.meta.env.DEV) { Object.defineProperty(window, '__game', { get: () => game }); Object.assign(window, { __sound: sound }); }

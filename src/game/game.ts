@@ -23,6 +23,8 @@ export class Game {
   readonly selected = new Set<number>();
   private ai: RivalAI;
   private acc = 0;
+  /** What the player's own commands have caused since the last tick. It is told with the next one's news, because a tick starts its list afresh. */
+  private news: GameEvent[] = [];
   private lastSpeed: Speed = 1;
   speed: Speed = 1;
   mode: Mode = 'normal';
@@ -78,6 +80,7 @@ export class Game {
         this.acc -= 1;
         step(this.world);
         this.ai.update(this.world);
+        this.world.events.unshift(...this.news.splice(0));
         this.renderer.onTick(this.world, this.view);
         if (this.world.events.length) this.onEvents(this.world.events);
         this.onTick();
@@ -107,7 +110,9 @@ export class Game {
 
   command(cmd: Command): boolean {
     if ('companyIds' in cmd && this.guarding()) { this.onRefusal(this.guarding()!); return false; }
+    const { events } = this.world, told = events.length;
     const refusal = applyCommand(this.world, this.me, cmd);
+    this.news.push(...events.splice(told));
     if (refusal) this.onRefusal(refusal);
     return !refusal;
   }
