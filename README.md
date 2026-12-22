@@ -43,3 +43,14 @@ npm run dev
 | [internal/](internal/README.md) | How it is built |
 
 Made with TypeScript, [PixiJS](https://pixijs.com) and Vite. Still in development: names, rules and balance will change.
+
+## License
+Copyright (c) 2026 Felix Huang. Licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/): code, art, sound and story.
+
+- **You may** read it, play it, run it, and share it unchanged and free of charge, as long as you credit it and keep the license notice.
+- **You may not** use it commercially or share a changed version, without permission.
+- **Contributions are welcome.** [CONTRIBUTING.md](CONTRIBUTING.md) lets you fork and change it for a pull request.
+- **It comes as is,** without any warranty. Trademarks, including the game's name and logo, are not licensed.
+
+The full text is in [LICENSE](LICENSE). The libraries inside the built game keep their own licenses. Their notices are at the end of the built
+page's source.
