@@ -49,7 +49,7 @@ Copyright (c) 2026 Felix Huang. Licensed under [CC BY-NC-ND 4.0](https://creativ
 
 - **You may** read it, play it, run it, and share it unchanged and free of charge, as long as you credit it and keep the license notice.
 - **You may not** use it commercially or share a changed version, without permission.
-- **Contributions are welcome.** [CONTRIBUTING.md](CONTRIBUTING.md) lets you fork and change it for a pull request.
+- **Contributions are welcome.** Open an issue with a bug or an idea; [CONTRIBUTING.md](CONTRIBUTING.md) gives the terms.
 - **It comes as is,** without any warranty. Trademarks, including the game's name and logo, are not licensed.
 
 The full text is in [LICENSE](LICENSE). The libraries inside the built game keep their own licenses. Their notices are at the end of the built
