@@ -13,6 +13,8 @@ const ENGAGE = 5;
 const HOLD_LEASH = 6;
 const GUARD_LEASH = 8;
 const SIEGE_REACH = 3.6;
+/** How near an outpost engineers stand to work on it, and how far they run with no town to run to. */
+const BUILD_REACH = 4, FLIGHT = 9;
 /** The longest walk a company makes on its own to attack a settlement in reach, so it ignores one across a river. */
 const DETOUR = 8;
 /** A company holding this close to its own settlement helps defend it, against enemies up to POST_REACH from its middle. */
@@ -143,7 +145,7 @@ function stepSettlements(w: World): void {
 
 /** Goes up only while engineers are at work on it, and faster with more of them. Until then it neither shoots nor supplies. */
 function buildOutpost(w: World, s: Settlement): void {
-  const crews = w.companies.filter((c) => c.owner === s.owner && c.design.front === 'engineer' && c.state === 'idle' && dist(c, s) < 4);
+  const crews = w.companies.filter((c) => c.owner === s.owner && c.design.front === 'engineer' && c.state === 'idle' && dist(c, s) < BUILD_REACH);
   if (!crews.length) return;
   const done = (crews.length * DT) / OUTPOST_SECONDS;
   s.upgrade = Math.min(1, s.upgrade! + done);
@@ -640,12 +642,26 @@ function mend(ctx: Ctx, c: Company, s: Soldier): void {
   w.events.push({ type: 'heal', x: t.x, y: t.y });
 }
 
+/** Engineers do not stand to be cut down: when a fight finds them they make for safety, unless an outpost of theirs is going up beside them. */
+function escape(w: World, c: Company, fromX: number, fromY: number): void {
+  if (c.state === 'routing' || w.settlements.some((s) => s.owner === c.owner && s.upgrade !== null && s.level === 0 && dist(c, s) < BUILD_REACH)) return;
+  // The nearest town that does not lie past the attacker; with none, straight away from the blow.
+  const away = Math.atan2(c.y - fromY, c.x - fromX);
+  const behind = (s: Settlement) => Math.cos(Math.atan2(s.y - c.y, s.x - c.x) - away) > 0;
+  const home = w.settlements.filter((s) => s.owner === c.owner && s.level > 0 && dist(s, c) > 3 && behind(s)).sort((a, b) => dist(a, c) - dist(b, c))[0];
+  const goal = home ? { x: home.x, y: home.y + 2.4 } : { x: c.x + Math.cos(away) * FLIGHT, y: c.y + Math.sin(away) * FLIGHT };
+  delete c.next;
+  giveOrder(w, c, { type: 'march', ...goal });
+}
+
 function hurt(w: World, victim: Company, t: Soldier, dmg: number, fromX: number, fromY: number, by: Company | null, delay: number): void {
   if (t.hp <= 0) return;
   let off = Math.abs(((Math.atan2(fromY - t.y, fromX - t.x) - victim.facing + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
   const flanked = off > BLOW.flankAngle;
   if (flanked) dmg *= BLOW.flank;
+  if (victim.owner === w.spared) dmg = 0;
   t.hp -= dmg;
+  if (victim.design.front === 'engineer' && w.tick - victim.lastCombatTick >= TPS * 3) escape(w, victim, fromX, fromY);
   victim.lastCombatTick = w.tick;
   w.events.push({ type: 'hit', x: t.x, y: t.y, soldierId: t.id, heavy: dmg > 18, delay });
   const pool = victim.rosterSize * 80;

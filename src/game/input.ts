@@ -146,12 +146,14 @@ export function attachInput(getGame: () => Game | null, host: HTMLElement, hooks
     }
     if (s && s.owner === g.me) { g.selectSettlement(s.id); return; }
     if (c || s) return;
-    // Open ground closes the settlement ledger but keeps units selected. Double-click lets them go.
+    // A click on open ground keeps what is selected. A double-click closes the settlement ledger, or else lets the units go.
     const now = performance.now();
     const twice = now - lastGroundClick.t < 350 && Math.hypot(lastGroundClick.x - from.x, lastGroundClick.y - from.y) < 14;
     lastGroundClick = { t: now, x: from.x, y: from.y };
-    if (g.view.selectedSettlement !== null) { g.selectSettlement(null); lastGroundClick.t = 0; }
-    else if (twice && !e.shiftKey) g.selectCompanies([]);
+    if (!twice || e.shiftKey) return;
+    lastGroundClick.t = 0;
+    if (g.view.selectedSettlement !== null) g.selectSettlement(null);
+    else g.selectCompanies([]);
   };
   host.addEventListener('pointerup', release, opt);
   host.addEventListener('pointercancel', release, opt);

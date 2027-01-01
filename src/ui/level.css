@@ -28,10 +28,18 @@
 .strips { position: absolute; top: 64px; left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: 6px; pointer-events: none; }
 .strip { display: flex; align-items: center; gap: 12px; min-height: 30px; padding: 6px 18px; --corner: 18px; white-space: nowrap; pointer-events: auto; }
 .strip > svg { width: 20px; height: 20px; }
+/* Where the strip would reach the objectives, they step down below it. */
+@media (max-width: 1300px) { #hud:has(.strip) .goals { top: 124px; } #hud:has(.paused):has(.strip) .goals { top: 158px; } }
 .strip > b { font: bold 17px var(--display); color: var(--gold); }
 .strip .btn { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: 3px 12px; }
 .strip .btn svg { width: 16px; height: 16px; }
 .strip .key { font-size: 12.5px; color: inherit; opacity: 0.9; }
+.hung { position: absolute; top: 100%; left: 50%; translate: -50% 0; }
+.topbar .paused { gap: 7px; min-height: 32px; padding: 3px 14px; border-radius: 0 0 8px 8px; font: bold 16px var(--display); white-space: nowrap; }
+.topbar .paused svg { width: 16px; height: 16px; }
+.paused .key { font-size: 12.5px; color: inherit; opacity: 0.9; }
+/* A strip hangs below it, and the objectives below both. */
+#hud:has(.paused) .strips { margin-top: 34px; }
 .strip .cost { color: var(--gold); } .strip .bad { color: #ffab93; font-weight: bold; }
 /* Health and morale, each with its sign. */
 .meter { display: grid; grid-template-columns: 13px minmax(0, 1fr); align-items: center; gap: 5px; }
@@ -97,5 +105,4 @@
 .build-list > .panel-sub { padding: 0 7px 3px; font-weight: bold; }
 .build.chosen, .build.chosen:disabled { background: linear-gradient(#fff3cd, #f3cf82aa); border-color: #b8741f; color: #301606; }
 .build.chosen:disabled .build-name { font-style: normal; }
-.build.passed { opacity: 0.6; }
 .build.chosen:disabled svg { filter: none; opacity: 1; }

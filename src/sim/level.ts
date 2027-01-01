@@ -58,7 +58,7 @@ export interface LevelCompany {
 }
 /** A rectangle of tiles that triggers can refer to. */
 export interface Area { id: string; name: string; x: number; y: number; w: number; h: number }
-export interface Goal { id: string; text: string; optional: boolean; /** Not shown until a trigger opens it. */ hidden: boolean }
+export interface Goal { id: string; text: string; optional: boolean; /** Not shown until a trigger opens it. */ hidden: boolean; /** The id of the area where it is done, marked on the map while it is open. */ area?: string }
 
 /** One condition or action: its type, and a value for each field that type has. */
 export interface Rule { type: string; [field: string]: string | number | boolean }
@@ -97,6 +97,7 @@ export const CONDITIONS: Record<string, RuleType> = {
   sideInArea: { label: 'A side is in an area', says: '{side} has {n} or more companies in {area}', hint: 'Counts companies by their crest. Militia do not count.', fields: [side(0), f('area', 'in', 'area'), count(1, 'companies, at least', 1)] },
   groupInArea: { label: 'A group is in an area', says: '{n} or more companies of {group} are in {area}', fields: [f('group', '', 'group'), f('area', 'in', 'area'), count(1, 'companies, at least', 1)] },
   groupLost: { label: 'A group has fallen', says: '{group} is down to {n} companies', hint: 'True once the group has been on the map and no more than this many of its companies are left.', fields: [f('group', '', 'group'), count(0, 'companies left')] },
+  groupGone: { label: 'A group is driven off', says: 'no company of {group} stands in {area}', hint: 'True once the group has been on the map and each of its companies has fallen, is running, or has left the area.', fields: [f('group', '', 'group'), f('area', 'from', 'area')] },
   holdsTown: { label: 'A side holds a settlement', says: '{side} holds {town}', fields: [side(0), f('town', 'holds', 'town')] },
   townHit: { label: 'A settlement is under attack', says: '{town} is under attack', fields: [f('town', '', 'town')] },
   holdsSite: { label: 'A side holds a site', says: '{side} holds the {site}', fields: [side(0), f('site', 'holds', 'site')] },
@@ -229,7 +230,7 @@ export function readLevel(json: string): Level {
         id: text, owner, name: text, front: one(...TROOPS), support: each(one(null, ...COMPANY_TYPES), 2, 2), size: whole(1, 12), tough: num(TOUGH.min, TOUGH.max), x, y, group: text, free: bool,
       }), 0, 120),
       areas: each(checkArea, 0, 200),
-      goals: each(shape({ id: text, text, optional: bool, hidden: bool }), 0, 30),
+      goals: each(shape({ id: text, text, optional: bool, hidden: bool, area: perhaps(text) }), 0, 30),
       triggers: each(checkTrigger, 0, 300),
     })(l, 'level');
     const ids = [l.towns, l.sites, l.companies, l.areas, l.goals, l.triggers].flat().map((q) => q.id);

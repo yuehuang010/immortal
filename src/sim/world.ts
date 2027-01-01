@@ -265,7 +265,12 @@ export function refreshVision(w: World): void {
     // Ground a level's script has chosen to show.
     if (p.id === 0) for (const r of w.script?.reveals ?? []) {
       const a = r.until > w.tick ? w.script!.areas.find((q) => q.id === r.area) : undefined;
-      if (a) for (let y = a.y; y < Math.min(H, a.y + a.h); y++) for (let x = a.x; x < Math.min(W, a.x + a.w); x++) { p.visible[y * W + x] = 1; p.explored[y * W + x] = 1; }
+      if (!a) continue;
+      // Round, and wide enough to take in the corners of the area.
+      const cx = a.x + a.w / 2, cy = a.y + a.h / 2, rx = a.w / Math.SQRT2, ry = a.h / Math.SQRT2;
+      for (let y = Math.max(0, Math.floor(cy - ry)); y < Math.min(H, cy + ry); y++)
+        for (let x = Math.max(0, Math.floor(cx - rx)); x < Math.min(W, cx + rx); x++)
+          if (((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1) { p.visible[y * W + x] = 1; p.explored[y * W + x] = 1; }
     }
   }
 }
@@ -335,7 +340,7 @@ function levelWorld(l: Level, seed: number, setup: Setup): World {
   w.script = {
     title: l.name, conquest: l.conquest, rival: l.rival, areas: structuredClone(l.areas), places, groups, held, flags: [...new Set(setup.flags ?? [])], earned: noLocks(), counters: [], queue: [], saying: [], reveals: [],
     triggers: structuredClone(l.triggers).map((t) => ({ ...t, ready: true, times: 0, last: 0 })),
-    goals: l.goals.map(({ id, text, optional, hidden }) => ({ id, text, optional, state: hidden ? 'hidden' as const : 'open' as const })),
+    goals: l.goals.map(({ id, text, optional, hidden, area }) => ({ id, text, optional, state: hidden ? 'hidden' as const : 'open' as const, ...(area && { area }) })),
   };
   refreshFootprints(w);
   refreshSupply(w);

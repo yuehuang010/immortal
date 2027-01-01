@@ -242,4 +242,6 @@ export interface World {
   winner: PlayerId | null;
   /** Set when this battlefield is a hand-made level: its triggers, and how far they have come. */
   script: Script | null;
+  /** Set from the hidden developer page: this player's soldiers take no harm. */
+  spared?: PlayerId;
 }

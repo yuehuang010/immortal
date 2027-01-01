@@ -77,6 +77,7 @@ every company already has (`SoldierType 'captain'`).
   by one, only while the company is in supply and out of combat. It marches to the rally point once full.
 - **Settlers** are a company that founds a new village at a valid distance from others. The campaign gives none until Elderwood is won.
 - **Engineers** (80 gold, three of them) build **outposts** for 100 gold each and are not used up. One party takes 25 seconds, and has to stay beside it.
+  Engineers never fight. Struck while not building, they drop their orders and run for a town away from the attacker.
   An outpost has 350 health, supplies 7 tiles round it, shoots, and shelters 3 militia. It costs 2 stone as upkeep, builds and musters nothing, and never grows.
   It can stand 8 tiles from a settlement, where a village needs 13. An enemy cannot take it over: at zero health it is destroyed. Its owner can abandon it.
   Outposts do not count for victory.
@@ -91,7 +92,7 @@ every company already has (`SoldierType 'captain'`).
 - `src/sim/locks.ts`: what each side may not buy. Soldiers and buildings are separate lists. See [WORLD.md](WORLD.md).
 - `src/editor/`: the level editor. Levels and their triggers are in `src/sim/level.ts` and `script.ts`, so a scripted battle replays exactly. See [LEVELS.md](LEVELS.md).
 - `src/game/`: camera, input, main loop.
-- `src/ui/`: HUD logic and DOM structure. Its look lives in `src/render/theme.css`.
+- `src/ui/`: HUD logic and DOM structure. Its look lives in `src/render/theme.css`. In a narrow or short window, and on a phone, `src/ui/compact.css` swaps words for pictures and rearranges the panels.
 - `src/render/`: everything drawn. Reads the world, never writes to it. `light.ts` is the one sun: shading and every shadow.
 
 ## Running and shipping

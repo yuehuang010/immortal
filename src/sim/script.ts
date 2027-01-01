@@ -59,6 +59,7 @@ function holds(w: World, s: Script, c: Rule): boolean {
     case 'sideInArea': { const a = areaOf(s, c.area); return !!a && troops(w, c.side).filter((q) => within(a, q)).length >= +c.n; }
     case 'groupInArea': { const a = areaOf(s, c.area); return !!a && members(w, s, c.group).filter((q) => within(a, q)).length >= +c.n; }
     case 'groupLost': return s.groups.some((g) => g.name === c.group) && members(w, s, c.group).length <= +c.n;
+    case 'groupGone': { const a = areaOf(s, c.area); return !!a && s.groups.some((g) => g.name === c.group) && !members(w, s, c.group).some((q) => q.state !== 'routing' && within(a, q)); }
     case 'holdsTown': return town(w, s, c.town)?.owner === c.side;
     case 'townHit': { const t = town(w, s, c.town); return !!t && t.lastHitTick >= 0 && w.tick - t.lastHitTick < TPS * 5; }
     case 'holdsSite': { const id = placeId(s, c.site); return w.sites.some((q) => q.id === id && q.owner === c.side); }

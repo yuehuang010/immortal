@@ -27,7 +27,7 @@ With no conditions it fires as the battle starts. Conditions are looked at four 
 | Conditions | |
 |---|---|
 | Time | The battle has lasted; time since another trigger fired |
-| Places | A side or a group is in an area; a side holds a settlement or a site; a settlement is under attack |
+| Places | A side or a group is in an area; a group is driven off from an area (fallen, running or gone); a side holds a settlement or a site; a settlement is under attack |
 | Numbers | A group has fallen; how many companies, settlements or sites a side has; its gold |
 | Memory | A flag, a counter, the state of an objective |
 
@@ -40,6 +40,10 @@ With no conditions it fires as the battle starts. Conditions are looked at four 
 | Flow | Wait; win; lose |
 
 ## Good to know
+- **Broken companies run away and rally,** so waiting for a group to fall can stall a level. Wait for it to be driven off.
+- **A revealed area shows as a round patch** that takes in the area's corners, so it reaches a little past its sides.
+- An objective with an `area` is marked on the map while it is open. The editor keeps it but cannot set it yet.
+- Ids are shared by everything in a level, so an area and a company cannot both be called `gate`.
 - **Crimson and the Wilds are enemies.** Sent down the same road, they fight each other. Check warns about the plain cases.
 - Companies sent by a trigger cost no upkeep and Crimson's general leaves them alone, unless you tick that it commands them.
 - An order is taken up again after a company breaks and rallies.

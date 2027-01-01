@@ -103,7 +103,7 @@
     null
    ],
    "size": 1,
-   "tough": 1,
+   "tough": 2.2,
    "x": 36,
    "y": 24,
    "group": "troll",
@@ -219,7 +219,7 @@
  "goals": [
   {
    "id": "march",
-   "text": "Click your company, then right-click (two-finger click) the road ahead to march",
+   "text": "Click your company, then right-click the road ahead to march",
    "optional": false,
    "hidden": false
   },
@@ -325,6 +325,10 @@
    ],
    "then": [
     {
+     "type": "hold",
+     "group": "prince"
+    },
+    {
      "type": "reveal",
      "area": "bridge",
      "seconds": 0
@@ -337,7 +341,7 @@
     {
      "type": "say",
      "speaker": "Harl",
-     "text": "Troll. Strong as a mill wheel and about as clever. Keep your footmen in its face and let the archers work.",
+     "text": "Hold here. That troll is strong as a mill wheel and about as clever. Trade blows with it in a line and it wins. Form a Wedge, then go in.",
      "wait": true
     }
    ]

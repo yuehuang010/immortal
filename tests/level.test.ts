@@ -221,6 +221,16 @@ describe('triggers', () => {
     expect([w.players[0].visible[far], w.players[0].explored[far]]).toEqual([0, 1]);
   });
 
+  it('reveal a round patch that takes in the corners of its area', () => {
+    const level = field({ triggers: [trigger('show', [on('time', { seconds: 1 })], [act('reveal', { area: 'area3', seconds: 0 })])], conquest: false });
+    const w = start(level), a = level.areas.find((q) => q.id === 'area3')!;
+    run(w, 2);
+    const shown = (x: number, y: number) => w.players[0].explored[Math.floor(y) * w.map.w + Math.floor(x)] === 1;
+    expect([shown(a.x, a.y), shown(a.x + a.w - 1, a.y + a.h - 1)]).toEqual([true, true]);
+    // Past the middle of a side it bulges beyond the area; past a corner it does not.
+    expect([shown(a.x - 1, a.y + a.h / 2), shown(a.x - 2, a.y - 2)]).toEqual([true, false]);
+  });
+
   it('end the battle, with the usual rule on or off', () => {
     const w = start(field({ triggers: [trigger('end', [on('time', { seconds: 2 })], [act('win'), act('lose')])] }));
     expect(run(w, 10).at(-1)).toEqual({ type: 'victory', winner: 0 });

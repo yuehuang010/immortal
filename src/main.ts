@@ -97,6 +97,7 @@ async function start(seed: number, difficulty: Difficulty, setup: Setup = {}, ma
     const r = createRenderer(), g = new Game(r, seed, difficulty, setup, match);
     await r.init(viewport, g.world);
     renderer = r; game = g; ears = new Ears(g);
+    g.world.spared = invincible ? g.me : undefined;
     // The window may have changed size in the meantime.
     fit();
     preparing = false;
@@ -167,8 +168,16 @@ function title(): void {
     <div class="start-choices">${resume ? `<button type="button" class="btn primary continue" data-act="load:auto">${tr('Continue')}</button>` : ''}
       <button type="button" class="btn${resume ? '' : ' primary'}" data-act="campaign">${tr('New campaign')}</button>
       <button type="button" class="btn" data-act="settings">${tr('Settings')}</button>
-      <button type="button" class="btn" data-act="help">${tr('How to play')}</button></div>${last?.broken ? `<p class="load-error" role="alert">${tr('Your last game cannot be continued.')} ${esc(last.detail)}</p>` : ''}</div></div>`;
+      <button type="button" class="btn" data-act="help">${tr('How to play')}</button></div>${last?.broken ? `<p class="load-error" role="alert">${tr('Your last game cannot be continued.')} ${esc(last.detail)}</p>` : ''}</div>
+    <div class="dev-spot" data-act="dev" aria-hidden="true"></div></div>`;
 }
+/** Not for players: three quick clicks in the bottom right corner of the title screen open it. */
+function developer(): void {
+  hudRoot.innerHTML = page('Developer', `<div class="prefs"><div class="pref"><b>Cheats</b><div class="pref-picks"><label><input type="checkbox" name="invincible"${invincible ? ' checked' : ''} /> Invincible troops</label></div></div></div>`, 'title');
+  hudRoot.querySelector('input[name=invincible]')!.addEventListener('change', (e) => { invincible = (e.target as HTMLInputElement).checked; });
+}
+/** Switched on the developer page, and forgotten when the page is reloaded. */
+let invincible = false;
 /** A page behind the title screen: all of them are as wide, and their way back is in the same place. */
 const page = (name: string, body: string, back: string, also = ''): string => `<div class="start-screen"><form class="panel wide"><h2 class="panel-title">${tr(name)}</h2>
   ${body}<div class="page-foot"><button type="button" class="btn back" data-act="${back}">${icon('withdraw')}${tr('Back')} <span class="key">Esc</span></button>${also}</div></form></div>`;
@@ -203,6 +212,7 @@ hudRoot.addEventListener('click', (e) => {
   if (desk.act(verb, arg)) return;
   if (verb === 'title') title();
   else if (verb === 'settings') settings();
+  else if (verb === 'dev') { if (e.detail === 3) developer(); }
   else if (verb === 'language') { choose(arg); settings(); }
   else if (verb === 'scroll') { saveScrollMode(arg as ScrollMode); settings(); }
   else if (verb === 'difficulty') { front.opponent = arg as Difficulty; title(); }

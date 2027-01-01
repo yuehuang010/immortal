@@ -22,6 +22,8 @@ import { inCombat, type Party, whyNotBuild, whyNotFound, whyNotImprove, whyNotRe
 import { improvementLocked, lockedIn, openedBy, purseless } from '../sim/locks';
 import { militiaSize } from '../sim/world';
 import { TICKS_PER_SECOND, type BuildingType, type Company, type CompanyDesign, type Formation, type GameEvent, type Improvement, type Kit, type Rates, type Settlement, type SiteKind, type SoldierType } from '../sim/types';
+// Last, so that it overrides the styles the imports above bring in.
+import './compact.css';
 
 const tip = (s: string) => ` data-tip="${esc(s)}"`;
 const LOCKED = 'In combat: withdraw or rout only';
@@ -156,8 +158,12 @@ export class Hud {
     const active = document.activeElement as HTMLElement | null;
     const key = active && z.el.contains(active) ? active.dataset.act ?? active.dataset.field : null;
     const caret = active instanceof HTMLInputElement ? active.selectionStart : null;
+    // A redraw must not throw the player back to the first company.
+    const scrolled = z.el.querySelector('.cards')?.scrollTop;
     z.html = html;
     z.el.innerHTML = html;
+    const cards = z.el.querySelector('.cards');
+    if (cards && scrolled) cards.scrollTop = scrolled;
     if (!key) return;
     const again = z.el.querySelector<HTMLElement>(`[data-act="${CSS.escape(key)}"], [data-field="${CSS.escape(key)}"]`);
     again?.focus({ preventScroll: true });
@@ -204,8 +210,13 @@ export class Hud {
       { march: 'Choose where to march', withdraw: 'Choose where to withdraw to', found: g.builder()?.design.front === 'engineer' ? 'Choose where the outpost will stand' : 'Choose where the village will stand' }[g.mode])}</b>
       ${place?.outpost ? `<span class="cost${g.world.players[g.me].gold < OUTPOST_COST ? ' bad' : ''}">${icon('gold')}${OUTPOST_COST}</span>${lacking > 0 ? `<span class="bad"${tip(tr('An outpost uses stone. You do not have enough, so gold is paid instead.'))}>${tr`Upkeep: ${perMinute({ gold: bill(-lacking) })}`}</span>` : `<span>${tr`Upkeep: ${perMinute(LEVELS[0].upkeep)}`}</span>`}` : ''}${no ? `<span class="bad">${esc(no)}</span>` : ''}
       <button class="btn" data-act="mode:normal">${tr('Cancel')} <span class="key">Esc</span></button></div>`;
-    const paused = g.speed ? '' : `<div class="strip paused panel" role="dialog" aria-label="${tr('Paused')}">${icon('pause')}<b>${tr('Paused')}</b><button class="btn primary" data-act="resume">${icon('play')} ${tr('Resume')} <span class="key">${tr('Space')}</span></button></div>`;
-    return aim + paused;
+    return aim;
+  }
+
+  /** One button hung from the top bar: it says that the match is paused, and pressing it goes on. */
+  private pausedHtml(): string {
+    if (this.g.speed || this.g.world.winner !== null || this.modalOpen()) return '';
+    return `<div class="hung" role="status"><button class="btn primary paused" data-act="resume">${icon('play')}${tr('Paused')}<span class="key">· ${tr('Space')}</span><span class="sr">${tr('Resume')}</span></button></div>`;
   }
 
   private goalsHtml(): string {
@@ -241,33 +252,37 @@ export class Hud {
       const t = k === 'gold' ? tr`Gold: ${Math.round(p.production.gold)} earned per minute, ${(net >= 0 ? '+' : '') + net} after upkeep`
         : !p.production[k] && !p.upkeep[k] ? tr`${cap(tr(k))}: none made and none needed yet. A ${tr(BUILDINGS[MAKERS[k]].label)} makes it.`
         : `${tr`${cap(tr(k))}: ${p.production[k]} produced and ${+p.upkeep[k].toFixed(2)} used per minute.`}${tr(' ')}${soldOf(p, k) > 0 ? `${tr`${+soldOf(p, k).toFixed(1)} sold for ${Math.round(soldOf(p, k) * SALE_PRICE)} gold.`}${tr(' ')}` : ''}${net < 0 ? tr`What is missing costs ${bill(net)} gold per minute. A ${tr(BUILDINGS[MAKERS[k]].label)} makes more.` : net > 0 ? tr('Spare capacity for more companies.') : tr('All of it is in use.')}`;
-      const short = net < 0 && k !== 'gold', rate = short ? `<span class="res-short">${icon('gold')}−${bill(net)}</span>` : net ? `<span class="res-rate${net < 0 ? ' neg' : ''}">${net > 0 ? '+' : '−'}${Math.abs(net)}</span>` : '';
-      return `<div class="res${k !== 'gold' && !p.production[k] && !p.upkeep[k] ? ' unused' : ''}" data-kind="${k}"${tip(t)}><span class="res-icon">${icon(k)}</span><span class="res-value"${k === 'gold' ? ' data-live="res:gold"' : ''}>${k === 'gold' ? '' : +p.production[k].toFixed(1)}</span>${rate}</div>`;
+      // Gold is a store, so it shows what is held and what comes in. The rest are rates: only what is spare or short.
+      const signed = `${net < 0 ? '−' : '+'}${Math.abs(net)}`, sign = net < 0 ? ' neg' : net > 0 ? ' pos' : '';
+      const figures = k === 'gold' ? `<span class="res-value" data-live="res:gold">${Math.floor(p.gold)}</span><span class="res-rate${sign}">(${signed})</span>` : `<span class="res-value${sign}">${net ? signed : 0}</span>`;
+      return `<div class="res${k !== 'gold' && !p.production[k] && !p.upkeep[k] ? ' unused' : ''}" data-kind="${k}"${tip(t)}><span class="res-icon">${icon(k)}</span>${figures}</div>`;
     }).join('');
-    const speed = ([[0, 'pause', 'Pause (Space)'], [1, 'play', 'Normal speed'], [2, 'fast', 'Double speed'], [4, 'fast', 'Four times speed']] as const)
-      .map(([v, i, t]) => `<button data-act="speed:${v}" class="${g.speed === v ? 'active' : ''}" aria-label="${tr(t)}"${tip(tr(t))}>${icon(i)}${v > 1 ? `<span>${v}×</span>` : ''}</button>`).join('');
+    const speed = ([[0, 'pause', 'Pause (Space)'], [1, 'play', 'Normal speed'], [2, 'fast', 'Double speed'], [4, 'fastest', 'Four times speed']] as const)
+      .map(([v, i, t]) => `<button data-act="speed:${v}" class="${g.speed === v ? 'active' : ''}" aria-label="${tr(t)}"${tip(tr(t))}>${icon(i)}</button>`).join('');
     return `${res}${poor ? '' : `<div class="companies-count"${tip(tr`Companies and company limit. Larger settlements and barracks raise it, up to ${MAX_COMPANIES}.`)}>${icon('company')} ${p.companyCount}/${p.companyCap}</div>`}
       <div class="clock" data-live="clock:"></div><div class="speed">${speed}</div>
-      <button class="btn" data-act="help" aria-label="${tr('Help')}"${tip(tr('Help (?)'))}>${icon('help')}</button><button class="btn" data-act="gamemenu" aria-label="${tr('Menu')}"${tip(tr('Save, load or leave (M)'))}>${icon('menu')}</button>`;
+      <button class="btn" data-act="help" aria-label="${tr('Help')}"${tip(tr('Help (?)'))}>${icon('help')}</button><button class="btn" data-act="gamemenu" aria-label="${tr('Menu')}"${tip(tr('Save, load or leave (M)'))}>${icon('menu')}</button>${this.pausedHtml()}`;
   }
 
   private selectionHtml(list: Company[]): string {
     if (!list.length) return '';
     // Sending a company home for good is no order for the field, so it stays away from those.
     const lone = list.length === 1 && list[0].kind !== 'militia' && !inCombat(list[0]) && !purseless(this.g.world.players[this.g.me].locked);
-    return `<div class="selection panel${list.length === 1 ? ' one' : ''}">${list.slice(0, 12).map((c) => {
+    return `<div class="selection panel${list.length === 1 ? ' one' : ''}"><div class="cards">${list.slice(0, 12).map((c) => {
       const tags: string[] = [];
       if (c.state === 'routing') tags.push(`<span class="tag bad">${tr('Routing')}</span>`);
       else if (c.state === 'fighting') tags.push(`<span class="tag">${tr('Fighting')}</span>`);
       else if (c.state === 'withdrawing') tags.push(`<span class="tag">${tr('Withdrawing')}</span>`);
-      if (c.kind === 'militia') tags.push(`<span class="tag">${tr`Guards ${esc(tr(this.g.world.settlements.find((q) => q.id === c.homeId)?.name ?? 'home'))}. Takes no orders.`}</span>`);
+      // A fixed card may cut this line short, so the tooltip says it too.
+      const guards = c.kind === 'militia' ? tr`Guards ${tr(this.g.world.settlements.find((q) => q.id === c.homeId)?.name ?? 'home')}. Takes no orders.` : '';
+      if (guards) tags.push(`<span class="tag">${esc(guards)}</span>`);
       else if (c.supplied) tags.push(`<span class="tag good">+ ${isRecovering(this.g.world, c) ? (c.mustering ? tr('Mustering') : tr('Reinforcing')) : tr('In supply')}</span>`);
       else if (c.mustering) tags.push(`<span class="tag">${tr('Recruits wait in supply')}</span>`);
-      return `<button class="company-card selected ${c.state}" data-act="pick:${c.id}"${tip(tr`${companyName(c.name)}: ${describe(c.design, c.kind)}`)}>
+      return `<button class="company-card selected ${c.state}" data-act="pick:${c.id}"${tip(tr`${companyName(c.name)}: ${describe(c.design, c.kind)}` + (guards && ` ${guards}`))}>
         <span class="portrait">${icon(c.design.front)}</span><span class="card-name">${esc(companyName(c.name))}</span>
         <span class="meter">${icon('morale')}<span class="bar hp"><i data-live="hp:${c.id}"></i></span></span><span class="meter">${icon('found')}<span class="bar morale"><i data-live="morale:${c.id}"></i></span></span>
         <span class="tags"><span class="tag">${c.soldiers.length}/${c.rosterSize}</span>${list.length <= 4 ? tags.join('') : tags[0]}</span></button>`;
-    }).join('')}${list.length > 12 ? `<span class="panel-sub">${tr`+${list.length - 12} more`}</span>` : ''}${lone ? `<button class="btn dismiss" data-act="disband"${tip(tr('Dismiss this company and stop paying its upkeep.'))}>${icon('close')}${tr('Disband')}</button>` : ''}</div>`;
+    }).join('')}${list.length > 12 ? `<span class="panel-sub">${tr`+${list.length - 12} more`}</span>` : ''}${lone ? `<button class="btn dismiss" data-act="disband"${tip(tr('Dismiss this company and stop paying its upkeep.'))}>${icon('close')}${tr('Disband')}</button>` : ''}</div></div>`;
   }
 
   /** The control groups, over the minimap: a number, who leads the first company, how many there are and how hale they are. */
@@ -359,15 +374,16 @@ export class Hud {
   /** One building: the three paths it can take, or the one it took, and pulling it down. */
   private buildingHtml(s: Settlement, type: BuildingType): string {
     const { g, hooks } = this, { locked, gold } = g.world.players[g.me], index = s.buildings.findIndex((b) => b.type === type), b = s.buildings[index], d = BUILDINGS[type];
-    const cards = IMPROVEMENTS_ORDER.map((i) => {
+    // A building takes one path for good, so once it has, the others are not worth showing.
+    const cards = IMPROVEMENTS_ORDER.filter((i) => !b.improved || b.improved === i).map((i) => {
       const way = IMPROVEMENTS[type][i], cost = improvementCost(type, i), mine = b.improved === i, shut = !mine && improvementLocked(locked, type, i);
       // The nearest place that opens it, if one can be seen yet.
       const places = shut ? openedBy(type).map((t) => hooks.earned('units', t)) : [], no = mine ? null : shut ? places.find((p) => p !== tr('Unlocked later in the campaign')) ?? places[0] : whyNotImprove(g.world, s, index, i);
       const state = mine ? (b.improving !== undefined ? tr('Under way') : tr('Done')) : '';
-      return `<button class="build way-${i}${shut ? ' unearned' : ''}${mine ? ' chosen' : b.improved ? ' passed' : ''}" data-act="improve:${i}"${no || mine ? ' disabled' : ''}${tip(no ?? (mine ? this.does(type, i) : tr`Takes ${IMPROVING[i].seconds}s. A building follows one path for good.`))}>${icon(i === 'elite' ? `elite:${type}` : `path:${i}`)}${shut ? `<span class="lock" aria-hidden="true">${LOCK}</span>` : ''}<span class="build-name">${tr(way.label)}</span><span class="build-blurb">${shut ? esc(no!) : this.does(type, i)}</span>${mine ? `<span class="cost">${state}</span>` : `<span class="cost${gold < cost ? ' bad' : ''}">${icon('gold')}${cost}</span>`}</button>`;
+      return `<button class="build way-${i}${shut ? ' unearned' : ''}${mine ? ' chosen' : ''}" data-act="improve:${i}"${no || mine ? ' disabled' : ''}${tip(no ?? (mine ? this.does(type, i) : tr`Takes ${IMPROVING[i].seconds}s. A building follows one path for good.`))}>${icon(i === 'elite' ? `elite:${type}` : `path:${i}`)}${shut ? `<span class="lock" aria-hidden="true">${LOCK}</span>` : ''}<span class="build-name">${tr(way.label)}</span><span class="build-blurb">${shut ? esc(no!) : this.does(type, i)}</span>${mine ? `<span class="cost">${state}</span>` : `<span class="cost${gold < cost ? ' bad' : ''}">${icon('gold')}${cost}</span>`}</button>`;
     }).join('');
-    return `<div class="build-list"><div class="page-head">${icon(type)}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${tr(d.blurb)}${tr(' ')}${tr`Upkeep: ${perMinute(d.upkeep)}.`}</span></div>
-      <div class="panel-sub">${b.progress < 1 ? tr('It can be upgraded once it is built.') : b.improved ? tr('This building has taken its path. Demolish it to choose again.') : tr('Choose one path for this building:')}</div>${cards}</div>
+    return `<div class="build-list"><div class="page-head"${tip(tr(d.blurb))}>${icon(type)}<span class="build-name">${tr(d.label)}</span><span class="build-blurb">${tr`Upkeep: ${perMinute(d.upkeep)}.`}</span></div>
+      ${b.progress < 1 ? `<div class="panel-sub">${tr('It can be upgraded once it is built.')}</div>` : ''}${cards}</div>
       <button class="btn quiet" data-act="demolish:${index}"${tip(tr('Returns part of its price and frees the slot.'))}>${icon('close')} ${tr`Demolish ${tr(d.label)}`}</button>`;
   }
 

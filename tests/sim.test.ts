@@ -56,6 +56,15 @@ describe('simulation', () => {
     expect(play('easy', 'hard')).not.toBe(play('easy', 'easy'));
   });
 
+  it('spares the soldiers of a player the developer page protects', () => {
+    const w = field(), mine = spawnCompany(w, { owner: 0, kind: 'army', design: foot, x: 20, y: 20 }), theirs = spawnCompany(w, { owner: 1, kind: 'army', design: foot, x: 22, y: 20 });
+    w.spared = 0;
+    refreshSupply(w); refreshVision(w);
+    run(w, 20);
+    expect(mine.soldiers.every((s) => s.hp === s.maxHp)).toBe(true);
+    expect(theirs.soldiers.length).toBeLessThan(theirs.rosterSize);
+  });
+
   it('marches a company to its destination', () => {
     const w = field(), c = spawnCompany(w, { owner: 0, kind: 'army', design: foot, x: 10, y: 10 });
     expect(applyCommand(w, 0, { type: 'order', companyIds: [c.id], order: { type: 'march', x: 30, y: 20 } })).toBeNull();
@@ -576,6 +585,16 @@ describe('engineers and settlers', () => {
     expect(c.supplied).toBe(true);
     expect(c.soldiers.every((q) => q.hp === q.maxHp)).toBe(true);
     expect(c.soldiers.length).toBe(c.rosterSize);
+  });
+
+  it.each([[false, 'run for town when attacked'], [true, 'stand by an outpost they are building']])('engineers: building %s, they %s', (building) => {
+    const w = field(), home = addSettlement(w, 0, 10, 20);
+    const c = spawnCompany(w, { owner: 0, kind: 'settler', design: { name: 'Engineers', front: 'engineer', support: [null, null] }, x: 30, y: 20, size: 3 });
+    if (building) Object.assign(addSettlement(w, 0, 30, 22, 0), { upgrade: 0 });
+    spawnCompany(w, { owner: 1, kind: 'army', design: foot, x: 33, y: 20 });
+    refreshSupply(w); refreshVision(w);
+    run(w, 6);
+    expect(Math.hypot(c.x - home.x, c.y - home.y) < 18).toBe(!building);
   });
 });
 

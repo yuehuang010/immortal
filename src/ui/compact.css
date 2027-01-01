@@ -1,0 +1,151 @@
+/* Small screens: pictures stand for words where they can, and panels shrink and move out of each other's way.
+   Imported after the other HUD styles, so that it has the last word. */
+
+/* A finger has no keyboard to be reminded of. */
+@media (pointer: coarse) { .key { display: none; } }
+
+/* A narrow or short window. --stack is the height the orders take, and --under what the companies add on top of it. */
+@media (max-width: 1050px), (max-height: 600px) {
+  :root { --map: 150px; --cmd: 48px; --ledger: 340px; --top: 56px; --stack: 132px; --under: 72px; }
+  /* Found and four formations make a third row of orders. */
+  #hud:has(.commands > :nth-child(9)) { --stack: 184px; }
+  .key, .clock, .minimap::before { display: none; }
+
+  .topbar { left: 0; right: 0; margin: auto; transform: none; width: fit-content; max-width: 100%; flex-wrap: wrap; justify-content: center; padding: 9px 12px 7px; gap: 4px; --corner: 16px; }
+  .res, .companies-count { font-size: 15px; padding-inline: 4px; gap: 3px; }
+  .res-icon svg, .companies-count svg { width: 20px; height: 20px; }
+  .res { width: 66px; }
+  .res[data-kind='gold'] { width: 106px; }
+  .companies-count { min-width: 64px; }
+
+  .minimap, .commands, .selection { bottom: 8px; padding: 8px; --corner: 18px; }
+  .minimap { left: 8px; }
+  .commands { right: 8px; }
+  .cmd { height: var(--cmd); }
+  .cmd svg { width: 24px; height: 24px; }
+  .cmd.ranks svg { width: 30px; height: 30px; }
+  /* Still read aloud, only not drawn. */
+  .cmd-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dismiss { font-size: 0; gap: 0; }
+  .dismiss svg { width: 16px; height: 16px; }
+
+  /* Too narrow for the companies between the minimap and the orders, so they sit above the orders. */
+  .selection { --card: 96px; --card-height: 52px; left: auto; right: 8px; margin: 0; bottom: var(--stack); max-width: calc(100% - var(--map) - 40px); height: calc(var(--under) - 4px); }
+  #hud .cards { gap: 4px; }
+  /* A company is its picture, its health, its morale and how many stand. Routing and fighting show in the card's colour. */
+  #hud .company-card { grid-template-columns: 28px minmax(0, 1fr); gap: 2px 6px; padding-block: 2px; }
+  #hud .portrait { grid-row: 1 / span 3; margin: 0; padding: 2px 0 5px; }
+  #hud .portrait svg { width: 24px; height: 24px; }
+  #hud .card-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #hud .tags { grid-column: 2; }
+  .tags .tag:not(:first-child) { display: none; }
+
+  #hud .goals, #hud:has(.strip) .goals { top: var(--goals-top, var(--top)); } /* Also over the fixed step down in level.css. */
+  #hud .goals { right: 8px; width: 220px; padding: 9px 12px; font-size: 13px; --corner: 14px; }
+  #hud .goals h2 { font-size: 15px; }
+  #hud:has(.strip) { --goals-top: calc(var(--top) + 60px); }
+  /* A long list scrolls before it reaches the panels below. */
+  .goals ul { max-height: max(18px, calc(100vh - var(--goals-top, var(--top)) - var(--stack) - var(--under) - 56px)); overflow-y: auto; }
+  /* What is over and done with needs no more room. */
+  .goals li:is(.done, .failed) { display: none; }
+
+  .strips { top: var(--top); left: 8px; right: 8px; translate: none; }
+  .strip { flex-wrap: wrap; justify-content: center; white-space: normal; gap: 8px; padding: 5px 12px; --corner: 12px; }
+  .alerts { left: 8px; top: var(--top); }
+  .alert { max-width: 240px; font-size: 13px; padding-block: 6px; }
+  .talk { left: 8px; bottom: calc(var(--stack) + var(--under) + 4px); width: 340px; padding: 9px; gap: 10px; grid-template-columns: 72px 1fr; --corner: 16px; }
+  .talk-face { width: 72px; height: 72px; }
+  .talk-words p { font-size: 14px; }
+
+  .settlement-panel { top: var(--top); right: 8px; max-height: calc(100% - var(--top) - 8px); z-index: 3; --corner: 20px; }
+  /* Names, pictures and prices say enough. A locked choice still says how it opens, and an upgrade what it does. */
+  .settlement-panel .build:not(.unearned):not([class*='way-']) .build-blurb { display: none; }
+
+  .designer { padding: 16px 18px; --corner: 24px; }
+  .designer .panel-title { font-size: 22px; }
+  .designer .panel-title > svg { display: none; }
+}
+
+/* A short window has no height to spare for the ledger's fixed head, so all of it scrolls. */
+@media (max-height: 600px) {
+  .settlement-panel { overflow-y: auto; }
+  .settlement-panel::after { display: none; }
+  .settlement-panel > .build-list { flex: none; overflow: visible; mask-image: none; }
+}
+
+/* Room for the companies between the minimap and the orders. A short window has no height to stack them, so it takes this sooner. */
+@media (min-width: 640px) and (max-width: 1050px), (min-width: 601px) and (max-height: 600px) {
+  :root { --under: 0px; }
+  .selection { left: calc(var(--map) + 32px); right: calc(var(--cmd) * 4 + 44px); margin: auto; bottom: 8px; max-width: calc(100% - var(--map) - var(--cmd) * 4 - 76px); height: calc(var(--stack) - 8px); }
+}
+
+/* Narrow and short at once: speech and the companies take turns, and a strip takes the objectives' place. */
+@media (max-width: 600px) and (max-height: 600px) {
+  #hud:has(.talk:not([hidden])) .selection, #hud:has(.strip) .goals { display: none; }
+  #hud:has(.strip):has(.commands > :nth-child(9)) .selection { display: none; }
+}
+
+/* A phone held upright. */
+@media (max-width: 600px) {
+  :root { --map: 112px; --cmd: min(48px, 11.5vw); }
+  /* Resources take a row of their own. */
+  #hud:has(.res) { --top: 92px; }
+
+  .selection { left: 8px; max-width: calc(100% - 16px); }
+
+  /* The bottom is full, so speech comes from the top, and the objectives wait for it to end. */
+  .talk { top: var(--top); bottom: auto; right: 8px; width: auto; z-index: 4; }
+  #hud:has(.talk:not([hidden])) .goals { display: none; }
+  /* Paused, or choosing a place: that button or strip stays uncovered. */
+  #hud:has(.paused) { --goals-top: calc(var(--top) + 36px); }
+  #hud:has(.paused) .talk { top: calc(var(--top) + 36px); }
+  #hud:has(.strip) .talk { top: calc(var(--top) + 60px); }
+  /* Choosing a place: the map and the strip need the room more than the objectives do. */
+  #hud:has(.strip) .goals { display: none; }
+  #hud:has(.paused):has(.strip) .talk { top: calc(var(--top) + 96px); }
+  #hud .goals { width: 190px; }
+  .alerts { top: auto; bottom: 224px; }
+
+  .settlement-panel { left: 8px; width: auto; }
+  /* The ledger's head and tabs stay in sight, so speech moves to the foot of it. */
+  #hud:has(.settlement-panel) .talk { top: auto; bottom: 8px; }
+
+  .pref { grid-template-columns: minmax(0, 1fr); }
+  .pref > small { grid-column: 1; }
+
+  .start-screen { justify-items: center; padding: 12px; }
+  .start-screen > .panel:not(.wide) { width: min(430px, calc(100vw - 24px)); padding: 22px; --corner: 30px; }
+  .start-screen h1.panel-title { font-size: 36px; }
+
+  /* The world map's styles come later, hence the longer selectors. March stays in sight while the rest scrolls. */
+  .world-map .wm-side { max-height: 48vh; }
+  .world-map .wm-gain svg { width: 36px; height: 36px; }
+  .world-map .wm-march { position: sticky; bottom: 0; }
+
+  .banner-end { width: calc(100vw - 16px); }
+  .banner-end .panel-title { font-size: 38px; }
+  .banner-end .panel-sub { width: auto; padding-inline: 12px; }
+}
+
+/* The muster table stops shrinking with the window: it fills it, and scrolls. */
+@media (max-width: 900px), (max-height: 600px) {
+  .muster.panel { width: calc(100vw - 12px); height: calc(100vh - 12px); overflow-y: auto; padding: 12px; --gap: 10px; --corner: 20px; }
+  .muster.panel::after { display: none; }
+  .muster-head, .muster-body { flex: none; }
+  .muster-head .panel-title { display: none; }
+  .muster .roster:not(.active, .new) svg { display: none; }
+  .muster .roster.new span { display: none; }
+  .muster-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .muster-field { height: clamp(280px, calc(100vh - 110px), 420px); align-self: start; position: sticky; top: 0; }
+  .muster-info { grid-column: 1 / -1; }
+  .muster .unit-card { min-height: 46px; }
+  /* Any window tall enough for the guide may use all of it. */
+  .guide-page { max-height: calc(100vh - 24px); }
+}
+
+@media (max-width: 600px) {
+  .muster-body { grid-template-columns: minmax(0, 1fr); }
+  /* The formation first, so that a clicked soldier is seen to take their place. */
+  .muster-field { order: -1; height: min(360px, calc(100vw - 40px), 55vh); min-height: 240px; z-index: 1; }
+  .muster-hint { display: none; }
+}

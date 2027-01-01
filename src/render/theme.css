@@ -254,6 +254,17 @@ input[type='radio'] {
   padding-left: 4px;
   border-right: 1px solid #ca965169;
   gap: 5px;
+  /* A fixed width each, so the bar holds still as the figures change. */
+  box-sizing: border-box;
+  width: 94px;
+  padding-right: 0;
+}
+.res[data-kind='gold'] {
+  width: 142px;
+}
+.companies-count {
+  box-sizing: border-box;
+  min-width: 96px;
 }
 .res-value,
 .res-rate,
@@ -286,29 +297,22 @@ input[type='radio'] {
 }
 .res-rate {
   font-size: 14px;
-  align-self: flex-start;
-  margin-top: 3px;
-  color: #cee69a;
 }
-/* Goods short of what is used are paid for in gold: this much. */
-.res-short {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font: bold 14px 'Times New Roman', serif;
-  color: #ffc36b;
+.res-rate,
+.res-value.pos {
+  color: #cee69a;
 }
 .res.unused {
   opacity: 0.62;
 }
-.res-short svg {
-  width: 15px;
-  height: 15px;
-}
 .neg,
-.bad,
-.res-rate.neg {
+.bad {
   color: #ffab93;
+}
+/* Goods short of what is used, or gold running out. */
+.res-rate.neg,
+.res-value.neg {
+  color: #ff6a4d;
 }
 .good {
   color: #c7eb9c;
@@ -419,27 +423,39 @@ input[type='radio'] {
   left: calc(var(--map) + 48px);
   right: calc(var(--cmd) * 4 + 66px);
   margin: auto;
-  width: fit-content;
+  /* One size, however many are chosen: two rows of cards, and the rest scroll. */
+  --card: 186px;
+  --card-height: 74px;
+  width: 794px;
   max-width: calc(100% - var(--map) - var(--cmd) * 4 - 114px);
+  height: 176px;
   display: flex;
+  flex-direction: column;
+}
+/* The cards scroll, not the panel, or its frame would scroll away with them. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--card));
+  grid-auto-rows: var(--card-height);
   gap: 6px;
-  justify-content: center;
-  max-height: 36vh;
+  justify-content: start;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
 }
 .company-card {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr);
   grid-template-rows: auto auto auto auto;
+  align-content: center;
   text-align: left;
-  gap: 4px 8px;
-  padding: 6px 8px;
+  gap: 1px 6px;
+  padding: 4px 5px;
   min-width: 0;
-  width: 206px;
+  overflow: hidden;
   background: var(--leather);
   border: 1px solid #c8924e;
-}
-.selection.one .company-card {
-  width: 246px;
 }
 .company-card.routing {
   border-color: #fe8964;
@@ -460,8 +476,8 @@ input[type='radio'] {
   padding: 4px 0 7px;
 }
 .portrait svg {
-  width: 42px;
-  height: 42px;
+  width: 31px;
+  height: 31px;
 }
 .card-name,
 .build-name {
@@ -471,10 +487,14 @@ input[type='radio'] {
 }
 .card-name {
   color: #ffe1a1;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tags {
   grid-column: 1/-1;
-  flex-wrap: wrap;
+  overflow: hidden;
   font-size: 12px;
   gap: 2px 6px;
   font-weight: normal;
@@ -505,25 +525,6 @@ input[type='radio'] {
 }
 .bar.morale i {
   background: linear-gradient(#a5dbff, #4e90be);
-}
-.selection:has(.company-card:nth-child(4)) {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(835px, 100%);
-  overflow: auto;
-}
-.selection:has(.company-card:nth-child(4)) .company-card {
-  width: 100%;
-  grid-template-columns: 30px minmax(0, 1fr);
-  padding: 5px;
-  gap: 4px 6px;
-}
-.selection:has(.company-card:nth-child(4)) .portrait svg {
-  width: 31px;
-  height: 31px;
-}
-.selection:has(.company-card:nth-child(4)) .card-name {
-  font-size: 13px;
 }
 .commands {
   right: 14px;
@@ -1019,6 +1020,14 @@ input[type='radio'] {
   --corner: 55px;
   background: var(--oak);
 }
+/* The way to the developer page, which is not drawn. */
+.dev-spot {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  height: 48px;
+}
 .start-screen h1.panel-title {
   font: normal 48px/1.12 var(--display);
   text-transform: uppercase;
@@ -1112,13 +1121,6 @@ input[type='radio'] {
   }
   .settlement-panel > .btn {
     margin-top: 6px;
-  }
-  .company-card {
-    padding-inline: 5px;
-    gap: 4px 6px;
-  }
-  .card-name {
-    font-size: 14px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

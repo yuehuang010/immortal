@@ -18,7 +18,7 @@ await shot('1-opening');
 const opening = []; while (await p.isVisible('.talk')) { opening.push(await heard()); await p.waitForTimeout(50); }
 ok('a new campaign opens on the road, with its four lines', opening.length === 4 && opening[0].startsWith('Maud: A rider from Westhold'), opening.join(' | '));
 ok('no gold, no companies limit', !(await p.isVisible('.res')) && !(await p.isVisible('.companies-count')));
-ok('the first objective says how to march', (await p.textContent('.goals')).includes('right-click (two-finger click) the road'));
+ok('the first objective says how to march', (await p.textContent('.goals')).includes('right-click the road'));
 await p.waitForTimeout(400);
 await shot('2-lastwatch');
 if (dev) {
@@ -28,14 +28,18 @@ if (dev) {
   const q = await me(); await p.mouse.click(...await at(q.x, q.y - 0.3));
   ok('the company is selected', await p.waitForSelector('.company-card.selected', { timeout: 2000 }).then(() => true, () => false));
   await p.mouse.click(...await at(24, 33), { button: 'right' });
-  await words(); ok('the troll is announced', (await heard()).includes('Troll'));
+  await words(); ok('the troll is announced', (await heard()).includes('troll'));
   ok('marching is ticked off', (await p.textContent('.goals li.done')).includes('Click your company'));
   const go = (x, y) => p.evaluate(([x, y]) => { const g = window.__game; g.command({ type: 'order', companyIds: [g.world.companies.find((c) => c.owner === 0 && c.kind === 'army').id], order: { type: 'march', x, y } }); }, [x, y]);
   const look = (x, y) => p.evaluate(([x, y]) => window.__game.centerOn(x, y), [x, y]);
+  await p.evaluate(() => { const g = window.__game; g.command({ type: 'formation', companyIds: [g.world.companies.find((c) => c.owner === 0 && c.kind === 'army').id], formation: 'wedge' }); });
   await go(50, 26); await look(38, 24);
   await p.waitForFunction(() => window.__game.world.companies.some((c) => c.owner === 0 && c.state === 'fighting')); await p.waitForTimeout(4000); await shot('3-troll');
   await words(); ok('the bridge is clear', (await heard()).includes('carried our grain'));
   await p.waitForTimeout(1500); await shot('4-bridge');
+  // Heal at Lastwatch before the wolves.
+  await go(14, 40);
+  await p.waitForFunction(() => { const c = window.__game.world.companies.find((q) => q.owner === 0 && q.kind === 'army'); return c.soldiers.length === c.rosterSize && c.soldiers.every((s) => s.hp === s.maxHp); }, null, { timeout: 180000 });
   await go(72, 33); await words(); ok('the den is announced', (await heard()).includes('den'));
   await look(68, 35); await p.waitForTimeout(4500); await shot('5-wolves');
   await p.waitForFunction(() => !window.__game.world.companies.some((c) => c.design.front === 'wolf'), null, { timeout: 60000 });

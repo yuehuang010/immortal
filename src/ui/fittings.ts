@@ -79,7 +79,7 @@ export const languagePicker = (): string => pref(tr('Language'), Object.entries(
 const GUIDE: [string, string[]][] = [
   ['Orders', [
     '<b>Select</b> with click or drag; Shift adds. Units stay selected until you pick others, press <b>Esc</b>, or double-click open ground.',
-    '<b>Right-click</b> (two-finger click) to march or attack a settlement.',
+    '<b>Right-click</b> to march or attack a settlement.',
     '<b>Hold Shift</b> as you right-click to give orders in turn. A company that stops on a site waits there until it is claimed, then goes on.',
     '<b>In combat</b> a company takes no orders except two. <b>Withdraw</b> leaves in order but is hurt more on the way. <b>Rout</b> breaks ranks and runs home faster, and nobody listens until they rally.',
     '<b>Move the map</b> with two fingers and pinch to zoom, or use WASD and the mouse wheel.',
